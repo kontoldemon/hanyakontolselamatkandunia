@@ -7,7 +7,7 @@ Last updated: 2026-11-28. Read this first in a new session.
 - Path: `C:\Users\RADZ\project io\FYP`
 - Branch: `main`
 - Push target: `kontoldemon/hanyakontolselamatkandunia` (personal repo). Use the `kontoldemon` remote / active GitHub account when needed.
-- Latest pushed commit: `aa43f71` (staging block truth + stream auth + UI; see `git log` for newer).
+- Latest pushed commit: `1080e5f` (anomaly state + NSG unblock guard; see `git log` for newer).
 - Detailed docs: `docs/ARCHITECTURE.md` (system), `docs/MOBILE.md` (Android), `docs/DEPLOY.md` (Azure), `docs/INDEX.md` (map).
 
 ## FYP report
