@@ -39,6 +39,7 @@ Last updated: 2026-11-28. Read this first in a new session.
 
 - Azure: `cloudsentinel-rg` in **eastasia** (the student subscription policy only allows `malaysiawest`, `eastasia`, `indonesiacentral`, `japaneast`, `indiasouthcentral`; Malaysia West B-series are blocked for this subscription).
 - Sensor: `cloudsentinel-4nxdgq72ncekc.eastasia.cloudapp.azure.com` / `20.205.118.45`; **`Standard_B2als_v2` (4 GB)** with `MemoryMax=3072M`. ClickHouse `10.20.2.4` on `B2als_v2`.
+- Auto-shutdown is enabled for both VMs (`shutdown-computevm-cloudsentinel-*`, DevTestLab schedules) at **15:00 UTC / 23:00 MYT daily**. There is no auto-start; deallocated VMs stay off until `scripts/azure-vm.ps1 allocate` is run (or the portal starts them).
 - Dashboard: `https://cloudsentinel.zis3c.dev` (Vercel project `dashboard`, Cloudflare CNAME `cname.vercel-dns.com`, cert valid). Deploy with `vercel --prod --yes --archive=tgz` from the repo root; `.vercelignore` limits the upload to the dashboard.
 - Auth: admin token `/root/cloudsentinel-admin-token`; stream token `/root/cloudsentinel-stream-token`; `STREAM_AUTH_TOKEN` is required and must match Vercel `NEXT_PUBLIC_CLOUDSENTINEL_SOCKET_TOKEN`. `deploy.sh` reuses the saved stream token and generates one only when absent.
 - Azure path verified: Event Grid -> Function -> NSG deny rule (priority 100) + queue unblock; timer cleanup fallback. Manual dashboard/mobile blocks are persisted to ClickHouse (`cloudsentinel.block.manual`), so the truth summary/MTTB reflects them (117.35 ms). Active blocks read `soar:block:*` Redis TTL keys.
