@@ -257,7 +257,7 @@ def build_mobile_router(
                         truth_cache["failed_at"] = now
             if isinstance(truth_cache["summary"], dict):
                 truth_summary = truth_cache["summary"]
-        truth_metrics = (truth_summary or {}).get("metrics") or {}
+        truth_metrics = truth_summary or {}
 
         mttb_seconds = 0.0
         truth_mttb_ms = float(truth_metrics.get("mttb_ms") or 0.0)

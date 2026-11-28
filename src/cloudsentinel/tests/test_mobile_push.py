@@ -1098,7 +1098,7 @@ def test_mobile_dashboard_events_total_survives_restart(tmp_path: Path, monkeypa
 
     async def fake_summary(_settings) -> dict:
         calls.append(1)
-        return {"metrics": {"total_events": 9001, "mttb_ms": 131.84}}
+        return {"total_events": 9001, "mttb_ms": 131.84}
 
     async def block_handler(body: dict) -> dict:
         return {"blocked": body["ip"]}
