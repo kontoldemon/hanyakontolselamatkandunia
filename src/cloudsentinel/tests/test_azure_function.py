@@ -45,6 +45,12 @@ class FakeNetworkClient:
     def list(self, _resource_group: str, _nsg_name: str) -> list[FakeExistingRule]:
         return list(FakeNetworkClient.rules)
 
+    def get(self, _resource_group: str, _nsg_name: str, name: str) -> FakeExistingRule:
+        for rule in FakeNetworkClient.rules:
+            if rule.name == name:
+                return rule
+        raise KeyError(name)
+
     def begin_create_or_update(
         self,
         _resource_group: str,
@@ -202,10 +208,34 @@ def test_unblock_ip_deletes_rule(monkeypatch) -> None:
     _set_env(monkeypatch)
     module = _load_function_app(monkeypatch)
     FakeNetworkClient.instances.clear()
+    FakeNetworkClient.rules = [
+        FakeExistingRule(
+            "cs-block-x",
+            100,
+            "CloudSentinel block until 2020-01-01T00:00:00Z (old)",
+        )
+    ]
     message = FakeQueueMessage(json.dumps({"rule": "cs-block-x", "ip": "8.8.8.8"}).encode())
     module.unblock_ip(message)
     client = FakeNetworkClient.instances[-1]
     assert client.deleted == ["cs-block-x"]
+
+
+def test_unblock_ip_skips_renewed_rule(monkeypatch) -> None:
+    _set_env(monkeypatch)
+    module = _load_function_app(monkeypatch)
+    FakeNetworkClient.instances.clear()
+    FakeNetworkClient.rules = [
+        FakeExistingRule(
+            "cs-block-x",
+            100,
+            "CloudSentinel block until 2999-01-01T00:00:00Z (renewed)",
+        )
+    ]
+    message = FakeQueueMessage(json.dumps({"rule": "cs-block-x", "ip": "8.8.8.8"}).encode())
+    module.unblock_ip(message)
+    client = FakeNetworkClient.instances[-1]
+    assert client.deleted == []
 
 
 def test_block_ip_rejects_private_ip(monkeypatch) -> None:

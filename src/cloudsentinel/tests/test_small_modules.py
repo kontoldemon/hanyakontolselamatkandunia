@@ -117,6 +117,10 @@ async def test_anomaly_detector(tmp_path) -> None:
     detector.save(str(tmp_path / "model.json"))
     assert json.loads((tmp_path / "model.json").read_text())["total_commands"] > 0
 
+    reloaded = anomaly.CommandAnomalyDetector(state_path=str(tmp_path / "model.json"))
+    assert reloaded.stats["total_commands_analyzed"] > 0
+    assert reloaded.stats["model_ready"] is False
+
     none_model = anomaly.CommandAnomalyDetector()
     none_model._model = None
     assert none_model.score("id")["model_ready"] is False
@@ -135,5 +139,63 @@ async def test_anomaly_detector(tmp_path) -> None:
 
     broken._model.fit = fail_fit
     broken.train()
+
+
+def test_anomaly_state_ignores_bad_files(tmp_path) -> None:
+    detector = anomaly.CommandAnomalyDetector()
+    detector.save()
+    detector.load()
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    detector.load(str(bad))
+
+    array = tmp_path / "array.json"
+    array.write_text("[]", encoding="utf-8")
+    detector.load(str(array))
+
+    weird = tmp_path / "weird.json"
+    weird.write_text(
+        json.dumps({"total_commands": "x", "feature_names": []}),
+        encoding="utf-8",
+    )
+    detector.load(str(weird))
+    assert detector.stats["total_commands_analyzed"] == 0
+
+
+def test_anomaly_state_saves_and_survives_predict_errors(tmp_path) -> None:
+    state = tmp_path / "model.json"
+    detector = anomaly.CommandAnomalyDetector(state_path=str(state))
+    for _ in range(10):
+        detector.score("id")
+    assert json.loads(state.read_text())["total_commands"] == 10
+
+    class FailingModel:
+        def fit(self, _values: object) -> None:
+            return None
+
+        def predict(self, _values: object) -> list[int]:
+            raise RuntimeError("predict failed")
+
+    detector._model = FailingModel()
+    detector._model_ready = True
+    for _ in range(40):
+        detector.score("id")
+    assert detector.score("id")["ml_anomaly"] is False
+
+
+def test_anomaly_without_sklearn(monkeypatch) -> None:
+    import builtins
+
+    real_import = builtins.__import__
+
+    def fake_import(name: str, *args: object, **kwargs: object):
+        if name.startswith("sklearn"):
+            raise ImportError("no sklearn")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    detector = anomaly.CommandAnomalyDetector()
+    assert detector._model is None
 
 

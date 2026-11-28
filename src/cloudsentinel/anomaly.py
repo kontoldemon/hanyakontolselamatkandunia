@@ -49,14 +49,25 @@ class CommandAnomalyDetector:
     3. Sliding window of recent commands for context-aware scoring
     """
 
-    def __init__(self, contamination: float = 0.1, window_size: int = 100) -> None:
+    def __init__(
+        self,
+        contamination: float = 0.1,
+        window_size: int = 100,
+        state_path: str | Path | None = None,
+    ) -> None:
         self.contamination = contamination
         self.window_size = window_size
+        self._state_path = Path(state_path) if state_path is not None else None
         self._recent_commands: deque[str] = deque(maxlen=window_size)
         self._model: Any = None
         self._feature_names: list[str] = list(extract_features("test").keys())
         self._model_ready = False
         self._total_commands = 0
+
+        # Restore counters/feature names from the last run. The IsolationForest
+        # itself is retrained from the recent window.
+        if self._state_path is not None:
+            self.load()
 
         # Try to initialize ML model
         try:
@@ -74,6 +85,8 @@ class CommandAnomalyDetector:
         """Score a command for anomalousness. Returns risk dict."""
         self._total_commands += 1
         self._recent_commands.append(command)
+        if self._state_path is not None and self._total_commands % 10 == 0:
+            self.save()
         if self._model is not None and len(self._recent_commands) >= 10:
             if not self._model_ready or self._total_commands % 50 == 0:
                 self.train()
@@ -131,16 +144,38 @@ class CommandAnomalyDetector:
         except Exception as exc:
             logger.warning("Anomaly model training failed: %s", exc)
 
-    def save(self, path: str = "var/lib/cloudsentinel/anomaly_model.json") -> None:
+    def save(self, path: str | Path | None = None) -> None:
         """Persist anomaly detection state."""
-        out = Path(path)
-        out.parent.mkdir(parents=True, exist_ok=True)
+        target = Path(path) if path is not None else self._state_path
+        if target is None:
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
         data = {
             "total_commands": self._total_commands,
             "feature_names": self._feature_names,
             "model_ready": self._model_ready,
         }
-        out.write_text(json.dumps(data, indent=2))
+        target.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def load(self, path: str | Path | None = None) -> None:
+        """Restore counters from the last run; the model retrains locally."""
+        target = Path(path) if path is not None else self._state_path
+        if target is None:
+            return
+        try:
+            data = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(data, dict):
+            return
+        try:
+            self._total_commands = max(0, int(data.get("total_commands", 0) or 0))
+        except (TypeError, ValueError):
+            self._total_commands = 0
+        names = data.get("feature_names")
+        if isinstance(names, list) and names:
+            self._feature_names = [str(name) for name in names]
+        self._model_ready = False
 
     @property
     def stats(self) -> dict[str, Any]:

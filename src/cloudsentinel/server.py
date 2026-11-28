@@ -190,7 +190,9 @@ async def main() -> None:
     )
     hassh_dna = HASSHDNA()
     limiter = ConnectionLimiter()
-    anomaly_detector = CommandAnomalyDetector()
+    anomaly_detector = CommandAnomalyDetector(
+        state_path="var/lib/cloudsentinel/anomaly_model.json"
+    )
 
     # TLS auto-generation
     cert_path, key_path = "", ""

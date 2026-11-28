@@ -124,6 +124,14 @@ def unblock_ip(msg: func.QueueMessage) -> None:
     resource_group = os.environ["NSG_RESOURCE_GROUP"]
     nsg_name = os.environ["NSG_NAME"]
     try:
+        rule = client.security_rules.get(resource_group, nsg_name, name)
+    except Exception:
+        return
+    expires_at = parse_rule_expiry(getattr(rule, "description", "") or "")
+    if expires_at is None or expires_at > datetime.now(UTC):
+        logging.info("Skipping unblock for active or renewed rule %s", name)
+        return
+    try:
         client.security_rules.begin_delete(resource_group, nsg_name, name).result()
         logging.info("Deleted NSG rule %s", name)
     except Exception as exc:
