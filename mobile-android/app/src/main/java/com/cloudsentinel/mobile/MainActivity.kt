@@ -132,6 +132,7 @@ class MainActivity : ComponentActivity() {
 
                 var session by remember { mutableStateOf(repo.getActiveSession()) }
                 var copilotJob by remember { mutableStateOf<Job?>(null) }
+                var copilotSending by remember { mutableStateOf(false) }
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: WarRoom, 1: Sessions, 2: Alerts, 3: Copilot, 4: Settings
                 var isPairing by remember { mutableStateOf(false) }
                 var pairError by remember { mutableStateOf<String?>(null) }
@@ -471,15 +472,22 @@ class MainActivity : ComponentActivity() {
                                 3 -> {
                                     AiCopilotScreen(
                                         messages = copilotMessages,
-                                        isSending = copilotJob?.isActive == true,
+                                        isSending = copilotSending,
                                         onSendMessage = { prompt ->
+                                            copilotSending = true
                                             copilotJob = scope.launch {
-                                                repo.askCopilot(prompt)
+                                                try {
+                                                    repo.askCopilot(prompt)
+                                                } finally {
+                                                    copilotSending = false
+                                                    copilotJob = null
+                                                }
                                             }
                                         },
                                         onStopMessage = {
                                             copilotJob?.cancel()
                                             copilotJob = null
+                                            copilotSending = false
                                         }
                                     )
                                 }

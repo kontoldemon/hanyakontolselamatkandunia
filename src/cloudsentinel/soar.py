@@ -212,7 +212,9 @@ class SOAREngine:
         self._mem_ip_last_seen[ip] = timestamp
         sessions = self._mem_ip_sessions[ip]
         sessions.add(session_id)
-        self._mem_ip_total_risk[ip] += max(event_score, 0)
+        self._mem_ip_total_risk[ip] = min(
+            100, self._mem_ip_total_risk[ip] + max(event_score, 0)
+        )
         self._mem_ip_techniques[ip].update(techniques)
 
     def _prune_memory(self) -> None:
@@ -354,7 +356,7 @@ class SOAREngine:
         if precomputed_score > event_score:
             event_score = precomputed_score
 
-        current_score+=event_score
+        current_score = min(100, current_score + event_score)
         await self._set_score(session_id, current_score)
         await self._add_techniques(session_id, techniques)
         self._update_ip_profile(ip, session_id, event_score, techniques, time.time())

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+import time
 
 import pytest
 
@@ -83,3 +84,9 @@ def test_dns_protocol_drops_global_excess(monkeypatch) -> None:
     monkeypatch.setattr(honeypot, '_allow_global', lambda: False)
     protocol = DNSHoneypot.Protocol(honeypot)
     protocol.datagram_received(b'', ('1.2.3.4', 53))
+
+
+def test_dns_global_window_prunes_old_entries() -> None:
+    honeypot = DNSHoneypot(max_global_qps=1)
+    honeypot._global_timestamps.extend([time.monotonic() - 2.0])
+    assert honeypot._allow_global() is True
