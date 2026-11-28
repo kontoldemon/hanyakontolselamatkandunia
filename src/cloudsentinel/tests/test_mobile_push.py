@@ -1098,7 +1098,7 @@ def test_mobile_dashboard_events_total_survives_restart(tmp_path: Path, monkeypa
 
     async def fake_summary(_settings) -> dict:
         calls.append(1)
-        return {"total_events": 9001}
+        return {"metrics": {"total_events": 9001, "mttb_ms": 131.84}}
 
     async def block_handler(body: dict) -> dict:
         return {"blocked": body["ip"]}
@@ -1107,13 +1107,23 @@ def test_mobile_dashboard_events_total_survives_restart(tmp_path: Path, monkeypa
         "cloudsentinel.api.routers.mobile.load_truth_summary_async",
         fake_summary,
     )
+    from cloudsentinel.metrics import get_metrics
+
+    metrics = get_metrics()
+    previous_mttb = metrics.mttb_ms
+    metrics.set_mttb(0)
     app = FastAPI()
     app.include_router(build_mobile_router(settings, lambda: True, svc, block_handler))
     client = TestClient(app)
-    first = client.get("/mobile/dashboard", headers=headers).json()
-    second = client.get("/mobile/dashboard", headers=headers).json()
+    try:
+        first = client.get("/mobile/dashboard", headers=headers).json()
+        second = client.get("/mobile/dashboard", headers=headers).json()
+    finally:
+        metrics.set_mttb(previous_mttb)
     assert first["events_total"] >= 9001
+    assert first["mttb_seconds"] == 0.13184
     assert second["events_total"] >= 9001
+    assert second["mttb_seconds"] == 0.13184
     assert len(calls) == 1
 
 
@@ -1144,7 +1154,7 @@ def test_mobile_dashboard_uses_clickhouse_mttb_fallback(tmp_path: Path, monkeypa
         dashboard = TestClient(app).get("/mobile/dashboard", headers=headers).json()
     finally:
         metrics.set_mttb(previous)
-    assert dashboard["mttb_seconds"] == 0.117
+    assert dashboard["mttb_seconds"] == 0.11735
 
 
 def test_mobile_runtime_controls_persist_to_runtime_config(tmp_path: Path) -> None:

@@ -39,7 +39,7 @@ def build_mobile_router(
     pair_attempts: dict[str, deque[float]] = {}
     pair_window_seconds = 60.0
     pair_max_attempts = 10
-    events_cache: dict[str, Any] = {"total": None, "checked_at": 0.0}
+    truth_cache: dict[str, Any] = {"summary": None, "checked_at": 0.0, "failed_at": 0.0}
 
     async def require_device_auth(
         credentials: HTTPAuthorizationCredentials | None = Depends(mobile_security),
@@ -239,17 +239,40 @@ def build_mobile_router(
             blocked_ips |= set(getattr(soar, "_mem_blocked_ips", set()) or set())
         blocked_ips_count = await count_active_blocks(settings.redis.url, len(blocked_ips))
 
+        now = time.time()
+        truth_summary: dict[str, Any] | None = None
+        if settings.clickhouse.enabled:
+            checked_at = float(truth_cache["checked_at"] or 0.0)
+            failed_at = float(truth_cache["failed_at"] or 0.0)
+            if truth_cache["summary"] is None or now - checked_at >= 60:
+                if now - failed_at >= 15:
+                    try:
+                        summary = await load_truth_summary_async(settings)
+                        if isinstance(summary, dict):
+                            truth_cache["summary"] = summary
+                            truth_cache["checked_at"] = now
+                        else:
+                            truth_cache["failed_at"] = now
+                    except Exception:
+                        truth_cache["failed_at"] = now
+            if isinstance(truth_cache["summary"], dict):
+                truth_summary = truth_cache["summary"]
+        truth_metrics = (truth_summary or {}).get("metrics") or {}
+
         mttb_seconds = 0.0
-        if soar is not None:
+        truth_mttb_ms = float(truth_metrics.get("mttb_ms") or 0.0)
+        if truth_mttb_ms > 0:
+            mttb_seconds = round(truth_mttb_ms / 1000, 6)
+        if mttb_seconds <= 0 and soar is not None:
             soar_mttb_ms = float(getattr(soar, "mttb_ms", 0.0) or 0.0)
             if soar_mttb_ms > 0:
-                mttb_seconds = round(soar_mttb_ms / 1000, 3)
+                mttb_seconds = round(soar_mttb_ms / 1000, 6)
         if mttb_seconds <= 0 and metrics.mttb_ms > 0:
-            mttb_seconds = round(metrics.mttb_ms / 1000, 3)
+            mttb_seconds = round(metrics.mttb_ms / 1000, 6)
         if mttb_seconds <= 0:
             latest_mttb_ms = await load_latest_mttb_async(settings)
             if latest_mttb_ms > 0:
-                mttb_seconds = round(latest_mttb_ms / 1000, 3)
+                mttb_seconds = round(latest_mttb_ms / 1000, 6)
 
         mitre_ids: set[str] = set()
         for alert in alerts:
@@ -275,20 +298,9 @@ def build_mobile_router(
         ssh_port = int(settings.honeypot.ssh_port)
         listen_host = str(settings.honeypot.listen_host or "0.0.0.0")
         pipeline_connected = bool(getattr(pipeline, "connected", False)) if pipeline is not None else False
-        now = time.time()
         events_total = int(getattr(metrics, "total_events", 0))
-        if settings.clickhouse.enabled:
-            checked_at = float(events_cache["checked_at"] or 0.0)
-            if events_cache["total"] is None or now - checked_at >= 60:
-                try:
-                    summary = await load_truth_summary_async(settings)
-                    if summary is not None:
-                        events_cache["total"] = int(summary.get("total_events") or 0)
-                except Exception:
-                    pass
-                events_cache["checked_at"] = now
-            if events_cache["total"] is not None:
-                events_total = max(events_total, int(events_cache["total"]))
+        if truth_metrics:
+            events_total = max(events_total, int(truth_metrics.get("total_events") or 0))
 
         return {
             "ok": True,

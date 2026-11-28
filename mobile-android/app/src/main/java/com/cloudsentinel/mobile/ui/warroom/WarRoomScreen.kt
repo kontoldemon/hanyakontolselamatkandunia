@@ -323,7 +323,10 @@ fun WarRoomScreen(
                                 )
                                 CompactMetricCell(
                                     label = "Avg MTTB",
-                                    value = stats?.mttb_seconds?.let { "${it}s" } ?: "--",
+                                    value = stats?.mttb_seconds
+                                        ?.takeIf { it > 0 }
+                                        ?.let { String.format(java.util.Locale.US, "%.1f ms", it * 1000) }
+                                        ?: "--",
                                     modifier = Modifier.weight(1f)
                                 )
                             }
