@@ -506,6 +506,30 @@ def test_mobile_dashboard_uses_live_metrics_and_exposure(tmp_path: Path) -> None
     assert sessions["sessions"][0]["country"] == "Testland"
 
 
+def test_mobile_runtime_controls_survive_store_rejection(tmp_path: Path) -> None:
+    settings = Settings()
+    svc, headers = _paired_mobile_service(tmp_path)
+
+    class BrokenStore:
+        def update(self, _persisted: dict) -> None:
+            raise ValueError("invalid persisted controls")
+
+    app = FastAPI()
+    app.include_router(
+        build_mobile_router(
+            settings,
+            lambda: True,
+            svc,
+            lambda body: {"blocked": body["ip"]},
+            runtime_store=BrokenStore(),
+        )
+    )
+    response = TestClient(app).post(
+        "/mobile/runtime-controls", headers=headers, json={"deception_level": "full"}
+    )
+    assert response.status_code == 400
+
+
 def test_mobile_policy_and_runtime_controls(tmp_path: Path) -> None:
     settings = Settings()
     settings.clickhouse.enabled = False
@@ -796,6 +820,109 @@ def test_mobile_copilot_success_error_and_failure(tmp_path: Path, monkeypatch) -
         "/mobile/ai-copilot", headers=headers, json={"prompt": "status?"}
     ).json()
     assert offline["ok"] is False
+
+
+def test_mobile_dashboard_truth_summary_unavailable(tmp_path: Path, monkeypatch) -> None:
+    from cloudsentinel.metrics import get_metrics
+
+    settings = Settings()
+    settings.clickhouse.enabled = True
+    svc, headers = _paired_mobile_service(tmp_path)
+    calls: list[int] = []
+
+    async def none_summary(_settings) -> None:
+        calls.append(1)
+        return None
+
+    async def zero_mttb(_settings) -> float:
+        return 0.0
+
+    monkeypatch.setattr(
+        "cloudsentinel.api.routers.mobile.load_truth_summary_async", none_summary
+    )
+    monkeypatch.setattr("cloudsentinel.api.routers.mobile.load_latest_mttb_async", zero_mttb)
+    metrics = get_metrics()
+    previous = metrics.mttb_ms
+    metrics.set_mttb(0)
+    app = FastAPI()
+    app.include_router(
+        build_mobile_router(settings, lambda: True, svc, lambda body: {"blocked": body["ip"]})
+    )
+    client = TestClient(app)
+    try:
+        first = client.get("/mobile/dashboard", headers=headers).json()
+        second = client.get("/mobile/dashboard", headers=headers).json()
+    finally:
+        metrics.set_mttb(previous)
+    assert first["mttb_seconds"] == 0.0
+    assert second["mttb_seconds"] == 0.0
+    assert len(calls) == 1
+
+
+def test_mobile_dashboard_truth_summary_raises(tmp_path: Path, monkeypatch) -> None:
+    settings = Settings()
+    settings.clickhouse.enabled = True
+    svc, headers = _paired_mobile_service(tmp_path)
+    calls: list[int] = []
+
+    async def broken_summary(_settings) -> dict:
+        calls.append(1)
+        raise RuntimeError("clickhouse down")
+
+    async def zero_mttb(_settings) -> float:
+        return 0.0
+
+    monkeypatch.setattr(
+        "cloudsentinel.api.routers.mobile.load_truth_summary_async", broken_summary
+    )
+    monkeypatch.setattr("cloudsentinel.api.routers.mobile.load_latest_mttb_async", zero_mttb)
+    from cloudsentinel.metrics import get_metrics
+
+    app = FastAPI()
+    app.include_router(
+        build_mobile_router(settings, lambda: True, svc, lambda body: {"blocked": body["ip"]})
+    )
+    metrics = get_metrics()
+    previous = metrics.mttb_ms
+    metrics.set_mttb(0)
+    try:
+        body = TestClient(app).get("/mobile/dashboard", headers=headers).json()
+    finally:
+        metrics.set_mttb(previous)
+    assert body["mttb_seconds"] == 0.0
+    assert len(calls) == 1
+
+
+def test_mobile_copilot_context_survives_exposure_error(tmp_path: Path, monkeypatch) -> None:
+    import cloudsentinel.threat_reporter as threat_reporter
+
+    settings = Settings()
+    svc, headers = _paired_mobile_service(tmp_path)
+    captured: dict[str, str] = {}
+
+    async def broken_state() -> dict:
+        raise RuntimeError("redis down")
+
+    async def capture_agent(prompt: str, context: str) -> str:
+        captured["context"] = context
+        return "ok"
+
+    monkeypatch.setattr(threat_reporter, "chat_with_agent", capture_agent)
+    app = FastAPI()
+    app.include_router(
+        build_mobile_router(
+            settings,
+            lambda: True,
+            svc,
+            lambda body: {"blocked": body["ip"]},
+            load_exposure_state=broken_state,
+        )
+    )
+    body = TestClient(app).post(
+        "/mobile/ai-copilot", headers=headers, json={"prompt": "status"}
+    ).json()
+    assert body["ok"] is True
+    assert "SSH ingress: unknown" in captured["context"]
 
 
 def test_mobile_copilot_uses_live_context(tmp_path: Path, monkeypatch) -> None:
