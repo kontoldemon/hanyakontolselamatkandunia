@@ -84,6 +84,7 @@ import com.cloudsentinel.mobile.core.network.MobileAlertPolicyInfo
 import com.cloudsentinel.mobile.core.security.PairedSession
 import com.cloudsentinel.mobile.core.theme.ElectricBlue
 import com.cloudsentinel.mobile.core.theme.ElectricBlueSoft
+import com.cloudsentinel.mobile.core.theme.HideSystemNavigationBar
 import com.cloudsentinel.mobile.core.theme.EmeraldLive
 import com.cloudsentinel.mobile.core.theme.ObsidianBg
 import com.cloudsentinel.mobile.core.theme.ObsidianBorder
@@ -148,7 +149,7 @@ fun MobileSettingsScreen(
         containerColor = ObsidianBg,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ObsidianBg),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = ObsidianCard.copy(alpha = 0.72f)),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
@@ -373,6 +374,7 @@ fun MobileSettingsScreen(
             contentWindowInsets = { WindowInsets(0) },
             dragHandle = null
         ) {
+            HideSystemNavigationBar()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
