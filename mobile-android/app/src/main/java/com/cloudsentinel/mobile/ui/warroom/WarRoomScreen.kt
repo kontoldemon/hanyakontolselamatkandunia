@@ -223,7 +223,7 @@ fun WarRoomScreen(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Honeypot Port 22 → 2222",
+                                    text = "SSH Honeypot",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 17.sp
@@ -260,27 +260,6 @@ fun WarRoomScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider(color = ObsidianBorder, thickness = 1.dp)
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stats?.ingress_exposure?.provider ?: "iptables",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMutedDark
-                            )
-                            Text(
-                                text = "22/TCP → ${stats?.ingress_exposure?.port ?: 2222}",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace
-                                ),
-                                color = TextMutedDark
-                            )
-                        }
                     }
                 }
             }
@@ -448,9 +427,9 @@ fun WarRoomScreen(
             text = {
                 Text(
                     text = if (exposureEnabled) {
-                        "Incoming traffic on port 22 (redirected to ${stats?.ingress_exposure?.port ?: 2222}) will be blocked on the sensor host firewall. The sensor daemon remains running."
+                        "Incoming SSH honeypot traffic will be blocked on the sensor host firewall. The sensor daemon remains running."
                     } else {
-                        "Port 2222 will be re-opened to capture incoming threat traffic."
+                        "SSH honeypot traffic will be re-opened to capture incoming threat traffic."
                     },
                     color = TextMutedDark,
                     fontSize = 14.sp,

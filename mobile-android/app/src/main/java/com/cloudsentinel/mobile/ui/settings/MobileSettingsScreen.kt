@@ -262,7 +262,7 @@ fun MobileSettingsScreen(
                 SettingsMenuRow(
                     icon = Icons.Default.Link,
                     title = "Gateway & Connection",
-                    subtitle = "$gatewayHost · Port 22 → ${stats?.ingress_exposure?.port ?: 2222}",
+                    subtitle = gatewayHost,
                     onClick = { activeSheet = SettingsSheet.GATEWAY }
                 )
             }
@@ -702,7 +702,7 @@ fun MobileSettingsScreen(
                         SettingsInfoRow(
                             icon = Icons.Default.PowerSettingsNew,
                             title = "Ingress Control",
-                            subtitle = "Port 22 → ${stats?.ingress_exposure?.port ?: 2222} · ${stats?.ingress_exposure?.provider ?: "azure-nsg"}"
+                            subtitle = "SSH honeypot · ${stats?.ingress_exposure?.provider ?: "iptables"}"
                         )
                     }
                 }
