@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -377,16 +373,6 @@ fun MobileSettingsScreen(
             contentWindowInsets = { WindowInsets(0) },
             dragHandle = null
         ) {
-            val sheetView = LocalView.current
-            DisposableEffect(sheetView) {
-                val controller = ViewCompat.getWindowInsetsController(sheetView)
-                controller?.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller?.hide(WindowInsetsCompat.Type.navigationBars())
-                onDispose {
-                    controller?.show(WindowInsetsCompat.Type.navigationBars())
-                }
-            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

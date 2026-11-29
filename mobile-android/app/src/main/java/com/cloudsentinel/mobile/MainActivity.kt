@@ -12,7 +12,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +65,6 @@ import com.cloudsentinel.mobile.core.network.MobileSessionItem
 import com.cloudsentinel.mobile.core.theme.CloudSentinelTheme
 import com.cloudsentinel.mobile.core.theme.ElectricBlueSoft
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.unit.dp
 import com.cloudsentinel.mobile.core.theme.ElectricBlue
 import com.cloudsentinel.mobile.core.theme.ObsidianBg
@@ -241,8 +243,11 @@ class MainActivity : ComponentActivity() {
                         containerColor = ObsidianBg,
                         bottomBar = {
                             Column {
-                                HorizontalDivider(color = ObsidianBorder, thickness = 1.dp)
                                 NavigationBar(
+                                    modifier = Modifier
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .clip(RoundedCornerShape(26.dp))
+                                        .border(1.dp, ObsidianBorder, RoundedCornerShape(26.dp)),
                                     containerColor = ObsidianPanel,
                                     contentColor = TextPrimaryDark,
                                     tonalElevation = 0.dp

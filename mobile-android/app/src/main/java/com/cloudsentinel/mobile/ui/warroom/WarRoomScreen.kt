@@ -233,28 +233,19 @@ fun WarRoomScreen(
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = CircleShape,
                                 color = if (exposureEnabled) RoseCritical.copy(alpha = 0.14f) else EmeraldLive.copy(alpha = 0.14f),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(42.dp)
+                                    .clip(CircleShape)
                                     .clickable { showKillswitchConfirm = true }
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.PowerSettingsNew,
-                                        contentDescription = null,
+                                        contentDescription = if (exposureEnabled) "Pause ingress" else "Resume ingress",
                                         tint = if (exposureEnabled) RoseCritical else EmeraldLive,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (exposureEnabled) "Pause" else "Resume",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (exposureEnabled) RoseCritical else EmeraldLive
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
