@@ -702,7 +702,7 @@ fun MobileSettingsScreen(
                         SettingsInfoRow(
                             icon = Icons.Default.PowerSettingsNew,
                             title = "Ingress Control",
-                            subtitle = "SSH honeypot · ${stats?.ingress_exposure?.provider ?: "iptables"}"
+                            subtitle = "SSH honeypot"
                         )
                     }
                 }
