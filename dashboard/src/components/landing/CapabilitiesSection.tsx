@@ -28,10 +28,6 @@ export default function CapabilitiesSection() {
                     Virtual SSH Deception Sandbox
                   </h3>
                 </div>
-                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Port 2222
-                </span>
               </div>
               <p className="mt-2 text-[11.5px] leading-relaxed text-text-muted">
                 Traps unauthorized logins inside an isolated RAM sandbox. Keystrokes, commands, and payloads are captured without risking host files.

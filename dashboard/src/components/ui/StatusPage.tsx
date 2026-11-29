@@ -42,8 +42,8 @@ export default function StatusPage({
 
       {/* Ambient Lighting & Subtle Grid Texture */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
-        <div className="absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/15 blur-[130px] dark:bg-blue-500/20" />
-        <div className="absolute top-1/3 left-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/10 blur-[110px] dark:bg-indigo-500/15" />
+        <div className="hidden sm:block absolute top-1/2 left-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/15 blur-[130px] dark:bg-blue-500/20" />
+        <div className="hidden sm:block absolute top-1/3 left-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/10 blur-[110px] dark:bg-indigo-500/15" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_50%,#000_60%,transparent_100%)]" />
       </div>
 

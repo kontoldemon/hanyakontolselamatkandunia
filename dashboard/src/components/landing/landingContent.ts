@@ -38,7 +38,7 @@ export const STEPS = [
 export const FAQS = [
   {
     q: "What is CloudSentinel and how does the Honeypot Engine work?",
-    a: "CloudSentinel runs an intelligent SSH deception engine on port 2222. When unauthorized bots or attackers connect, they are seamlessly trapped inside an isolated virtual filesystem. Their keystrokes and payloads are recorded safely without ever endangering your real operating system.",
+    a: "CloudSentinel runs an intelligent SSH deception engine. When unauthorized bots or attackers connect, they are seamlessly trapped inside an isolated virtual filesystem. Their keystrokes and payloads are recorded safely without ever endangering your real operating system.",
   },
   {
     q: "What does the LLM (AI Copilot) do in this project?",

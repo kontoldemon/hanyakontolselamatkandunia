@@ -18,16 +18,16 @@ export function HeroSection() {
         className="pointer-events-none absolute inset-0 overflow-hidden select-none"
       >
         {/* Spot 1: Top-left / center blue spot */}
-        <div className="animate-orb-drift-1 absolute -top-24 -left-16 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[120px] dark:bg-blue-500/20" />
+        <div className="hidden sm:block animate-orb-drift-1 absolute -top-24 -left-16 h-[28rem] w-[28rem] rounded-full bg-blue-600/15 blur-[120px] dark:bg-blue-500/20" />
 
         {/* Spot 2: Center-right indigo spot */}
-        <div className="animate-orb-drift-2 absolute top-1/4 -right-16 h-[30rem] w-[30rem] rounded-full bg-indigo-600/15 blur-[130px] dark:bg-indigo-500/20" />
+        <div className="hidden sm:block animate-orb-drift-2 absolute top-1/4 -right-16 h-[30rem] w-[30rem] rounded-full bg-indigo-600/15 blur-[130px] dark:bg-indigo-500/20" />
 
         {/* Spot 3: Core centered violet spot */}
-        <div className="animate-orb-drift-3 absolute top-1/3 left-1/2 -translate-x-1/2 h-[22rem] w-[22rem] rounded-full bg-violet-600/10 blur-[110px] dark:bg-violet-500/15" />
+        <div className="hidden sm:block animate-orb-drift-3 absolute top-1/3 left-1/2 -translate-x-1/2 h-[22rem] w-[22rem] rounded-full bg-violet-600/10 blur-[110px] dark:bg-violet-500/15" />
 
         {/* Spot 4: Bottom sky accent spot */}
-        <div className="animate-orb-drift-4 absolute -bottom-20 left-1/3 h-[24rem] w-[32rem] rounded-full bg-sky-500/10 blur-[120px] dark:bg-sky-400/15" />
+        <div className="hidden sm:block animate-orb-drift-4 absolute -bottom-20 left-1/3 h-[24rem] w-[32rem] rounded-full bg-sky-500/10 blur-[120px] dark:bg-sky-400/15" />
       </div>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -101,8 +101,8 @@ export function HowItWorksSection() {
     >
       {/* Atmospheric Ambient Glows & Grid */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
-        <div className="absolute top-1/4 -right-16 h-[26rem] w-[26rem] rounded-full bg-rose-500/[0.06] blur-[130px] dark:bg-rose-600/[0.09]" />
-        <div className="absolute bottom-1/4 -left-16 h-[26rem] w-[26rem] rounded-full bg-blue-500/[0.06] blur-[130px] dark:bg-blue-600/[0.09]" />
+        <div className="hidden sm:block absolute top-1/4 -right-16 h-[26rem] w-[26rem] rounded-full bg-rose-500/[0.06] blur-[130px] dark:bg-rose-600/[0.09]" />
+        <div className="hidden sm:block absolute bottom-1/4 -left-16 h-[26rem] w-[26rem] rounded-full bg-blue-500/[0.06] blur-[130px] dark:bg-blue-600/[0.09]" />
         <div className="absolute inset-0 bg-[radial-gradient(#80808014_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_75%_65%_at_50%_50%,#000_60%,transparent_100%)]" />
       </div>
 
@@ -160,7 +160,7 @@ export function FaqSection({
     >
       {/* Atmospheric Ambient Glow */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden select-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[28rem] w-[28rem] rounded-full bg-indigo-500/[0.05] blur-[140px] dark:bg-indigo-600/[0.08]" />
+        <div className="hidden sm:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[28rem] w-[28rem] rounded-full bg-indigo-500/[0.05] blur-[140px] dark:bg-indigo-600/[0.08]" />
       </div>
 
       <div className="relative z-10">

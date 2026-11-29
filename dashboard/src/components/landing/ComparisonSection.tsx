@@ -95,10 +95,10 @@ export default function ComparisonSection() {
       {/* Background decorative ambient lighting: Monochrome (Cowrie) on left, Electric Blue (CloudSentinel) on right */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none overflow-hidden">
         {/* Left: Cowrie Black & White / Monochrome aura */}
-        <div className="absolute top-1/2 -translate-y-1/2 -left-12 sm:-left-20 lg:-left-24 h-48 w-48 sm:h-72 sm:w-72 lg:h-[28rem] lg:w-[28rem] rounded-full bg-slate-900/[0.04] dark:bg-white/[0.05] blur-[70px] sm:blur-[100px] lg:blur-[140px] transition-all duration-500" />
+        <div className="hidden sm:block absolute top-1/2 -translate-y-1/2 -left-12 sm:-left-20 lg:-left-24 h-48 w-48 sm:h-72 sm:w-72 lg:h-[28rem] lg:w-[28rem] rounded-full bg-slate-900/[0.04] dark:bg-white/[0.05] blur-[70px] sm:blur-[100px] lg:blur-[140px] transition-all duration-500" />
         
         {/* Right: CloudSentinel Pure Blue aura */}
-        <div className="absolute top-1/2 -translate-y-1/2 -right-12 sm:-right-20 lg:-right-24 h-48 w-48 sm:h-72 sm:w-72 lg:h-[28rem] lg:w-[28rem] rounded-full bg-blue-600/[0.06] dark:bg-blue-500/[0.08] blur-[70px] sm:blur-[100px] lg:blur-[140px] transition-all duration-500" />
+        <div className="hidden sm:block absolute top-1/2 -translate-y-1/2 -right-12 sm:-right-20 lg:-right-24 h-48 w-48 sm:h-72 sm:w-72 lg:h-[28rem] lg:w-[28rem] rounded-full bg-blue-600/[0.06] dark:bg-blue-500/[0.08] blur-[70px] sm:blur-[100px] lg:blur-[140px] transition-all duration-500" />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-4xl">
