@@ -62,7 +62,6 @@ import com.cloudsentinel.mobile.core.network.MobileSessionItem
 import com.cloudsentinel.mobile.core.theme.AmberWarning
 import com.cloudsentinel.mobile.core.theme.ElectricBlueSoft
 import com.cloudsentinel.mobile.core.theme.EmeraldLive
-import com.cloudsentinel.mobile.core.theme.HideSystemNavigationBar
 import com.cloudsentinel.mobile.core.theme.ObsidianBg
 import com.cloudsentinel.mobile.core.theme.ObsidianBorder
 import com.cloudsentinel.mobile.core.theme.ObsidianCard
@@ -101,7 +100,6 @@ fun SessionInspectorSheet(
             )
         }
     ) {
-        HideSystemNavigationBar()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -96,9 +96,6 @@ fun AlertFeedScreen(
         containerColor = ObsidianBg,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ObsidianCard.copy(alpha = 0.72f)
-                ),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(

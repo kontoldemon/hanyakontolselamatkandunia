@@ -12,17 +12,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,7 +54,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +61,6 @@ import androidx.compose.ui.unit.sp
 import com.cloudsentinel.mobile.core.network.MobileSessionItem
 import com.cloudsentinel.mobile.core.theme.CloudSentinelTheme
 import com.cloudsentinel.mobile.core.theme.ElectricBlueSoft
-import com.cloudsentinel.mobile.core.theme.HideSystemNavigationBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.dp
 import com.cloudsentinel.mobile.core.theme.ElectricBlue
@@ -103,7 +96,6 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -120,7 +112,6 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
             CloudSentinelTheme(darkTheme = darkTheme) {
-                HideSystemNavigationBar()
                 val statusBarColor = MaterialTheme.colorScheme.background.toArgb()
                 val navBarColor = MaterialTheme.colorScheme.surfaceVariant.toArgb()
                 SideEffect {
@@ -248,17 +239,11 @@ class MainActivity : ComponentActivity() {
                     Scaffold(
                         containerColor = ObsidianBg,
                         bottomBar = {
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                NavigationBar(
-                                    modifier = Modifier
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .shadow(18.dp, RoundedCornerShape(26.dp))
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .border(1.dp, ObsidianBorder, RoundedCornerShape(26.dp)),
-                                    containerColor = ObsidianPanel.copy(alpha = 0.82f),
-                                    contentColor = TextPrimaryDark,
-                                    tonalElevation = 0.dp
-                                ) {
+                            NavigationBar(
+                                containerColor = ObsidianPanel,
+                                contentColor = TextPrimaryDark,
+                                tonalElevation = 0.dp
+                            ) {
                                     NavigationBarItem(
                                         selected = selectedTab == 0,
                                         onClick = { selectedTab = 0 },
@@ -384,21 +369,6 @@ class MainActivity : ComponentActivity() {
                                         )
                                     )
                                 }
-                                Box(
-                                    modifier = Modifier
-                                        .matchParentSize()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .clip(RoundedCornerShape(26.dp))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    Color.White.copy(alpha = 0.10f),
-                                                    Color.Transparent
-                                                )
-                                            )
-                                        )
-                                )
-                            }
                         }
                     ) { innerPadding ->
                         Box(
