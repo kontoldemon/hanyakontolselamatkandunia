@@ -2,7 +2,7 @@
 
 This file is the single source of truth for the system architecture. If a report, slide, or README disagrees with this file, this file wins.
 
-Last reviewed: 2026-11-26.
+Last reviewed: 2026-11-30.
 
 ## 1. Purpose
 
@@ -20,7 +20,7 @@ The Android companion does not replace the web dashboard or open a second data p
 
 | Target | Status |
 |---|---|
-| Azure | Supported deployment target: sensor VM, Event Grid, Azure Function + NSG rules, private ClickHouse VM, Vercel dashboard |
+| Azure staging | Deployed in `cloudsentinel-rg` (`eastasia`): sensor VM, Event Grid -> Function -> NSG blocks, private ClickHouse VM, Vercel dashboard. Both VMs auto-shutdown at 23:00 MYT and stay off until started. |
 | Legacy DigitalOcean Phase 1 | Retired and no longer supported; do not deploy new instances |
 
 ## 3. Runtime flow
@@ -31,8 +31,9 @@ The runtime can also run locally with Docker; see `docs/LOCAL_DEMO.md`.
 
 ```text
 Attacker
-  -> public port 22 (redirect)
-  -> sensor port 2222
+  -> public 22 (redirect) or 2222 (direct) -> SSH sensor
+  -> public 8081 -> HTTP honeypot
+  -> public 53/udp (redirect) -> DNS honeypot on 5353
   -> HASSH + GeoIP + MITRE + risk score
   -> SOAR decision
        -> firewall block (high risk)
@@ -60,13 +61,15 @@ Pairing is bootstrapped from the web dashboard: the dashboard asks the sensor fo
 
 | Port | Service | Exposure |
 |---|---|---|
-| 22 | SSH honeypot, redirected | Public |
-| 2222 | AsyncSSH sensor | Internal |
-| 443 | Caddy TLS for admin API and Socket.io | Public |
+| 22 | SSH honeypot, redirected to 2222 | Public |
+| 2222 | AsyncSSH sensor, also reachable directly | Public in staging |
+| 8081 | HTTP honeypot (uvicorn) | Public in staging |
+| 53/udp | DNS honeypot, host redirect to 5353 | Public in staging |
+| 5353/udp | DNS honeypot listener (53 conflicts with systemd-resolved) | Local; UFW allows 5353/udp |
+| 80/443 | Caddy TLS for admin API and Socket.io | Public |
 | 8080 | Admin API (including `/mobile/*`) | Private or token-protected |
-| 3001 | Socket.io stream | Should be private or token-protected |
-| 8443 | HTTP honeypot | Disabled by default |
-| 53/udp | DNS honeypot | Disabled by default |
+| 3001 | Socket.io stream | Private or token-protected |
+| 8443 | Legacy HTTP honeypot port | Retired; use 8081 |
 
 ## 4. Azure target
 
@@ -74,30 +77,32 @@ Azure NSG block rules use priority 100-199 so they are evaluated before the stat
 
 ```text
 Internet
-  -> Azure sensor VM (Standard_B2ats_v2, public IP + NSG)
-       NSG: 22 public, 22222 admin CIDR, 80/443 for the dashboard
+  -> Azure sensor VM (Standard_B2als_v2, public IP + NSG)
+       NSG: 22, 2222, 8081, 53/udp public; 80/443 admin; 22222 admin CIDR
+  -> SSH / HTTP / DNS honeypots
   -> HASSH + GeoIP + MITRE + risk score
   -> SOAR decision
        -> Azure Event Grid custom topic (CloudEventSchemaV1_0)
             -> Azure Function (system-assigned managed identity)
-                 -> NSG deny rule with TTL
+                 -> NSG deny rule with TTL (priority 100-199)
                  -> storage queue -> delete rule after TTL
+                 -> timer cleanup every 5 minutes
        -> self-hosted Redis Stream
-            -> private ClickHouse VM (Standard_B2s, data subnet)
+            -> private ClickHouse VM (Standard_B2als_v2, data subnet)
             -> Socket.io stream on the sensor VM
                  -> Vercel dashboard
 ```
 
-Phase 2 is a migration plan. Do not describe it as deployed. The local host
-agent remains as a fallback for non-Azure installs; Azure uses Event Grid and
-the Function.
+Azure is deployed in staging (`eastasia`). The local host agent remains the
+fallback for non-Azure installs; Azure uses Event Grid and the Function.
+Production hardening (HA, scale, multi-region) is not done.
 
 ### Azure service choices
 
 | Job | Azure choice | Reason |
 |---|---|---|
-| Sensor host | `Standard_B2ats_v2` VM, Ubuntu 24.04 | Low-cost, enough for AsyncSSH and the local pipeline |
-| ClickHouse | `Standard_B2s` VM, private data subnet | Self-hosted keeps cost predictable; no Azure Data Explorer |
+| Sensor host | `Standard_B2als_v2` VM, Ubuntu 24.04 | Low-cost, enough for AsyncSSH and the local pipeline |
+| ClickHouse | `Standard_B2als_v2` VM, private data subnet | Self-hosted keeps cost predictable; no Azure Data Explorer |
 | Event routing | Event Grid custom topic | Native event delivery to the Function without a broker cluster |
 | Automated block | Azure Function (Consumption) with system-assigned managed identity | Creates and deletes NSG rules through Azure Resource Manager |
 | Firewall | Azure NSG | Native, auditable, removable with a TTL |
@@ -113,9 +118,9 @@ Not in the Azure target: AKS, Azure Cache for Redis, Azure Data Explorer, manage
 | Plane | Client | Auth | Main paths |
 |---|---|---|---|
 | Web dashboard | Browser on Vercel | HMAC session cookie after password + OTP + Turnstile | Next.js pages and `/api/cloudsentinel/*` proxies |
-| Sensor admin API | Dashboard server, CLI, mobile admin actions | `ADMIN_TOKEN` or JWT | `/stats`, `/events`, `/sessions`, `/admin/*`, `/runtime-config`, `/llm/*`, `/mobile/config` |
+| Sensor admin API | Dashboard server, CLI, mobile admin actions | `ADMIN_TOKEN` or JWT | `/stats`, `/events`, `/sessions`, `/metrics`, `/readiness`, `/anomaly-stats`, `/runtime-config`, `/decoys`, `/llm/*`, `/mobile/config` |
 | Mobile device API | Android companion | Scoped `cs_mob_*` device token | `/mobile/alerts`, `/mobile/dashboard`, `/mobile/sessions`, `/mobile/block-ip`, `/mobile/exposure`, `/mobile/policy`, `/mobile/runtime-controls`, `/mobile/ai-copilot` |
-| Live stream | Dashboard browser | Optional `STREAM_AUTH_TOKEN` | Socket.io on 3001 / Caddy 443 |
+| Live stream | Dashboard browser | `STREAM_AUTH_TOKEN` in staging; token fetched through a session-gated route | Socket.io on 3001 / Caddy 443 |
 
 The dashboard never exposes the sensor admin token to the browser. Next.js route handlers proxy admin calls server-side using `CLOUDSENTINEL_ADMIN_TOKEN`.
 
@@ -127,7 +132,7 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 | Config and runtime settings | `config.py`, `configs/usas-production.yaml`, `runtime_config.py` |
 | SSH session and VFS | `sensor/session.py`, `sensor/ssh.py`, `sensor/tty.py`, `vfs.py`, `vfs_agent.py`, `commands/` |
 | Fingerprinting and limits | `sensor/fingerprint.py`, `sensor/limits.py`, `hassh.py`, `geoip.py` |
-| Detection and scoring | `mitre.py`, `anomaly.py`, `attack_graph.py` |
+| Detection and scoring | `mitre.py`, `anomaly.py`; attack graph queries in `api/queries.py` |
 | Response | `soar.py`, `eventgrid.py`, `webhook.py`; host firewall agent in `../host_agent/iptables_worker.py` |
 | Azure Function | `../../azure/function/function_app.py`, `block_logic.py` |
 | Data pipeline | `pipeline.py`, `event_codec.py` |
@@ -145,8 +150,8 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 
 | Boundary | What crosses it | Control |
 |---|---|---|
-| Internet to honeypot | Untrusted SSH, HTTP, DNS input | Honeypot by design; connection limits; auth attempt cap; fuzz detection |
-| Honeypot to internal services | Events and session data | Keep Redis, NATS, ClickHouse on a private network |
+| Internet to honeypot | Untrusted SSH, HTTP, DNS input | Honeypot by design; connection limits; auth attempt cap; fuzz detection; HTTP body cap 64 KB and per-IP rate limit; DNS qps cap |
+| Honeypot to internal services | Events and session data | Keep Redis and ClickHouse on a private network |
 | Browser to Vercel dashboard | Login credentials, OTP, session cookie | Turnstile, password step, email OTP, HMAC session cookie, CSP and COOP/CORP headers |
 | Dashboard to admin API | Admin commands and queries | Server-side proxy; bearer token or JWT; TLS; admin token never sent to the browser |
 | Mobile app to admin API | Pairing challenge, device token, commands | 5-minute pairing challenge, 10 attempts/min/IP, hashed device tokens, HTTPS in release |
@@ -164,24 +169,27 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 - Password attempts are capped at 20 per session.
 - Fuzz detection rejects oversized packets and null floods.
 - SOAR blocks only public IPs and skips the configured allowlist.
-- Admin API supports a static bearer token or JWT. It fails closed with `503` when neither is configured, including the login endpoint. The Prometheus text endpoint stays private.
-- The dashboard uses an HMAC-signed session cookie, a password step, a six-digit OTP sent by email, and Cloudflare Turnstile. OTP verification is capped at five attempts, and OTP delivery fails closed in production. The post-login `next` target is origin-validated to block external and backslash redirects.
+- Admin API supports a static bearer token or JWT. It fails closed with `503` when neither is configured, including the login endpoint. `/metrics` now requires the admin token, and `/docs` plus `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
+- The dashboard uses an HMAC-signed session cookie, a password step, a six-digit OTP sent by email, and Cloudflare Turnstile. OTP verification is capped at five attempts, and OTP delivery fails closed in production. Production requires a dedicated `OTP_SECRET`; there is no `DASHBOARD_PASSWORD` or default-secret fallback, and login/verify return `503` if it is missing. The post-login `next` target is origin-validated to block external and backslash redirects.
 - Dashboard responses set CSP, COOP, CORP, HSTS, frame denial, MIME sniffing protection, and a restrictive permissions policy. `X-Powered-By` is disabled.
-- The live stream removes captured passwords. `STREAM_AUTH_TOKEN` can require a token; when it is empty the stream must stay on a private network or behind TLS. Full event replay remains behind the dashboard session.
+- The live stream removes captured passwords. `STREAM_AUTH_TOKEN` is required in staging; the dashboard fetches it from session-gated `/api/cloudsentinel/socket-token` instead of compiling it into public JavaScript. Full event replay remains behind the dashboard session.
 - Mobile devices pair with a 6-digit code plus a short-lived pairing token. Device tokens are scoped to `/mobile/*`, stored as hashes on the sensor, kept in Android `EncryptedSharedPreferences`, and revocable. Release Android builds disable cleartext traffic.
-- Mobile device tokens are high privilege: block, exposure, and runtime-control actions are available without the admin token. Runtime-control changes are in-memory only and are lost on restart.
+- Mobile device tokens are high privilege: block, exposure, and runtime-control actions are available without the admin token. Deception level and HASSH action persist through the runtime config store; SOAR dry-run stays in-memory and reverts on restart.
 - Mobile blocks reuse the normal block handler; they do not write NSG rules directly. Mobile exposure reuses the host iptables toggle; it is not an Azure NSG control.
 - The host agent applies SOAR blocks on the VM and auto-unblocks after the configured TTL. `deploy.sh` installs it as `cloudsentinel-host-agent.service` for non-Azure installs.
-- On Azure, `eventgrid.py` publishes a CloudEvent to the block topic. The Function validates public/non-allowlisted IPs, rejects malformed events, creates an NSG deny rule, and queues its deletion after the TTL. Malformed unblock messages are ignored, and a five-minute timer trigger deletes expired `cs-block-*` rules if a queue message is lost.
+- On Azure, `eventgrid.py` publishes a CloudEvent to the block topic. The Function validates public/non-allowlisted IPs, rejects malformed events, creates an NSG deny rule, and queues its deletion after the TTL. Malformed unblock messages are ignored, a queued unblock skips a rule whose expiry is still in the future (so a stale message cannot delete a renewed block), and a five-minute timer trigger deletes expired `cs-block-*` rules if a queue message is lost.
 - The sensor also publishes the block to the local host-agent channel when Redis is available, so the sensor VM still blocks if Event Grid delivery or the Function fails.
-- Manual dashboard blocks use the same Event Grid path when it is enabled, then notify the host agent. They do not bypass the Azure NSG.
+- Manual dashboard and mobile blocks use the same Event Grid path when it is enabled, then notify the host agent. They do not bypass the Azure NSG. They are persisted to ClickHouse (`cloudsentinel.block.manual`) so the truth summary and MTTB include them.
+- HASSH is captured only when the client sends a real KEX. Synthetic `client:`/`unknown-kex` hashes are filtered from sessions, events, HASSH DNA, and HASSH drops.
+- The VFS falls back to dynamic LLM output (or the deterministic mock when no key is set) when Docker/gVisor is unavailable, so complex `sh -c` commands do not leak `Sandbox error`; LLM calls time out after 8s. Session and IP risk scores are capped at 100.
+- The IsolationForest anomaly detector persists state to `var/lib/cloudsentinel/anomaly_model.json` and retrains from the recent-100 window. It is an analyst signal; MITRE/risk rules drive the SOAR block decision.
 - Secrets come from environment variables. On Azure, Key Vault has public access disabled and a private endpoint in the VNet; `deploy/load_secrets.sh` copies secrets into the sensor `.env` through the VM managed identity and private DNS.
 - The AI response path is optional. Secrets are redacted before the prompt, and calls are limited per session (20) and globally (200 per hour). If the budget is exhausted or no API key is set, the agent falls back to deterministic output.
 - Optional integrations: Webhook alerts, AbuseIPDB, MISP, AI threat summaries.
 
 ## 8. Measured evidence
 
-All numbers below are from the project artifacts, not from live production traffic.
+All local benchmark numbers below are from the project artifacts. The staging rows are live checks from the 2026-11-28 deployment; MTTB is the sensor-side publish time, not the full NSG write time.
 
 | Metric | Result | Source |
 |---|---|---|
@@ -189,6 +197,10 @@ All numbers below are from the project artifacts, not from live production traff
 | Concurrency, local dry-run SOAR | p95 MTTB below `1000 ms` up to `600` events; at `800` events p95 is `1009.892 ms` | `artifacts/mttb-concurrency-threshold.md` |
 | MITRE coverage | `20` catalogued, `17` mapped from commands | `artifacts/ttp-coverage.md` |
 | Phase 1 validation | SSH PASS, management SSH PASS, stream PASS, Redis connected; ClickHouse result not recorded | `artifacts/phase1-validation.md` |
+| Azure staging block path | Event Grid -> Function -> NSG deny rule (priority 100) verified; the timer deleted the expired rule | staging, 2026-11-28 |
+| Azure staging manual block | MTTB `117.35 ms` (sensor-side publish) | staging, 2026-11-28 |
+| Public honeypot checks | DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 and `/.env` fake creds; SSH scan produced real HASSH `0aa516aa4b28cae900741cb9578e527e` | staging, 2026-11-28 |
+| Python suite | `593 passed, 2 skipped`, coverage `99.09%` | local, 2026-11-28 |
 
 The phase 1 validation artifact reports `21` MITRE techniques mapped. The coverage artifact breaks the same catalog down as `20` techniques with `17` mapped from commands. The report uses the coverage artifact. The `0.86 s` MTTB reported by Chin et al. (2025) is prior work. It is not a result of this project.
 
@@ -247,7 +259,9 @@ npm run build
 npx eslint src
 ```
 
-The build is the type/runtime gate. Browser checks to run manually after deploy:
+The build is the type/runtime gate. Dashboard UI and live data behavior, including polling intervals, replay limits, and mobile Safari notes, is documented in `docs/DASHBOARD_UI.md`.
+
+Browser checks to run manually after deploy:
 
 1. Sign in through password, Turnstile, and OTP.
 2. Confirm the post-login redirect only goes to an internal path.

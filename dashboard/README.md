@@ -20,6 +20,17 @@ npm run lint
 npm run build
 ```
 
+## Mobile and live behavior
+
+- Live events use Socket.IO, with a 3 second `/events` poll as fallback.
+- `/operations` polls every 3 seconds, `/decoys` every 5 seconds, and the time-series chart every 10 seconds.
+- Session replay and command input are not capped in the dashboard. The sensor cap is `CLOUDSENTINEL_REPLAY_MAX_ENTRIES` (`0` means unlimited).
+- Large blurred glow orbs are hidden below the `sm` breakpoint so iOS Safari does not stall on compositing.
+- Replay timestamps are elapsed (`+0:00`, `+4:01:27`), not wall-clock sensor time.
+- The AI Copilot closes on an outside tap, shows a red unread dot for a reply that arrives while closed, and keeps the last six prompt messages.
+
+See `../docs/DASHBOARD_UI.md` for the full behavior and verification checklist.
+
 ## Environment
 
 Create `.env.local` with the values below. Do not commit it.

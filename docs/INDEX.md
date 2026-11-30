@@ -1,6 +1,6 @@
 # Documentation Index
 
-Last reviewed: 2026-11-28.
+Last reviewed: 2026-11-30.
 
 ## Authoritative documents
 
@@ -8,6 +8,7 @@ Last reviewed: 2026-11-28.
 |---|---|---|
 | `README.md` | Start here. Status, quick start, doc map. | Project root |
 | `docs/ARCHITECTURE.md` | Single source of truth for architecture, trust boundaries, metrics, and known gaps. | Architecture |
+| `docs/DASHBOARD_UI.md` | Dashboard UI, live polling, session replay, threat map, and mobile Safari behavior. | Frontend |
 | `docs/MOBILE.md` | Android companion, pairing, mobile API, FCM, build and troubleshooting. | Mobile |
 | `docs/DEPLOY.md` | Legacy retirement note and Azure deployment plan. | Operations |
 | `docs/LOCAL_DEMO.md` | Zero-cost local demo with Docker. | Operations |

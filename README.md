@@ -105,6 +105,7 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 | Need | Read |
 |---|---|
 | Architecture and trust boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Dashboard UI, live polling, replay, mobile Safari | [docs/DASHBOARD_UI.md](docs/DASHBOARD_UI.md) |
 | Android companion, pairing, FCM, debugging | [docs/MOBILE.md](docs/MOBILE.md) |
 | Azure deployment | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Zero-cost local demo | [docs/LOCAL_DEMO.md](docs/LOCAL_DEMO.md) |

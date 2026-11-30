@@ -1,6 +1,6 @@
 # CloudSentinel Agent Handoff
 
-Last updated: 2026-11-28. Read this first in a new session.
+Last updated: 2026-11-30. Read this first in a new session.
 
 ## Repository
 
@@ -8,7 +8,7 @@ Last updated: 2026-11-28. Read this first in a new session.
 - Branch: `main`
 - Push target: `kontoldemon/hanyakontolselamatkandunia` (personal repo). Use the `kontoldemon` remote / active GitHub account when needed.
 - Latest pushed commit: `1080e5f` (anomaly state + NSG unblock guard; see `git log` for newer).
-- Detailed docs: `docs/ARCHITECTURE.md` (system), `docs/MOBILE.md` (Android), `docs/DEPLOY.md` (Azure), `docs/INDEX.md` (map).
+- Detailed docs: `docs/ARCHITECTURE.md` (system), `docs/DASHBOARD_UI.md` (dashboard UI/live data), `docs/MOBILE.md` (Android), `docs/DEPLOY.md` (Azure), `docs/INDEX.md` (map).
 
 ## FYP report
 
@@ -59,6 +59,7 @@ Last updated: 2026-11-28. Read this first in a new session.
 - Bugfix loop 5 (2026-11-28): complex shell commands (`sh -c ...`, pipe-to-shell) no longer leak `Sandbox error` when Docker/gVisor is unavailable. The VFS falls back to the dynamic LLM output (or the deterministic mock with no key), so honeypot-detector checks get plausible terminal output; verified `sh -c 'printf ...'` returns `check_test_small_pid / 1234`. Mobile Copilot stop is now driven by an explicit `copilotSending` state, so the send/stop button cannot stick after the job ends or is cancelled. Session and IP risk scores are capped at 100 (the old cumulative score reached 155); `92.118.39.56` was blocked because its `sh -c` shell-detector commands crossed the risk-70 SOAR threshold, while `109.160.32.132` (17,920 events) peaked at 59 and the admin IP is allowlisted.
 - Bugfix loop 6 (2026-11-28): the anomaly detector (IsolationForest, scikit-learn 1.9.1) was wired to every command but its counters reset on every restart because the saved state was never loaded. It now persists to `var/lib/cloudsentinel/anomaly_model.json`, loads on start, and saves every 10 commands; `/anomaly-stats` shows `total_commands_analyzed=11`, `model_ready=true` after a 10-command session. The model retrains from the recent-100 window; the anomaly score is an analysis signal, not the SOAR block decision (MITRE/risk rules drive blocking). Block path is Event Grid -> Azure Function -> NSG deny rule (priority 100) plus the Redis host-agent fallback, TTL 3600s; it is an NSG, not the Azure Firewall service.
 - Bugfix loop 7 (2026-11-28): a stale queue unblock could delete a **renewed** `cs-block-*` rule because rule names are deterministic (`cs-block-<sha12>`); the message from the first block would fire mid-second-block. `unblock_ip` now reads the rule description and skips deletion while its expiry is still in the future; `cleanup_expired` (every 5 min) stays the TTL backstop. Deployed with `az functionapp deployment source config-zip --build-remote true`. Live e2e: a stale unblock message left an active test rule intact, and the timer deleted an expired test rule; the real 92.118.39.56 rule was also removed by the timer after its 14:52Z expiry. Anomaly persistence now has 100% file coverage (save every 10 commands, corrupt/non-dict state, missing scikit-learn, predict failure).
+- Dashboard UI/live data (2026-11-30): mobile Safari glow orbs are hidden below `sm`, form fields are 16px below 768px, and the shell uses `dvh` plus safe-area padding. Telemetry operations poll every 3s and decoys every 5s; intelligence lists and session replay/input are uncapped (sensor replay cap `CLOUDSENTINEL_REPLAY_MAX_ENTRIES`, 0 = unlimited). Replay timestamps are elapsed, the threat map pulses once per event, the Copilot closes on outside tap and shows an uncounted red unread dot, and port labels were removed from the UI. See `docs/DASHBOARD_UI.md`.
 - Remaining: dynamic admin IP for 22222, on-device APK install, Vercel Git auto-deploy vs CLI drift.
 
 ## Outstanding work
