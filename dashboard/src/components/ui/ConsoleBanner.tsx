@@ -27,14 +27,29 @@ export default function ConsoleBanner() {
       "padding: 3px 8px;",
       "border: 1px solid rgba(56, 189, 248, 0.3);",
       "border-left: none;",
+      "border-radius: 0;",
+      "font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;",
+    ].join(" ");
+
+    const badgeVer = [
+      "background: #111827;",
+      "color: #94a3b8;",
+      "font-weight: 600;",
+      "font-size: 11px;",
+      "padding: 3px 8px;",
+      "border: 1px solid rgba(148, 163, 184, 0.25);",
+      "border-left: none;",
       "border-radius: 0 4px 4px 0;",
       "font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;",
     ].join(" ");
 
+    const gitSha = process.env.NEXT_PUBLIC_GIT_SHA || "dev";
+
     console.log(
-      "%cCLOUDSENTINEL%cACTIVE TELEMETRY & THREAT CONTAINMENT",
+      `%cCLOUDSENTINEL%cACTIVE TELEMETRY & THREAT CONTAINMENT%cgit:${gitSha}`,
       badgeMain,
-      badgeSub
+      badgeSub,
+      badgeVer
     );
   }, []);
 

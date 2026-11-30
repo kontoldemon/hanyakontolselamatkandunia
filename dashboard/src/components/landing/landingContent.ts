@@ -4,6 +4,7 @@ export const NAV_LINKS = [
   { id: "capabilities", label: "Capabilities" },
   { id: "comparison", label: "Comparison" },
   { id: "how-it-works", label: "How It Works" },
+  { id: "architecture", label: "Architecture" },
   { id: "faq", label: "FAQ" },
 ];
 

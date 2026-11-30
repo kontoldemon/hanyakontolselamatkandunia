@@ -162,7 +162,7 @@ export default function SignInPage() {
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_50%,#000_60%,transparent_100%)]" />
       </div>
 
-      <div className="relative w-full max-w-[370px]">
+      <div className="relative w-full max-w-[400px]">
         {/* Back Link */}
         <div className="mb-4">
           <Link
@@ -175,7 +175,7 @@ export default function SignInPage() {
         </div>
 
         {/* Compact Glass Card */}
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 p-6 shadow-xl backdrop-blur-xl transition-all duration-300 sm:p-7 dark:border-white/10 dark:bg-[#0a0a0c]/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/80 px-4 py-6 shadow-xl backdrop-blur-xl transition-all duration-300 sm:p-7 dark:border-white/10 dark:bg-[#0a0a0c]/85 dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
           {/* Header with Tab Logo */}
           <div className="mb-5 flex flex-col items-center text-center">
             <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 shadow-sm">
@@ -248,15 +248,17 @@ export default function SignInPage() {
               </div>
 
               {/* Turnstile Security Check */}
-              <div className="pt-1.5 flex justify-center w-full overflow-hidden">
-                <Turnstile
-                  key={turnstileKey}
-                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
-                  onSuccess={(token) => setTurnstileToken(token)}
-                  onExpire={() => setTurnstileToken("")}
-                  onError={() => setTurnstileToken("")}
-                  options={{ theme: "auto", size: "flexible", action: "login" }}
-                />
+              <div className="pt-1.5 flex justify-center w-full">
+                <div className="max-[360px]:scale-[0.9] origin-center">
+                  <Turnstile
+                    key={turnstileKey}
+                    siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
+                    onSuccess={(token) => setTurnstileToken(token)}
+                    onExpire={() => setTurnstileToken("")}
+                    onError={() => setTurnstileToken("")}
+                    options={{ theme: "auto", size: "flexible", action: "login" }}
+                  />
+                </div>
               </div>
 
               <button

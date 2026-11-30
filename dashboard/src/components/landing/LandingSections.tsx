@@ -10,7 +10,7 @@ export function HeroSection() {
   return (
     <section
       id="top"
-      className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-12 md:px-6"
+      className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-4 py-12 md:px-6"
     >
       {/* Ambient Spotted Mesh Gradient Glow */}
       <div

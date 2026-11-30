@@ -18,7 +18,7 @@ export default function CapabilitiesSection() {
         <div className="mt-6 sm:mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {/* Card 1: Virtual Deception Sandbox */}
           <Reveal delay={30}>
-            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-blue-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-all duration-300 hover:border-blue-500/40 hover:shadow-md hover:shadow-blue-500/[0.06]">
+            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-blue-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-blue-500/40 hover:shadow-md hover:shadow-blue-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md bg-blue-500/15 text-blue-600 dark:text-blue-400 shadow-sm shadow-blue-500/20">
@@ -37,7 +37,7 @@ export default function CapabilitiesSection() {
 
           {/* Card 2: HASSH Botnet Fingerprinting */}
           <Reveal delay={60}>
-            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-indigo-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-all duration-300 hover:border-indigo-500/40 hover:shadow-md hover:shadow-indigo-500/[0.06]">
+            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-indigo-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-indigo-500/40 hover:shadow-md hover:shadow-indigo-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shadow-sm shadow-indigo-500/20">
@@ -59,7 +59,7 @@ export default function CapabilitiesSection() {
 
           {/* Card 3: Keystroke DVR & Session Replay */}
           <Reveal delay={90}>
-            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-sky-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-all duration-300 hover:border-sky-500/40 hover:shadow-md hover:shadow-sky-500/[0.06]">
+            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-sky-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-sky-500/40 hover:shadow-md hover:shadow-sky-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 shadow-sm shadow-sky-500/20">
@@ -81,7 +81,7 @@ export default function CapabilitiesSection() {
 
           {/* Card 4: Autonomous SOAR Response */}
           <Reveal delay={120}>
-            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-rose-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-all duration-300 hover:border-rose-500/40 hover:shadow-md hover:shadow-rose-500/[0.06]">
+            <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-rose-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-rose-500/40 hover:shadow-md hover:shadow-rose-500/[0.06]">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 shadow-sm shadow-rose-500/20">
@@ -103,7 +103,7 @@ export default function CapabilitiesSection() {
 
           {/* Card 5 (Full Width): MITRE ATT&CK & Copilot */}
           <Reveal className="sm:col-span-2" delay={150}>
-            <div className="group flex flex-col justify-between gap-2.5 rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-r from-violet-500/[0.07] via-surface-card to-blue-500/[0.07] px-4 py-3.5 shadow-sm transition-all duration-300 hover:border-violet-500/40 hover:shadow-md hover:shadow-violet-500/[0.06] sm:flex-row sm:items-center">
+            <div className="group flex flex-col justify-between gap-2.5 rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-r from-violet-500/[0.07] via-surface-card to-blue-500/[0.07] px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-violet-500/40 hover:shadow-md hover:shadow-violet-500/[0.06] sm:flex-row sm:items-center">
               <div className="max-w-xl">
                 <div className="flex items-center gap-2">
                   <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-400 shadow-sm shadow-violet-500/20">

@@ -6,6 +6,7 @@ import { ScrollProgressBar, ScrollToTopButton } from "./LandingPrimitives";
 import LandingNavbar from "./LandingNavbar";
 import CapabilitiesSection from "./CapabilitiesSection";
 import ComparisonSection from "./ComparisonSection";
+import AttackFlowSection from "./AttackFlowSection";
 import {
   CtaSection,
   FaqSection,
@@ -50,7 +51,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-surface-bg font-sans text-text-primary antialiased selection:bg-blue-500/20 selection:text-text-primary">
+    <div className="min-h-svh overflow-x-clip bg-surface-bg font-sans text-text-primary antialiased selection:bg-blue-500/20 selection:text-text-primary">
       <ScrollProgressBar />
       <ScrollToTopButton />
 
@@ -63,11 +64,12 @@ export default function LandingPage() {
         onCloseMobileMenu={() => setMobileMenuOpen(false)}
       />
 
-      <main>
+      <main className="overflow-x-clip">
         <HeroSection />
         <CapabilitiesSection />
         <ComparisonSection />
         <HowItWorksSection />
+        <AttackFlowSection />
         <FaqSection
           openFaqIndex={openFaqIndex}
           onToggleFaq={(idx) => setOpenFaqIndex((prev) => (prev === idx ? null : idx))}
