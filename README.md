@@ -8,18 +8,18 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 
-Last updated: 2026-11-26.
+Last updated: 2026-11-30.
 
 ## Status
 
 | Area | State |
 |---|---|
 | Azure target | Implemented: sensor VM, private ClickHouse, Event Grid, Function + NSG, Key Vault, Blob backups |
-| Azure deployment | **Not yet deployed end-to-end**; Bicep/Function/NSG path is still unverified on a live subscription |
-| Dashboard | Next.js 16 on Vercel; live deployment needs a refresh from the current repo |
-| Android companion | Implemented; debug and unsigned release builds pass |
+| Azure deployment | **Deployed in staging** (`cloudsentinel-rg`, `eastasia`); both VMs auto-shutdown at 23:00 MYT and stay off until started |
+| Dashboard | Live at `https://cloudsentinel.zis3c.dev`; CSP/HSTS/COOP/CORP verified 2026-11-30 |
+| Android companion | Debug and signed release builds; signed APK installed on a Samsung SM-A305F with FCM verified 2026-11-30 |
 | Legacy DigitalOcean | Retired; do not deploy new instances |
-| Live public sensor | None at the moment; use the local demo or a fresh Azure deployment |
+| Live public sensor | Staging FQDN when the VMs are allocated; it is offline after the nightly auto-shutdown |
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code or writing the report. Azure is the only supported deployment target.
 
@@ -28,9 +28,10 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code or writin
 ```text
 Internet
   -> Azure public IP + NSG
-       :22 public, :22222 admin CIDR, :80/:443 dashboard
+       :22 public, :2222 public, :8081 public, :53/udp public,
+       :80/:443 admin, :22222 admin CIDR
   -> sensor VM
-       -> SSH honeypot :2222
+       -> SSH honeypot :2222, HTTP honeypot :8081, DNS honeypot :53 -> :5353
        -> HASSH + GeoIP + MITRE + risk score
        -> SOAR decision
             -> Event Grid -> Azure Function -> NSG deny rule with TTL
@@ -85,7 +86,7 @@ cd ..\mobile-android
 .\gradlew.bat assembleDebug
 ```
 
-The Python gate enforces 99% coverage. The Android release build is unsigned by default.
+The Python gate enforces 99% coverage. Android debug and signed release builds are documented in [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Repository layout
 
@@ -122,10 +123,12 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 ## Security
 
 - Honeypot credentials are accepted on purpose; the sensor is not a production SSH server.
-- The admin API fails closed with `503` when neither `ADMIN_TOKEN` nor JWT auth is configured. Keep `/metrics` private.
-- The live stream removes captured passwords. Set `STREAM_AUTH_TOKEN` on the sensor and `NEXT_PUBLIC_CLOUDSENTINEL_SOCKET_TOKEN` on the dashboard; an empty token leaves the stream open.
+- The admin API fails closed with `503` when neither `ADMIN_TOKEN` nor JWT auth is configured. `/metrics` requires the admin token, and `/docs`/`/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
+- Production login requires a dedicated `OTP_SECRET`; there is no password or default-secret fallback.
+- The live stream removes captured passwords. Set `STREAM_AUTH_TOKEN` on the sensor and `CLOUDSENTINEL_STREAM_TOKEN` on the dashboard; the dashboard fetches it through a session-gated route. An empty token leaves the stream open.
 - Mobile device tokens are scoped to `/mobile/*`, hashed at rest, revocable, and treated as high-privilege credentials. Mobile exposure uses host iptables, not the Azure NSG.
-- The Event Grid Function only handles public, non-allowlisted IPs, creates NSG deny rules with a TTL, and cleans up expired rules.
+- The Event Grid Function only handles public, non-allowlisted IPs, creates NSG deny rules with a TTL, skips a stale unblock while the rule is still active, and cleans up expired rules.
+- FCM prefers a server-local service-account JSON (`CLOUDSENTINEL_FCM_SERVICE_ACCOUNT`) and refreshes OAuth tokens with `google-auth`.
 - Secrets stay in Azure Key Vault, Vault/Infisical, or the environment. Never commit `.env`, `.vercel/`, tokens, or private keys.
 - The LLM path is optional; prompts are best-effort redacted and rate-limited. Use `LLM_PROVIDER=mock` when commands must not leave the host.
 
@@ -137,6 +140,9 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 | Concurrency, local dry-run | p95 below `1000 ms` up to `600` events |
 | MITRE coverage | `20` catalogued, `17` mapped from commands |
 | Phase 1 validation | SSH, management SSH, stream, Redis PASS |
+| Azure staging block path | Event Grid -> Function -> NSG deny rule verified; timer cleanup removed the expired rule |
+| Azure staging manual block | MTTB `117.35 ms` (sensor-side publish) |
+| Public honeypot checks | DNS, HTTP, and SSH checks passed; real HASSH captured from an SSH scan |
 
 Sources: [artifacts/mttb-benchmark.md](artifacts/mttb-benchmark.md), [artifacts/mttb-concurrency-threshold.md](artifacts/mttb-concurrency-threshold.md), [artifacts/ttp-coverage.md](artifacts/ttp-coverage.md), [artifacts/phase1-validation.md](artifacts/phase1-validation.md).
 
@@ -145,11 +151,12 @@ The `0.86 s` MTTB in the literature is from Chin et al. (2025), not a result of 
 ## Deploy
 
 ```bash
-az group create --name cloudsentinel-rg --location southeastasia
+az group create --name cloudsentinel-rg --location eastasia
 az deployment group create \
   --resource-group cloudsentinel-rg \
   --template-file infra/main.bicep \
-  --parameters adminIpCidr="<your-ip>/32" adminSshPublicKey="<public-key>"
+  --parameters adminIpCidr="<your-ip>/32" adminSshPublicKey="<public-key>" \
+      sensorVmSize="Standard_B2als_v2" clickHouseVmSize="Standard_B2als_v2"
 ```
 
 Full steps, Key Vault/Event Grid wiring, and verification: [docs/DEPLOY.md](docs/DEPLOY.md).

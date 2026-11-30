@@ -5,10 +5,10 @@
 > Supervisor: Sir Helmy Hanyff Bin Hairudin Ruzaili
 > Faculty: FPTM, Universiti Sultan Azlan Shah (USAS)
 > Type: Final Year Project (FYP)
-> Last Updated: 2026-06-01
-> Current Delivery State: Azure is the supported target. The legacy DigitalOcean Phase 1 is retired and must not be redeployed.
+> Last Updated: 2026-11-30
+> Current Delivery State: Azure staging is deployed in `cloudsentinel-rg` (`eastasia`). The legacy DigitalOcean Phase 1 is retired and must not be redeployed. Both staging VMs auto-shutdown at 23:00 MYT and stay off until started.
 >
-> Phase 2 note (2026-11-22): the implemented path is the Event Grid custom topic -> Azure Function -> NSG rule flow, with a private ClickHouse VM. The host firewall agent remains for local/non-Azure installs.
+> Phase 2 note (2026-11-30): the Event Grid custom topic -> Azure Function -> NSG rule flow is deployed and verified in staging, with a private ClickHouse VM. The host firewall agent remains for local/non-Azure installs.
 
 ---
 
@@ -24,8 +24,9 @@
 | Frontend | Next.js 16, React 19, TypeScript, TailwindCSS 4 |
 | Legacy Phase 1 Host | Retired (historical evidence only) |
 | Phase 1 Dashboard | Vercel |
-| Phase 2 Target Host | Azure VM sensor + Event Grid + Azure Function + NSG + private ClickHouse VM + Vercel |
-| Key Performance Metric | MTTB measured; local dry-run median 0.962 ms |
+| Phase 2 Target Host | Azure staging: sensor VM + Event Grid + Azure Function + NSG + private ClickHouse VM + Vercel |
+| Live Staging | `cloudsentinel-4nxdgq72ncekc.eastasia.cloudapp.azure.com` / `20.205.118.45`; auto-shutdown 23:00 MYT |
+| Key Performance Metric | MTTB measured; local dry-run median 0.962 ms; staging manual block 117.35 ms (sensor-side) |
 | Latest Evidence | Median MTTB 0.962 ms (micro benchmark) and p95 MTTB below 1000 ms up to 600 concurrent events (local dry-run SOAR probe) |
 
 ---
