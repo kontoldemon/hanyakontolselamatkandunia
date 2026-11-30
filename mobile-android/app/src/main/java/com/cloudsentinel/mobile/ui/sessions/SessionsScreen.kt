@@ -61,6 +61,7 @@ import com.cloudsentinel.mobile.core.theme.ObsidianCard
 import com.cloudsentinel.mobile.core.theme.RoseCritical
 import com.cloudsentinel.mobile.core.theme.TextMutedDark
 import com.cloudsentinel.mobile.core.theme.TextPrimaryDark
+import com.cloudsentinel.mobile.ui.components.CloudSentinelTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,27 +93,7 @@ fun SessionsScreen(
     Scaffold(
         containerColor = ObsidianBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shield_logo),
-                            contentDescription = "CloudSentinel",
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Sessions",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = TextPrimaryDark
-                        )
-                    }
-                }
-            )
+            CloudSentinelTopBar(title = "Sessions")
         }
     ) { innerPadding ->
         Column(
@@ -121,6 +102,8 @@ fun SessionsScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
         ) {
+            Spacer(modifier = Modifier.height(10.dp))
+
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -232,7 +215,7 @@ fun SessionsScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "Sensor unreachable. Pull down to retry.",
+                                    text = "No internet or sensor unreachable. Pull down to retry.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AmberWarning,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)

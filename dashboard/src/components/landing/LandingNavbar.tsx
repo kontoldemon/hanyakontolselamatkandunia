@@ -114,7 +114,7 @@ export default function LandingNavbar({
 
       {/* Floating Glassy Mobile Menu Dropdown */}
       <div
-        className={`fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-border-line/15 bg-surface-bg/50 backdrop-blur-2xl shadow-2xl shadow-black/10 transition-all duration-300 md:hidden ${
+        className={`fixed inset-x-3 top-16 z-50 overflow-hidden rounded-2xl border border-border-line/15 bg-surface-bg/95 backdrop-blur-md shadow-xl shadow-black/10 transition-[opacity,transform] duration-200 ease-out md:hidden ${
           mobileMenuOpen
             ? "pointer-events-auto opacity-100 translate-y-0"
             : "pointer-events-none opacity-0 -translate-y-2"

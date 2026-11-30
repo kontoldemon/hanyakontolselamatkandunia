@@ -12,16 +12,24 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -34,12 +42,11 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -73,6 +80,7 @@ import com.cloudsentinel.mobile.core.theme.ThemeMode
 import com.cloudsentinel.mobile.core.theme.ThemePreference
 import com.cloudsentinel.mobile.service.ThreatNotificationDispatcher
 import com.cloudsentinel.mobile.ui.alerts.AlertFeedScreen
+import com.cloudsentinel.mobile.ui.components.SpotifyBottomNavBar
 import com.cloudsentinel.mobile.ui.copilot.AiCopilotScreen
 import com.cloudsentinel.mobile.ui.forensics.SessionInspectorSheet
 import com.cloudsentinel.mobile.ui.pairing.PairingScreen
@@ -239,136 +247,10 @@ class MainActivity : ComponentActivity() {
                     Scaffold(
                         containerColor = ObsidianBg,
                         bottomBar = {
-                            NavigationBar(
-                                containerColor = ObsidianPanel,
-                                contentColor = TextPrimaryDark,
-                                tonalElevation = 0.dp
-                            ) {
-                                    NavigationBarItem(
-                                        selected = selectedTab == 0,
-                                        onClick = { selectedTab = 0 },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Dashboard,
-                                                contentDescription = "War Room"
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = "War Room",
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selectedTab == 0) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = ElectricBlueSoft,
-                                            selectedTextColor = ElectricBlueSoft,
-                                            unselectedIconColor = TextMutedDark,
-                                            unselectedTextColor = TextMutedDark,
-                                            indicatorColor = ElectricBlue.copy(alpha = 0.14f)
-                                        )
-                                    )
-
-                                    NavigationBarItem(
-                                        selected = selectedTab == 1,
-                                        onClick = { selectedTab = 1 },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Terminal,
-                                                contentDescription = "Sessions"
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = "Sessions",
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selectedTab == 1) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = ElectricBlueSoft,
-                                            selectedTextColor = ElectricBlueSoft,
-                                            unselectedIconColor = TextMutedDark,
-                                            unselectedTextColor = TextMutedDark,
-                                            indicatorColor = ElectricBlue.copy(alpha = 0.14f)
-                                        )
-                                    )
-
-                                    NavigationBarItem(
-                                        selected = selectedTab == 2,
-                                        onClick = { selectedTab = 2 },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Shield,
-                                                contentDescription = "Alerts"
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = "Alerts",
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selectedTab == 2) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = ElectricBlueSoft,
-                                            selectedTextColor = ElectricBlueSoft,
-                                            unselectedIconColor = TextMutedDark,
-                                            unselectedTextColor = TextMutedDark,
-                                            indicatorColor = ElectricBlue.copy(alpha = 0.14f)
-                                        )
-                                    )
-
-                                    NavigationBarItem(
-                                        selected = selectedTab == 3,
-                                        onClick = { selectedTab = 3 },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.SmartToy,
-                                                contentDescription = "Copilot"
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = "Copilot",
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selectedTab == 3) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = ElectricBlueSoft,
-                                            selectedTextColor = ElectricBlueSoft,
-                                            unselectedIconColor = TextMutedDark,
-                                            unselectedTextColor = TextMutedDark,
-                                            indicatorColor = ElectricBlue.copy(alpha = 0.14f)
-                                        )
-                                    )
-
-                                    NavigationBarItem(
-                                        selected = selectedTab == 4,
-                                        onClick = { selectedTab = 4 },
-                                        icon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Settings,
-                                                contentDescription = "Settings"
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = "Settings",
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selectedTab == 4) FontWeight.SemiBold else FontWeight.Normal
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = ElectricBlueSoft,
-                                            selectedTextColor = ElectricBlueSoft,
-                                            unselectedIconColor = TextMutedDark,
-                                            unselectedTextColor = TextMutedDark,
-                                            indicatorColor = ElectricBlue.copy(alpha = 0.14f)
-                                        )
-                                    )
-                                }
+                            SpotifyBottomNavBar(
+                                selectedTab = selectedTab,
+                                onSelectTab = { selectedTab = it }
+                            )
                         }
                     ) { innerPadding ->
                         Box(
@@ -492,6 +374,7 @@ class MainActivity : ComponentActivity() {
                                     MobileSettingsScreen(
                                         session = session!!,
                                         stats = stats,
+                                        isSensorReachable = isSensorReachable,
                                         themeMode = themeMode,
                                         onThemeModeChange = { mode ->
                                             themePreference.mode = mode

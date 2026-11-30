@@ -83,6 +83,7 @@ import com.cloudsentinel.mobile.core.theme.TextMutedDark
 import com.cloudsentinel.mobile.core.theme.TextPrimaryDark
 import com.cloudsentinel.mobile.data.repository.CopilotMessage
 import com.cloudsentinel.mobile.data.repository.CopilotSender
+import com.cloudsentinel.mobile.ui.components.CloudSentinelTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,27 +134,7 @@ fun AiCopilotScreen(
     Scaffold(
         containerColor = ObsidianBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shield_logo),
-                            contentDescription = "CloudSentinel",
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Copilot",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = TextPrimaryDark
-                        )
-                    }
-                }
-            )
+            CloudSentinelTopBar(title = "Copilot")
         }
     ) { innerPadding ->
         Column(

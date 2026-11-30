@@ -12,6 +12,7 @@ import {
   OTP_HASH_COOKIE,
   parseCookieFailures,
 } from "@/lib/otpAuth";
+import { checkIpRateLimit, getClientIp, resetIpRateLimit } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,12 +59,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const clientIp = getClientIp(request);
+  const ipLimit = checkIpRateLimit(`verify:${clientIp}`, 15, FAILURE_WINDOW_SECONDS * 1000);
   const cookieHeader = request.headers.get("cookie");
   const failures = parseCookieFailures(
     cookieHeader?.match(new RegExp(`${FAILURE_COOKIE}=(\\d+)`))?.[1],
   );
 
-  if (failures >= MAX_FAILURES) {
+  if (!ipLimit.allowed || failures >= MAX_FAILURES) {
     const response = NextResponse.json(
       { ok: false, error: "too many verification attempts" },
       { status: 429 },
@@ -101,6 +104,7 @@ export async function POST(request: Request) {
     return response;
   }
 
+  resetIpRateLimit(`verify:${clientIp}`);
   const token = await createSessionToken(username);
   const response = NextResponse.json({ ok: true });
 

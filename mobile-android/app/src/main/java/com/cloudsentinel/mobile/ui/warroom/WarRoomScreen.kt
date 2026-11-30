@@ -1,4 +1,4 @@
-package com.cloudsentinel.mobile.ui.warroom
+    package com.cloudsentinel.mobile.ui.warroom
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -81,6 +80,8 @@ import com.cloudsentinel.mobile.core.theme.ObsidianSurfaceElevated
 import com.cloudsentinel.mobile.core.theme.RoseCritical
 import com.cloudsentinel.mobile.core.theme.TextMutedDark
 import com.cloudsentinel.mobile.core.theme.TextPrimaryDark
+import com.cloudsentinel.mobile.ui.components.CloudSentinelTopBar
+import com.cloudsentinel.mobile.ui.components.OfflineBanner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,37 +113,7 @@ fun WarRoomScreen(
     Scaffold(
         containerColor = ObsidianBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shield_logo),
-                            contentDescription = "CloudSentinel",
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "War Room",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = TextPrimaryDark
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh telemetry",
-                            tint = TextMutedDark,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            )
+            CloudSentinelTopBar(title = "War Room")
         }
     ) { innerPadding ->
         Column(
@@ -150,31 +121,7 @@ fun WarRoomScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AnimatedVisibility(visible = isSensorReachable == false) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AmberWarning.copy(alpha = 0.12f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(AmberWarning)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Sensor unreachable · Waiting to reconnect",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AmberWarning,
-                        fontSize = 12.sp
-                    )
-                }
-            }
+            OfflineBanner(visible = isSensorReachable == false)
 
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
@@ -202,20 +149,32 @@ fun WarRoomScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
+                                val ingressDotColor = when {
+                                    isSensorReachable == false -> AmberWarning
+                                    isSensorReachable == null && stats == null -> TextMutedDark
+                                    exposureEnabled -> EmeraldLive
+                                    else -> RoseCritical
+                                }
+                                val ingressLabel = when {
+                                    isSensorReachable == false -> "Sensor Unreachable"
+                                    isSensorReachable == null && stats == null -> "Connecting..."
+                                    exposureEnabled -> "Ingress Active"
+                                    else -> "Ingress Paused"
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(if (exposureEnabled) EmeraldLive else RoseCritical)
+                                            .background(ingressDotColor)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = if (exposureEnabled) "Ingress Active" else "Ingress Paused",
+                                        text = ingressLabel,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.Medium
                                         ),
-                                        color = if (exposureEnabled) EmeraldLive else RoseCritical
+                                        color = ingressDotColor
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -353,8 +312,16 @@ fun WarRoomScreen(
 
                         HealthRow(
                             label = "Status",
-                            value = stats?.sensor_status ?: "Online",
-                            valueColor = EmeraldLive
+                            value = when {
+                                isSensorReachable == false -> "Offline (Unreachable)"
+                                isSensorReachable == null && stats == null -> "Connecting..."
+                                else -> stats?.sensor_status ?: "Online"
+                            },
+                            valueColor = when {
+                                isSensorReachable == false -> RoseCritical
+                                isSensorReachable == null && stats == null -> TextMutedDark
+                                else -> EmeraldLive
+                            }
                         )
                         HorizontalDivider(
                             color = ObsidianBorder,
@@ -453,239 +420,13 @@ fun WarRoomScreen(
 
     // Blocked IPs & Manual Quarantine Bottom Sheet
     if (showBlockedSheet) {
-        var manualIp by remember { mutableStateOf("") }
-        var selectedTtl by remember { mutableStateOf<Long?>(3600L) }
-        val blockedList = stats?.blocked_ips.orEmpty()
-
-        ModalBottomSheet(
-            onDismissRequest = { showBlockedSheet = false },
+        BlockedIpsSheet(
+            blockedList = stats?.blocked_ips.orEmpty(),
             sheetState = blockedSheetState,
-            containerColor = ObsidianCard,
-            dragHandle = null
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Blocked IPs (${blockedList.size})",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextPrimaryDark
-                    )
-                    IconButton(onClick = { showBlockedSheet = false }) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = TextMutedDark
-                        )
-                    }
-                }
-
-                // Manual IP Block Form
-                OutlinedTextField(
-                    value = manualIp,
-                    onValueChange = { manualIp = it.trim() },
-                    placeholder = { Text("Enter public IPv4 (e.g. 45.155.205.14)", fontSize = 13.sp, color = TextMutedDark) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = ObsidianBg,
-                        unfocusedContainerColor = ObsidianBg,
-                        focusedBorderColor = ElectricBlueSoft,
-                        unfocusedBorderColor = ObsidianBorder,
-                        focusedTextColor = TextPrimaryDark,
-                        unfocusedTextColor = TextPrimaryDark
-                    )
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(3600L to "1h", 86400L to "24h", null to "Permanent").forEach { (ttl, label) ->
-                        val active = selectedTtl == ttl
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) RoseCritical.copy(alpha = 0.16f) else ObsidianBg)
-                                .border(1.dp, if (active) RoseCritical else ObsidianBorder, RoundedCornerShape(10.dp))
-                                .clickable { selectedTtl = ttl }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (active) RoseCritical else TextMutedDark
-                            )
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        if (manualIp.isNotBlank()) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onBlockIp(manualIp, selectedTtl)
-                            manualIp = ""
-                        }
-                    },
-                    enabled = manualIp.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RoseCritical)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Block,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Quarantine IP", fontWeight = FontWeight.SemiBold, color = Color.White)
-                }
-
-                HorizontalDivider(color = ObsidianBorder)
-
-                if (blockedList.isEmpty()) {
-                    Text(
-                        text = "No IPs currently quarantined.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMutedDark,
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        blockedList.take(12).forEach { ip ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(ObsidianBg)
-                                    .border(1.dp, ObsidianBorder, RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        clipboard.setText(AnnotatedString(ip))
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = ip,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Medium
-                                    ),
-                                    color = TextPrimaryDark
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = "Copy IP",
-                                    tint = TextMutedDark,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-private fun formatUptime(totalSeconds: Long): String {
-    if (totalSeconds <= 0L) return "--"
-    val days = totalSeconds / 86400
-    val hours = (totalSeconds % 86400) / 3600
-    val mins = (totalSeconds % 3600) / 60
-    return when {
-        days > 0 -> "${days}d ${hours}h"
-        hours > 0 -> "${hours}h ${mins}m"
-        else -> "${mins}m"
-    }
-}
-
-@Composable
-private fun CompactMetricCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    accent: Color = TextPrimaryDark,
-    hint: String? = null
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMutedDark,
-                fontSize = 11.sp
-            )
-            if (hint != null) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ElectricBlueSoft,
-                    fontSize = 10.sp
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 20.sp,
-                letterSpacing = (-0.4).sp
-            ),
-            color = accent
-        )
-    }
-}
-
-@Composable
-private fun HealthRow(
-    label: String,
-    value: String,
-    valueColor: Color = TextPrimaryDark
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextMutedDark,
-            fontSize = 13.sp
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Medium
-            ),
-            color = valueColor,
-            fontSize = 13.sp
+            haptic = haptic,
+            clipboard = clipboard,
+            onDismiss = { showBlockedSheet = false },
+            onBlockIp = onBlockIp
         )
     }
 }

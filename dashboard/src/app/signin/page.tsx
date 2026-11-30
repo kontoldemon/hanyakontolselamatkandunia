@@ -31,6 +31,7 @@ export default function SignInPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -57,6 +58,8 @@ export default function SignInPage() {
 
       if (!response.ok) {
         setError(data.error || "Sign in failed");
+        setTurnstileToken("");
+        setTurnstileKey((k) => k + 1);
         return;
       }
 
@@ -68,6 +71,8 @@ export default function SignInPage() {
       }
     } catch {
       setError("Unable to reach the server. Check your connection and try again.");
+      setTurnstileToken("");
+      setTurnstileKey((k) => k + 1);
     } finally {
       setLoading(false);
     }
@@ -243,11 +248,14 @@ export default function SignInPage() {
               </div>
 
               {/* Turnstile Security Check */}
-              <div className="pt-1.5 flex justify-center max-w-full overflow-x-auto">
+              <div className="pt-1.5 flex justify-center w-full overflow-hidden">
                 <Turnstile
+                  key={turnstileKey}
                   siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"}
                   onSuccess={(token) => setTurnstileToken(token)}
-                  options={{ theme: "auto", size: "normal" }}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => setTurnstileToken("")}
+                  options={{ theme: "auto", size: "flexible", action: "login" }}
                 />
               </div>
 

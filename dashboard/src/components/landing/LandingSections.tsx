@@ -175,9 +175,9 @@ export function FaqSection({
             return (
               <div
                 key={idx}
-                className={`rounded-2xl border transition-all duration-200 ${
+                className={`rounded-2xl border transition-colors duration-150 ${
                   isOpen
-                    ? "border-blue-500/40 bg-gradient-to-r from-blue-500/[0.06] via-surface-card to-surface-card shadow-sm"
+                    ? "border-blue-500/40 bg-blue-500/[0.04] dark:bg-blue-500/[0.06]"
                     : "border-border-line/[0.08] bg-surface-card hover:border-border-line/20"
                 }`}
               >
@@ -192,18 +192,22 @@ export function FaqSection({
                   </span>
                   <ChevronDown
                     size={15}
-                    className={`shrink-0 text-text-muted transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    className={`shrink-0 text-text-muted transition-transform duration-200 ease-out ${
                       isOpen ? "rotate-180 text-blue-600 dark:text-blue-400" : ""
                     }`}
                   />
                 </button>
                 <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                  className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                    isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="px-4 pb-3.5 text-xs leading-relaxed text-text-muted sm:text-sm">
+                    <p
+                      className={`px-4 pb-3.5 text-xs leading-relaxed text-text-muted sm:text-sm transition-opacity duration-150 ${
+                        isOpen ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
                       {item.a}
                     </p>
                   </div>
@@ -224,10 +228,10 @@ export function CtaSection() {
         {/* Radiant Ambient Glow Behind Card */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-1 rounded-3xl bg-gradient-to-r from-blue-600/25 via-indigo-600/20 to-violet-600/25 blur-2xl opacity-70"
+          className="hidden sm:block pointer-events-none absolute -inset-1 rounded-3xl bg-gradient-to-r from-blue-600/25 via-indigo-600/20 to-violet-600/25 blur-2xl opacity-70"
         />
 
-        <div className="relative rounded-3xl border border-blue-500/30 bg-gradient-to-b from-blue-500/[0.09] via-surface-card to-surface-card p-6 text-center shadow-xl shadow-blue-500/[0.05] backdrop-blur-xl sm:p-10">
+        <div className="relative rounded-3xl border border-blue-500/30 bg-gradient-to-b from-blue-500/[0.09] via-surface-card to-surface-card p-6 text-center shadow-xl shadow-blue-500/[0.05] sm:backdrop-blur-xl sm:p-10">
           <h2 className="font-display text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
             Ready to explore live threat defense?
           </h2>

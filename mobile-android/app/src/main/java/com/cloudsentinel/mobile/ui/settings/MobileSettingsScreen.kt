@@ -93,14 +93,8 @@ import com.cloudsentinel.mobile.core.theme.RoseCritical
 import com.cloudsentinel.mobile.core.theme.TextMutedDark
 import com.cloudsentinel.mobile.core.theme.TextPrimaryDark
 import com.cloudsentinel.mobile.core.theme.ThemeMode
+import com.cloudsentinel.mobile.ui.components.CloudSentinelTopBar
 import kotlin.math.roundToInt
-
-private val COOLDOWN_OPTIONS = listOf(
-    0 to "0s",
-    30 to "30s",
-    60 to "1m",
-    300 to "5m"
-)
 
 private enum class SettingsSheet {
     ALERT_POLICY,
@@ -115,6 +109,7 @@ private enum class SettingsSheet {
 fun MobileSettingsScreen(
     session: PairedSession,
     stats: ClusterStatsResponse? = null,
+    isSensorReachable: Boolean? = null,
     themeMode: ThemeMode = ThemeMode.LIGHT,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     onUpdatePolicy: (MobileAlertPolicyInfo) -> Unit = {},
@@ -147,27 +142,7 @@ fun MobileSettingsScreen(
     Scaffold(
         containerColor = ObsidianBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shield_logo),
-                            contentDescription = "CloudSentinel",
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Settings",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = TextPrimaryDark
-                        )
-                    }
-                }
-            )
+            CloudSentinelTopBar(title = "Settings")
         }
     ) { innerPadding ->
         Column(
@@ -219,18 +194,28 @@ fun MobileSettingsScreen(
                             color = TextPrimaryDark
                         )
                         Spacer(modifier = Modifier.height(3.dp))
+                        val connColor = when (isSensorReachable) {
+                            true -> EmeraldLive
+                            false -> RoseCritical
+                            null -> TextMutedDark
+                        }
+                        val connLabel = when (isSensorReachable) {
+                            true -> "Connected"
+                            false -> "Offline · Sensor unreachable"
+                            null -> "Checking connection..."
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(EmeraldLive)
+                                    .background(connColor)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Connected",
+                                text = connLabel,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = EmeraldLive,
+                                color = connColor,
                                 fontSize = 12.sp
                             )
                         }
@@ -410,286 +395,19 @@ fun MobileSettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 when (sheet) {
-                    SettingsSheet.ALERT_POLICY -> {
-                        var sliderRisk by remember { mutableFloatStateOf(policy.minRiskScore.toFloat()) }
-                        LaunchedEffect(policy.minRiskScore) {
-                            sliderRisk = policy.minRiskScore.toFloat()
-                        }
-
-                        PolicyToggleRow(
-                            title = "Push Notifications",
-                            subtitle = "Real-time threat alerts to this phone",
-                            checked = policy.enabled,
-                            onCheckedChange = { checked ->
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onUpdatePolicy(policy.copy(enabled = checked))
-                            }
-                        )
-
-                        HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 8.dp))
-
-                        // Min Risk Slider
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Minimum Risk Score",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = TextPrimaryDark,
-                                        fontSize = 14.sp
-                                    )
-                                    Text(
-                                        text = "Silence events below this threshold",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextMutedDark,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                                Text(
-                                    text = "${sliderRisk.roundToInt()}/100",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = RoseCritical
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Slider(
-                                value = sliderRisk,
-                                onValueChange = { sliderRisk = (it / 5f).roundToInt() * 5f },
-                                onValueChangeFinished = {
-                                    val snapped = sliderRisk.roundToInt().coerceIn(0, 100)
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onUpdatePolicy(policy.copy(minRiskScore = snapped))
-                                },
-                                valueRange = 0f..100f,
-                                steps = 19,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Color.White,
-                                    activeTrackColor = RoseCritical,
-                                    inactiveTrackColor = ObsidianSurfaceElevated
-                                )
-                            )
-                        }
-
-                        HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 8.dp))
-
-                        // Cooldown
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text(
-                                text = "Per-IP Alert Cooldown",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = TextPrimaryDark,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Prevent repeated alerts from the same IP",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMutedDark,
-                                fontSize = 12.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                COOLDOWN_OPTIONS.forEach { (seconds, label) ->
-                                    val selected = policy.cooldownSeconds == seconds
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) ElectricBlue.copy(alpha = 0.18f) else ObsidianBg)
-                                            .border(1.dp, if (selected) ElectricBlueSoft else ObsidianBorder, RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                onUpdatePolicy(policy.copy(cooldownSeconds = seconds))
-                                            }
-                                            .padding(vertical = 9.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (selected) ElectricBlueSoft else TextMutedDark
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 8.dp))
-
-                        PolicyToggleRow(
-                            title = "SSH Brute Force",
-                            subtitle = "Repeated failed credential attempts",
-                            checked = policy.notifyBruteForce,
-                            onCheckedChange = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onUpdatePolicy(policy.copy(notifyBruteForce = it))
-                            }
-                        )
-                        PolicyToggleRow(
-                            title = "Command Execution",
-                            subtitle = "Interactive shell commands in honeypot",
-                            checked = policy.notifyCommandExec,
-                            onCheckedChange = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onUpdatePolicy(policy.copy(notifyCommandExec = it))
-                            }
-                        )
-                        PolicyToggleRow(
-                            title = "SOAR Containment",
-                            subtitle = "Automated Azure NSG or firewall blocks",
-                            checked = policy.notifySoarBlock,
-                            onCheckedChange = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onUpdatePolicy(policy.copy(notifySoarBlock = it))
-                            }
-                        )
-                    }
-
-                    SettingsSheet.SENSOR_DEFENSE -> {
-                        // Deception Level
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text(
-                                text = "Deception Level",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = TextPrimaryDark,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Virtual shell depth & canary exposure",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMutedDark,
-                                fontSize = 12.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf("full" to "Full", "restricted" to "Restricted", "listener" to "Listener").forEach { (key, label) ->
-                                    val selected = currentDeception == key
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) ElectricBlue.copy(alpha = 0.18f) else ObsidianBg)
-                                            .border(1.dp, if (selected) ElectricBlueSoft else ObsidianBorder, RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                onUpdateRuntimeControls(key, null, null)
-                                            }
-                                            .padding(vertical = 9.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (selected) ElectricBlueSoft else TextMutedDark
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 10.dp))
-
-                        PolicyToggleRow(
-                            title = "SOAR Live Blocking",
-                            subtitle = if (currentDryRun) "Dry-Run simulation only (no firewall drop)" else "Enforcing real Azure NSG / firewall blocks",
-                            checked = !currentDryRun,
-                            onCheckedChange = { liveEnabled ->
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onUpdateRuntimeControls(null, !liveEnabled, null)
-                            }
-                        )
-
-                        HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 10.dp))
-
-                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text(
-                                text = "HASSH Fingerprint Policy",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = TextPrimaryDark,
-                                fontSize = 14.sp
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Action when known malicious SSH tools connect",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextMutedDark,
-                                fontSize = 12.sp
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf("monitor" to "Monitor", "drop" to "Auto-Drop").forEach { (key, label) ->
-                                    val selected = currentHassh == key
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) ElectricBlue.copy(alpha = 0.18f) else ObsidianBg)
-                                            .border(1.dp, if (selected) ElectricBlueSoft else ObsidianBorder, RoundedCornerShape(10.dp))
-                                            .clickable {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                onUpdateRuntimeControls(null, null, key)
-                                            }
-                                            .padding(vertical = 9.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (selected) ElectricBlueSoft else TextMutedDark
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    SettingsSheet.GATEWAY -> {
-                        SettingsInfoRow(
-                            icon = Icons.Default.Link,
-                            title = "Endpoint",
-                            subtitle = session.serverUrl
-                        )
-                        HorizontalDivider(color = ObsidianBorder)
-                        SettingsInfoRow(
-                            icon = Icons.Default.Fingerprint,
-                            title = "Device ID",
-                            subtitle = session.deviceId,
-                            isMono = true
-                        )
-                        HorizontalDivider(color = ObsidianBorder)
-                        SettingsInfoRow(
-                            icon = Icons.Default.Security,
-                            title = "Session Token",
-                            subtitle = "${session.deviceToken.take(12)}..."
-                        )
-                        HorizontalDivider(color = ObsidianBorder)
-                        SettingsInfoRow(
-                            icon = Icons.Default.PowerSettingsNew,
-                            title = "Ingress Control",
-                            subtitle = "SSH honeypot"
-                        )
-                    }
+                    SettingsSheet.ALERT_POLICY -> AlertPolicySheetContent(
+                        policy = policy,
+                        haptic = haptic,
+                        onUpdatePolicy = onUpdatePolicy
+                    )
+                    SettingsSheet.SENSOR_DEFENSE -> SensorDefenseSheetContent(
+                        currentDeception = currentDeception,
+                        currentDryRun = currentDryRun,
+                        currentHassh = currentHassh,
+                        haptic = haptic,
+                        onUpdateRuntimeControls = onUpdateRuntimeControls
+                    )
+                    SettingsSheet.GATEWAY -> GatewaySheetContent(session = session)
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -744,172 +462,4 @@ fun MobileSettingsScreen(
             }
         )
     }
-}
-
-@Composable
-private fun SettingsMenuRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = ElectricBlueSoft,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = TextPrimaryDark,
-                fontSize = 14.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMutedDark,
-                fontSize = 12.sp
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = TextMutedDark,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-private fun PolicyToggleRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = TextPrimaryDark,
-                fontSize = 14.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMutedDark,
-                fontSize = 12.sp
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = EmeraldLive,
-                uncheckedThumbColor = TextMutedDark,
-                uncheckedTrackColor = ObsidianSurfaceElevated,
-                uncheckedBorderColor = ObsidianBorder
-            )
-        )
-    }
-}
-
-@Composable
-private fun SettingsGroup(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp
-            ),
-            color = TextMutedDark,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = ObsidianCard,
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, ObsidianBorder, RoundedCornerShape(18.dp))
-        ) {
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsInfoRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    isMono: Boolean = false
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = TextMutedDark,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = TextPrimaryDark,
-                fontSize = 14.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = if (isMono) FontFamily.Monospace else FontFamily.Default
-                ),
-                color = TextMutedDark,
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingsDivider() {
-    HorizontalDivider(
-        color = ObsidianBorder,
-        modifier = Modifier.padding(horizontal = 18.dp)
-    )
 }

@@ -7,6 +7,7 @@ import {
   OTP_HASH_COOKIE,
   parseCookieFailures,
 } from "@/lib/otpAuth";
+import { checkIpRateLimit, getClientIp, resetIpRateLimit } from "@/lib/rateLimit";
 import crypto from "crypto";
 import { Resend } from "resend";
 
@@ -74,7 +75,9 @@ export async function POST(request: Request) {
     request.headers.get("cookie")?.match(/cloudsentinel_login_failures=(\d+)/)?.[1],
   );
 
-  if (failures >= MAX_FAILURES) {
+  const clientIp = getClientIp(request);
+  const ipLimit = checkIpRateLimit(`login:${clientIp}`, 15, FAILURE_WINDOW_SECONDS * 1000);
+  if (!ipLimit.allowed || failures >= MAX_FAILURES) {
     await wait(1000);
     return NextResponse.json(
       { ok: false, error: "too many failed attempts" },
@@ -82,7 +85,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!turnstileToken) {
+  if (!turnstileToken || turnstileToken.length > 2048) {
     return NextResponse.json({ ok: false, error: "captcha is required" }, { status: 400 });
   }
 
@@ -101,6 +104,20 @@ export async function POST(request: Request) {
   const formData = new URLSearchParams();
   formData.append("secret", secretKey);
   formData.append("response", turnstileToken);
+  if (clientIp !== "unknown") {
+    formData.append("remoteip", clientIp);
+  }
+
+  const configuredHosts = (process.env.TURNSTILE_HOSTNAMES ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  const requestHost = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const allowedHosts = new Set(
+    configuredHosts.length > 0
+      ? configuredHosts
+      : (requestHost ? [requestHost] : []),
+  );
 
   try {
     const turnstileRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -108,9 +125,17 @@ export async function POST(request: Request) {
       body: formData,
       signal: AbortSignal.timeout(8000),
     });
+    if (!turnstileRes.ok) {
+      return NextResponse.json({ ok: false, error: "captcha service unavailable" }, { status: 503 });
+    }
     const turnstileData = await turnstileRes.json();
+    const verifiedHost = String(turnstileData.hostname ?? "").toLowerCase();
+    const isProd = process.env.NODE_ENV === "production";
+    const isLocalHost = verifiedHost === "localhost" || verifiedHost === "127.0.0.1";
+    const hostOk = allowedHosts.size === 0 || allowedHosts.has(verifiedHost);
+    const actionOk = !turnstileData.action || turnstileData.action === "login";
 
-    if (!turnstileData.success) {
+    if (!turnstileData.success || (isProd && isLocalHost) || !hostOk || !actionOk) {
       return NextResponse.json({ ok: false, error: "captcha verification failed" }, { status: 400 });
     }
   } catch {
@@ -124,6 +149,8 @@ export async function POST(request: Request) {
     await wait(650);
     return failedResponse(failures);
   }
+
+  resetIpRateLimit(`login:${clientIp}`);
 
   const otp = crypto.randomInt(100000, 999999).toString();
   const otpHash = computeOtpHash(otp);

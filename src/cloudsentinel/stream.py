@@ -35,6 +35,7 @@ class LiveStream:
     DEFAULT_ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://localhost:3001",
+        "https://cloudsentinel.zis3c.dev",
         "https://dashboard-six-mu-20.vercel.app",
     ]
 

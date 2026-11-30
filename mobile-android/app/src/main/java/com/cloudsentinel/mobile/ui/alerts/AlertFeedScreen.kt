@@ -21,11 +21,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -60,6 +56,8 @@ import com.cloudsentinel.mobile.core.theme.ObsidianCard
 import com.cloudsentinel.mobile.core.theme.ObsidianSurfaceElevated
 import com.cloudsentinel.mobile.core.theme.TextMutedDark
 import com.cloudsentinel.mobile.core.theme.TextPrimaryDark
+import com.cloudsentinel.mobile.ui.components.CloudSentinelTopBar
+import com.cloudsentinel.mobile.ui.components.OfflineBanner
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,37 +93,7 @@ fun AlertFeedScreen(
     Scaffold(
         containerColor = ObsidianBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_shield_logo),
-                            contentDescription = "CloudSentinel",
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Alerts",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 20.sp,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            color = TextPrimaryDark
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh alerts",
-                            tint = TextMutedDark,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            )
+            CloudSentinelTopBar(title = "Alerts")
         }
     ) { innerPadding ->
         Column(
@@ -133,31 +101,7 @@ fun AlertFeedScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AnimatedVisibility(visible = isSensorReachable == false) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AmberWarning.copy(alpha = 0.12f))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(AmberWarning)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Sensor unreachable · Waiting to reconnect",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AmberWarning,
-                        fontSize = 12.sp
-                    )
-                }
-            }
+            OfflineBanner(visible = isSensorReachable == false)
 
             // Minimalist Filter Row
             LazyRow(
