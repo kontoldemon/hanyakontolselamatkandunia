@@ -216,7 +216,8 @@ class Metrics:
         active_sessions.inc()
 
     def record_disconnect(self) -> None:
-        active_sessions.dec()
+        current = active_sessions._value.get()
+        active_sessions.set(max(0.0, current - 1.0))
 
     def record_auth_fail(self) -> None:
         auth_failures_total.inc()

@@ -25,6 +25,7 @@ def _client() -> tuple[TestClient, dict[str, str]]:
 
 def test_exposure_outcomes(monkeypatch) -> None:
     client, headers = _client()
+    monkeypatch.setattr(admin_module, "EXPOSURE_TOGGLE_COOLDOWN_MS", 0)
     monkeypatch.setattr(admin_module, "_exposure_target_ports", lambda _settings: [22])
     monkeypatch.setattr(admin_module, "_exposure_admin_ports", lambda: {22})
 
@@ -62,6 +63,7 @@ def test_exposure_outcomes(monkeypatch) -> None:
 
 def test_exposure_pauses_udp_dns(monkeypatch) -> None:
     client, headers = _client()
+    monkeypatch.setattr(admin_module, "EXPOSURE_TOGGLE_COOLDOWN_MS", 0)
     monkeypatch.setattr(admin_module, "_exposure_target_ports", lambda _settings: [22])
     monkeypatch.setattr(admin_module, "_exposure_target_udp_ports", lambda _settings: [5353])
     monkeypatch.setattr(admin_module, "_exposure_admin_ports", lambda: {22})
