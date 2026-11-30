@@ -15,11 +15,13 @@ Last updated: 2026-11-30.
 | Area | State |
 |---|---|
 | Azure target | Implemented: sensor VM, private ClickHouse, Event Grid, Function + NSG, Key Vault, Blob backups |
-| Azure deployment | **Deployed in staging** (`cloudsentinel-rg`, `eastasia`); both VMs auto-shutdown at 23:00 MYT and stay off until started |
+| Azure deployment | **Live production deployment (single-node pilot)** in `cloudsentinel-rg`, `eastasia`; both VMs auto-shutdown at 23:00 MYT and stay off until started |
 | Dashboard | Live at `https://cloudsentinel.zis3c.dev`; CSP/HSTS/COOP/CORP verified 2026-11-30 |
 | Android companion | Debug and signed release builds; signed APK installed on a Samsung SM-A305F with FCM verified 2026-11-30 |
 | Legacy DigitalOcean | Retired; do not deploy new instances |
-| Live public sensor | Staging FQDN when the VMs are allocated; it is offline after the nightly auto-shutdown |
+| Live public sensor | Live FQDN when the VMs are allocated; it is offline after the nightly auto-shutdown |
+
+"Live production deployment" here means a real, public Azure deployment that handles real attacker traffic. It is a single-node pilot, not a high-availability production service.
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code or writing the report. Azure is the only supported deployment target.
 
@@ -140,8 +142,8 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 | Concurrency, local dry-run | p95 below `1000 ms` up to `600` events |
 | MITRE coverage | `20` catalogued, `17` mapped from commands |
 | Phase 1 validation | SSH, management SSH, stream, Redis PASS |
-| Azure staging block path | Event Grid -> Function -> NSG deny rule verified; timer cleanup removed the expired rule |
-| Azure staging manual block | MTTB `117.35 ms` (sensor-side publish) |
+| Azure live block path | Event Grid -> Function -> NSG deny rule verified; timer cleanup removed the expired rule |
+| Azure live manual block | MTTB `117.35 ms` (sensor-side publish) |
 | Public honeypot checks | DNS, HTTP, and SSH checks passed; real HASSH captured from an SSH scan |
 
 Sources: [artifacts/mttb-benchmark.md](artifacts/mttb-benchmark.md), [artifacts/mttb-concurrency-threshold.md](artifacts/mttb-concurrency-threshold.md), [artifacts/ttp-coverage.md](artifacts/ttp-coverage.md), [artifacts/phase1-validation.md](artifacts/phase1-validation.md).

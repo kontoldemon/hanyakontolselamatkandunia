@@ -220,7 +220,7 @@ This avoids showing the same scanner as 20 duplicate rows. The app's search and 
 
 ## 7. Firebase Cloud Messaging
 
-The app uses FCM HTTP v1. The staging project is `cloudsentinel-fyp`; the Android app is `com.cloudsentinel.mobile`.
+The app uses FCM HTTP v1. The Firebase project is `cloudsentinel-fyp`; the Android app is `com.cloudsentinel.mobile`.
 
 Required pieces:
 

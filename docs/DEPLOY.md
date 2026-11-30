@@ -1,6 +1,6 @@
 # CloudSentinel Deployment Guide
 
-> Status: Azure staging is deployed in `cloudsentinel-rg` (`eastasia`); both VMs auto-shutdown at 15:00 UTC / 23:00 MYT and stay off until started. The legacy Phase 1 droplet is offline and retired. Deploy on Azure only. For a zero-cost local demo, see `docs/LOCAL_DEMO.md`.
+> Status: Azure live deployment (single-node pilot) is running in `cloudsentinel-rg` (`eastasia`); both VMs auto-shutdown at 15:00 UTC / 23:00 MYT and stay off until started. The legacy Phase 1 droplet is offline and retired. Deploy on Azure only. For a zero-cost local demo, see `docs/LOCAL_DEMO.md`.
 
 ## Legacy Phase 1 (retired)
 
@@ -58,8 +58,8 @@ Internet
 - A VNet with a public sensor subnet, a private data subnet, and a private endpoint subnet.
 - A sensor NSG: public `22`, `2222`, `8081`, and `53/udp`; admin `22222` from `adminIpCidr`; `80`/`443`; then deny the rest.
 - A data NSG: ClickHouse `8123`/`9000` and SSH from the sensor subnet only.
-- A `Standard_B2ats_v2` Ubuntu 24.04 sensor VM by default (staging uses `Standard_B2als_v2`) with a public IP and a 64 GB data disk. Cloud-init mounts the disk at `/opt/cloudsentinel`.
-- A `Standard_B2s` ClickHouse VM by default (staging uses `Standard_B2als_v2`) with no public IP and a 64 GB data disk.
+- A `Standard_B2ats_v2` Ubuntu 24.04 sensor VM by default (this deployment uses `Standard_B2als_v2`) with a public IP and a 64 GB data disk. Cloud-init mounts the disk at `/opt/cloudsentinel`.
+- A `Standard_B2s` ClickHouse VM by default (this deployment uses `Standard_B2als_v2`) with no public IP and a 64 GB data disk.
 - An Event Grid custom topic that accepts CloudEvents v1.0.
 - A Python 3.12 Function App (Consumption) with a system-assigned managed identity and a custom NSG rule operator role scoped to the sensor NSG.
 - A Storage account with a private `backups` container and a `cloudsentinel-unblock` queue.
@@ -86,7 +86,7 @@ az deployment group create \
 
 The student subscription in this project only allows `malaysiawest`, `eastasia`,
 `indonesiacentral`, `japaneast`, and `indiasouthcentral`. Malaysia West blocks
-B-series sizes for this subscription, so staging uses `eastasia` with the
+B-series sizes for this subscription, so this deployment uses `eastasia` with the
 `B2als_v2` overrides above.
 
 `llmApiKey` is optional. Save `CH_PASSWORD`; the sensor installer needs the same
@@ -153,7 +153,7 @@ cd azure/function
 func azure functionapp publish <functionAppName>
 ```
 
-If `func` is not installed (the staging machine does not have it), deploy a zip
+If `func` is not installed (the deployment machine does not have it), deploy a zip
 with the Azure CLI instead:
 
 ```powershell
@@ -190,7 +190,7 @@ minutes, which deletes expired `cs-block-*` rules if a queue message is lost. A
 queued unblock reads the rule description and skips deletion while the rule is
 still active, so a stale message cannot delete a renewed block.
 
-### Current staging (2026-11-28)
+### Current deployment (2026-11-28)
 
 | Item | Value |
 |---|---|
