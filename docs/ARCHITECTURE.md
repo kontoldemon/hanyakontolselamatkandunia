@@ -57,6 +57,8 @@ Android app
 
 Pairing is bootstrapped from the web dashboard: the dashboard asks the sensor for a 5-minute challenge, then the phone scans the QR or uses the deep link. The device receives a scoped `cs_mob_*` token; only its hash is stored on the sensor.
 
+The app has five tabs (War Room, Sessions, Alerts, Copilot, Settings) and uses shared `CloudSentinelTopBar`, `SpotifyBottomNavBar`, and `OfflineBanner` components. Sensor reachability is tri-state; stale data is not presented as live. The full contract is in `docs/MOBILE.md`.
+
 ### Default ports
 
 | Port | Service | Exposure |
@@ -169,7 +171,7 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 - Password attempts are capped at 20 per session.
 - Fuzz detection rejects oversized packets and null floods.
 - SOAR blocks only public IPs and skips the configured allowlist.
-- Admin API supports a static bearer token or JWT. It fails closed with `503` when neither is configured, including the login endpoint. `/metrics` now requires the admin token, and `/docs` plus `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
+- Admin API supports a static bearer token or JWT. It fails closed with `503` when neither is configured. The dashboard login and verify endpoints separately return `503` when `OTP_SECRET` is missing. `/metrics` now requires the admin token, and `/docs` plus `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
 - The dashboard uses an HMAC-signed session cookie, a password step, a six-digit OTP sent by email, and Cloudflare Turnstile. OTP verification is capped at five attempts, and OTP delivery fails closed in production. Production requires a dedicated `OTP_SECRET`; there is no `DASHBOARD_PASSWORD` or default-secret fallback, and login/verify return `503` if it is missing. The post-login `next` target is origin-validated to block external and backslash redirects.
 - Dashboard responses set CSP, COOP, CORP, HSTS, frame denial, MIME sniffing protection, and a restrictive permissions policy. `X-Powered-By` is disabled.
 - The live stream removes captured passwords. `STREAM_AUTH_TOKEN` is required in staging; the dashboard fetches it from session-gated `/api/cloudsentinel/socket-token` instead of compiling it into public JavaScript. Full event replay remains behind the dashboard session.
@@ -221,24 +223,26 @@ The spill file protects against ClickHouse outages, but it uses disk. If the dis
 
 These are real gaps, not completed features.
 
-1. MTTB is measured in dry-run mode. A live end-to-end run with real firewall changes is still needed.
-2. Redis and ClickHouse use generated passwords on the deployment paths. NATS uses a compose default password; override `NATS_PASSWORD` for shared environments. Keep all three on a private network.
+1. MTTB is recorded sensor-side. The Azure Event Grid -> Function -> NSG path is verified in staging, but the recorded value is not the full NSG enforcement time; no sustained load or soak test has been run.
+2. Redis and ClickHouse use generated passwords on the deployment paths. Keep both on a private network; NATS is not part of the current pipeline.
 3. The live stream is read-only and supports `STREAM_AUTH_TOKEN`, but the stream stays open when the token is empty on either side. Events are redacted of passwords, not of other attacker commands. Set the token and keep 3001 off the public internet.
 4. In-memory SOAR IP/session maps, HASSH sightings, and the connection limiter are capped at 10,000 entries; the oldest entries are pruned, per-IP session sets are capped, and closed sessions are removed. SSH command lines are capped at 8 KiB and per-session TTY logs at 1 MB. Active entries beyond the caps can be evicted under extreme load.
-5. Phase 2 Azure is not deployed.
+5. Azure staging is deployed, but production hardening (HA, backup restore drill, multi-region, budget alerts) is not done.
 6. No uptime percentage has been measured. Do not claim 99.9% or 99.5%.
-7. No public sensor is live at the moment. The old Phase 1 droplet is offline; the Vercel dashboard is still up but points at stale settings. Use the local demo or a fresh Azure deployment for a working system.
+7. The staging sensor is public but both VMs auto-shutdown at 23:00 MYT and stay off until started; the Vercel dashboard stays up and shows the sensor offline. Use `scripts/azure-vm.ps1 allocate` or the portal to start them.
 8. LLM redaction is pattern-based and best-effort. Use `LLM_PROVIDER=mock` or a local model if commands may contain sensitive data.
 9. The Event Grid/Function path adds delivery and NSG-write latency. The recorded MTTB is the sensor-side publish time, not the full NSG enforcement time.
 10. Local auto-blocks need the host agent; Azure auto-blocks need the Event Grid subscription, the Function, and the NSG role assignment to be healthy.
 11. A manual block with a TTL is enforced by a background task in the API process. A restart before the TTL expires leaves the rule in place.
-12. The Function picks a free NSG priority in the 200-3999 range. A full NSG rejects new blocks until rules are cleaned up.
+12. The Function picks a free NSG priority in the 100-199 range. A full pool (100 active blocks) rejects new blocks until rules are cleaned up.
 13. The interactive shell passes piped output to `grep`, `cut`, and basic `awk` forms (`{print $N}`, `/regex/`, `$N` comparisons, and `&&`/`||`/`!` conditions); `awk` `BEGIN`/`END`, parentheses grouping, and file arguments are not supported. `;`/`&&`/`||` execute each segment independently.
 14. Mobile exposure executes the sensor host iptables path, not the Azure NSG. It returns an error if iptables is unavailable or the API process lacks permission.
-15. FCM uses a manually supplied `CLOUDSENTINEL_FCM_ACCESS_TOKEN`; it is not refreshed automatically, so push delivery stops when the token expires.
-16. The live Vercel deployment does not serve the latest security headers, and the old custom domain is dead. Redeploy from the current repository before treating live headers as final.
-17. Android debug and unsigned release builds are verified (`assembleDebug`, `assembleRelease`, 2026-11-26); release signing, device instrumentation tests, and a physical-device pass are still untested.
-18. Mobile runtime-control changes (`deception`, SOAR dry-run, HASSH action) mutate the live process only and are not persisted to runtime config; they revert on restart.
+15. FCM prefers a server-local Firebase service-account JSON (`CLOUDSENTINEL_FCM_SERVICE_ACCOUNT`) and refreshes OAuth tokens with `google-auth`. `CLOUDSENTINEL_FCM_ACCESS_TOKEN` remains a static override for tests. The key is not in the repository; a fresh sensor rebuild must restore it.
+16. Live Vercel headers were verified on 2026-11-30 (CSP, HSTS, COOP/CORP, no `X-Powered-By`), but the live response still carries `Access-Control-Allow-Origin: *`; remove it on the next redeploy. Vercel Git auto-deploy vs CLI deployment drift remains.
+17. Android debug and signed release builds pass (`assembleDebug`, `assembleRelease`, JDK 21). The signed release was installed and exercised on a Samsung SM-A305F on 2026-11-30, including FCM delivery. No Android instrumentation tests are committed.
+18. Mobile runtime-control changes: deception level and HASSH action persist through the runtime config store; SOAR dry-run mutates the live process only and reverts on restart.
+19. Both VMs share the 15:00 UTC auto-shutdown; there is no auto-start. Deallocated floor is about `$0.14/day`; running both VMs costs about `$0.105/hour`.
+20. The admin SSH source IP is dynamic; update the NSG `Allow-Management-SSH` rule when the operator IP changes.
 
 ## 10. Testing and debugging
 
@@ -276,7 +280,7 @@ cd mobile-android
 .\gradlew.bat assembleDebug
 ```
 
-Manual checks: QR pairing, manual pairing, dashboard KPIs, alert list, block action, session inspector, copilot failure message, FCM test alert, unpair, and revocation. The release build must use HTTPS; the debug build is the only build that permits cleartext.
+Manual checks: QR pairing, manual pairing, dashboard KPIs, alert list, block action, session inspector, copilot failure message, FCM test alert, unpair, and revocation. The release build must use HTTPS; the debug build is the only build that permits cleartext. Debug and signed release APKs were rebuilt with JDK 21; the signed release was installed and exercised on a Samsung SM-A305F on 2026-11-30, including a real FCM push.
 
 ### 10.4 Live checks
 
@@ -285,7 +289,7 @@ curl.exe -sSI https://<dashboard-domain>/
 curl.exe -sS https://<sensor-fqdn>/healthz
 ```
 
-Expected: HSTS, CSP, COOP/CORP, no `X-Powered-By`, admin health reachable only through the intended TLS endpoint. The current Vercel deployment is stale; verify after redeploy, not before.
+Expected: HSTS, CSP, COOP/CORP, no `X-Powered-By`, admin health reachable only through the intended TLS endpoint. Headers were verified on 2026-11-30; the live response still carries `Access-Control-Allow-Origin: *`. Start the VMs first (`scripts/azure-vm.ps1 allocate`); they auto-shutdown at 23:00 MYT.
 
 ### 10.5 Common debug paths
 
@@ -297,9 +301,14 @@ Expected: HSTS, CSP, COOP/CORP, no `X-Powered-By`, admin health reachable only t
 | Live stream silent | `NEXT_PUBLIC_CLOUDSENTINEL_SOCKET_URL`, `STREAM_AUTH_TOKEN` match, Caddy WebSocket proxy, token expiry |
 | Mobile pairing 401/429 | Pairing token/code mismatch, challenge older than 5 minutes, >10 attempts/min/IP |
 | Mobile API 401 | Device revoked, token not stored, or wrong sensor URL |
-| FCM missing | `google-services.json`, FCM project/access token, notification permission |
+| FCM missing | `google-services.json`, FCM project ID, service-account JSON, `google-auth`, notification permission |
 | Auto-block only dry-run | `SOAR_FIREWALL_DRY_RUN`, Event Grid env, Function role, host agent |
 | NSG block not created | Event Grid subscription, Function logs, `NSG_NAME`, `NSG_RESOURCE_GROUP`, role assignment |
+| All ports closed / dashboard offline | VMs were deallocated by the 23:00 MYT auto-shutdown; run `scripts/azure-vm.ps1 status`, then `allocate` |
+| NSG block not removed after TTL | Check the `cs-block-*` description expiry, the Function `cleanup_expired` timer, and the unblock queue; a stale unblock skips an active rule by design |
+| `/metrics` returns 401 | `/metrics` requires the admin bearer token; `/docs` and `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1` |
+| Login or verify returns 503 | `OTP_SECRET` is missing in the Vercel production environment |
+| `/anomaly-stats` resets after restart | Check `var/lib/cloudsentinel/anomaly_model.json` and the sensor user's write permission |
 
 ## 11. Configuration rule
 
