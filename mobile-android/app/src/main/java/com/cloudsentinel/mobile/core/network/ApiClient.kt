@@ -1,5 +1,6 @@
 package com.cloudsentinel.mobile.core.network
 
+import com.cloudsentinel.mobile.BuildConfig
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
@@ -17,6 +18,11 @@ object ApiClient {
 
     fun create(baseUrl: String, deviceToken: String? = null): CloudSentinelApi {
         val normalizedBase = baseUrl.trim().trimEnd('/') + "/"
+        val isHttps = normalizedBase.startsWith("https://", ignoreCase = true)
+        val isDebugHttp = BuildConfig.DEBUG && normalizedBase.startsWith("http://", ignoreCase = true)
+        require(isHttps || isDebugHttp) {
+            "Server URL must use HTTPS"
+        }
         val authInterceptor = Interceptor { chain ->
             val reqBuilder = chain.request().newBuilder()
                 .header("Accept", "application/json")

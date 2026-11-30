@@ -166,10 +166,12 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(intent?.data) {
                     val data = intent?.data
                     if (session == null && data != null && data.scheme == "cloudsentinel" && data.host == "pair") {
-                        val srv = data.getQueryParameter("server").orEmpty()
-                        val code = data.getQueryParameter("code").orEmpty()
-                        val tok = data.getQueryParameter("token").orEmpty()
-                        if (srv.isNotBlank() && code.isNotBlank()) {
+                        val srv = data.getQueryParameter("server").orEmpty().trim()
+                        val code = data.getQueryParameter("code").orEmpty().trim()
+                        val tok = data.getQueryParameter("token").orEmpty().trim()
+                        val validScheme = srv.startsWith("https://", ignoreCase = true) ||
+                            (BuildConfig.DEBUG && srv.startsWith("http://", ignoreCase = true))
+                        if (srv.isNotBlank() && code.isNotBlank() && validScheme) {
                             isPairing = true
                             pairError = null
                             repo.pairWithCode(srv, code, tok, fcmToken)
