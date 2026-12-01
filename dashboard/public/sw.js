@@ -1,4 +1,4 @@
-const CACHE_NAME = "cloudsentinel-offline-v3";
+const CACHE_NAME = "cloudsentinel-offline-v4";
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="en">
@@ -6,7 +6,7 @@ const OFFLINE_HTML = `<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#050505" />
-  <title>CloudSentinel &bull; Offline</title>
+  <title>You're Offline</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' fill='%2394a3b8' fill-opacity='0.25'/%3E%3C/svg%3E" />
   <style>
     :root { color-scheme: dark; }
@@ -49,7 +49,7 @@ const OFFLINE_HTML = `<!doctype html>
       height: 520px;
       transform: translate(-50%, -50%);
       border-radius: 9999px;
-      background: rgba(59, 130, 246, 0.12);
+      background: rgba(148, 163, 184, 0.14);
       filter: blur(130px);
       pointer-events: none;
     }
@@ -61,7 +61,7 @@ const OFFLINE_HTML = `<!doctype html>
       height: 320px;
       transform: translate(-50%, -50%);
       border-radius: 9999px;
-      background: rgba(99, 102, 241, 0.10);
+      background: rgba(100, 116, 139, 0.10);
       filter: blur(110px);
       pointer-events: none;
     }
@@ -82,8 +82,8 @@ const OFFLINE_HTML = `<!doctype html>
       width: 100%;
       max-width: 380px;
       border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(10, 10, 12, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(18, 20, 26, 0.85);
       padding: 32px 24px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
       backdrop-filter: blur(20px);
@@ -131,14 +131,11 @@ const OFFLINE_HTML = `<!doctype html>
       gap: 8px;
       flex-direction: column;
     }
-    @media (min-width: 480px) {
-      .actions { flex-direction: row; }
-      .brand { top: 24px; left: 32px; }
-      .brand span { font-size: 14px; }
-      .card { padding: 36px 32px; }
-    }
     .btn-primary {
-      height: 38px;
+      height: 44px;
+      min-height: 44px;
+      width: 100%;
+      flex: none;
       border-radius: 9999px;
       background: #2563eb;
       color: #ffffff;
@@ -151,13 +148,15 @@ const OFFLINE_HTML = `<!doctype html>
       border: none;
       cursor: pointer;
       text-decoration: none;
-      flex: 1;
       transition: background 0.15s, transform 0.1s;
     }
     .btn-primary:hover { background: #3b82f6; }
     .btn-primary:active { transform: scale(0.97); }
     .btn-secondary {
-      height: 38px;
+      height: 44px;
+      min-height: 44px;
+      width: 100%;
+      flex: none;
       border-radius: 9999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.05);
@@ -170,11 +169,17 @@ const OFFLINE_HTML = `<!doctype html>
       gap: 6px;
       cursor: pointer;
       text-decoration: none;
-      flex: 1;
       transition: background 0.15s, transform 0.1s;
     }
     .btn-secondary:hover { background: rgba(255, 255, 255, 0.1); }
     .btn-secondary:active { transform: scale(0.97); }
+    @media (min-width: 480px) {
+      .actions { flex-direction: row; }
+      .btn-primary, .btn-secondary { flex: 1; width: auto; }
+      .brand { top: 24px; left: 32px; }
+      .brand span { font-size: 14px; }
+      .card { padding: 36px 32px; }
+    }
   </style>
 </head>
 <body>
@@ -183,7 +188,7 @@ const OFFLINE_HTML = `<!doctype html>
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#94a3b8" fill-opacity="0.25"/>
     </svg>
-    <span>Cloud<span style="color:#60a5fa">Sentinel</span></span>
+    <span>Cloud<span style="color:#94a3b8">Sentinel</span></span>
   </div>
 
   <div class="bg-glow-1"></div>
