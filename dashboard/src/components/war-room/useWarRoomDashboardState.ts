@@ -58,10 +58,14 @@ export function useWarRoomDashboardState() {
     if (now <= 0) {
       return [];
     }
+    const windowFloor = now - LIVE_ACTIVITY_WINDOW_MS;
     const activeIps = new Set(sessions.filter((s) => s.status === "Active").map((s) => s.ip));
     const knownSessionIps = new Set(sessions.map((s) => s.ip));
 
     const filteredThreatLogs = threatLogs.filter((log) => {
+      if (log.epochMs < windowFloor) {
+        return false;
+      }
       const payload = (log.payload || "").toLowerCase();
       const isRelevantInfoEvent =
         payload.startsWith("cloudsentinel.session.connect") ||

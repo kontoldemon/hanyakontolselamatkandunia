@@ -223,7 +223,7 @@ export default function AttackLog({ selectedRegion, threatLogs: externalLogs }: 
             <div ref={containerRef} className="relative flex-1 min-h-0 overflow-hidden">
                 {threatLogs.length === 0 ? (
                     <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-slate-500 dark:text-slate-400">
-                        No live sensor events yet. Waiting for Socket.IO stream or backend admin API.
+                        No active attacks in the last 90s. Historical events are available in Sessions and Intelligence.
                     </div>
                 ) : filteredLogs.length === 0 ? (
                     <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-slate-500 dark:text-slate-400 font-medium">
