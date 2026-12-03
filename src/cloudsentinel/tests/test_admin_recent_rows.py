@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -22,25 +22,28 @@ class _FakeResult:
 class _FakeClickHouse:
     def __init__(self, rows: list) -> None:
         self.rows = rows
+        self.last_query = ""
 
-    def query(self, _query: str) -> _FakeResult:
+    def query(self, query: str) -> _FakeResult:
+        self.last_query = query
         return _FakeResult(self.rows)
 
 
 def _settings_with_rows(monkeypatch: pytest.MonkeyPatch, rows: list):
     import clickhouse_connect
 
+    client = _FakeClickHouse(rows)
     monkeypatch.setattr(
         clickhouse_connect,
         "get_client",
-        lambda **_kwargs: _FakeClickHouse(rows),
+        lambda **_kwargs: client,
     )
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
     )
     settings.clickhouse.enabled = True
-    return settings
+    return settings, client
 
 
 def test_recent_events_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,7 +96,7 @@ def test_recent_events_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
         0.0,
         now,
     )
-    settings = _settings_with_rows(monkeypatch, [row, noise_row])
+    settings, _client = _settings_with_rows(monkeypatch, [row, noise_row])
     events = _load_recent_events_from_clickhouse(settings)
     assert len(events) == 1
     event = events[0]
@@ -140,7 +143,7 @@ def test_recent_sessions_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
         ["T1105"],
         80,
     )
-    settings = _settings_with_rows(monkeypatch, [row])
+    settings, _client = _settings_with_rows(monkeypatch, [row])
     sessions = _load_recent_sessions_from_clickhouse(settings)
     assert len(sessions) == 1
     session = sessions[0]
@@ -151,3 +154,139 @@ def test_recent_sessions_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert session["commands"] if "commands" in session else session["input"] == ["whoami"]
     assert session["soarAction"] == "iptables_block"
     assert session["replay"]
+
+
+def test_recent_sessions_without_connect_uses_first_seen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime.now(UTC)
+    first_seen = now - timedelta(seconds=100)
+    row = (
+        "sess-no-connect",
+        "10.2.2.2",
+        "US",
+        "United States",
+        "",
+        "0",
+        "0",
+        "UTC",
+        first_seen,
+        now,
+        datetime.fromtimestamp(0, tz=UTC),
+        None,
+        "",
+        "",
+        "",
+        "none",
+        0.0,
+        [],
+        [],
+        0,
+    )
+    settings, _client = _settings_with_rows(monkeypatch, [row])
+    sessions = _load_recent_sessions_from_clickhouse(settings)
+    assert len(sessions) == 1
+    session = sessions[0]
+    assert session["startedAtEpochMs"] == int(first_seen.timestamp() * 1000)
+    minutes, seconds = session["duration"].split("m")
+    elapsed = int(minutes) * 60 + int(seconds.removesuffix("s"))
+    assert 95 <= elapsed <= 110
+
+
+def test_recent_events_fetches_extra_rows_before_noise_filter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime.now(UTC)
+    noise_row = (
+        "cloudsentinel.session.connect",
+        "10.1.1.2",
+        "US",
+        "United States",
+        "Test",
+        "0",
+        "0",
+        "UTC",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        [],
+        "none",
+        0,
+        0.0,
+        now,
+    )
+    valid_row = (
+        "cloudsentinel.command.input",
+        "10.1.1.1",
+        "US",
+        "United States",
+        "Test City",
+        "1.5",
+        "2.5",
+        "UTC",
+        "whoami",
+        "root",
+        "toor",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ["T1105"],
+        "none",
+        10,
+        0.0,
+        now,
+    )
+    settings, client = _settings_with_rows(
+        monkeypatch,
+        [noise_row, noise_row, noise_row, valid_row],
+    )
+    events = _load_recent_events_from_clickhouse(settings, limit=1)
+    assert len(events) == 1
+    assert events[0]["eventid"] == "cloudsentinel.command.input"
+    assert "LIMIT 200" in client.last_query
+
+
+def test_recent_events_slices_to_requested_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime.now(UTC)
+    rows = [
+        (
+            "cloudsentinel.command.input",
+            f"10.1.1.{index}",
+            "US",
+            "United States",
+            "Test",
+            "0",
+            "0",
+            "UTC",
+            f"id-{index}",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            [],
+            "none",
+            0,
+            0.0,
+            now,
+        )
+        for index in range(3)
+    ]
+    settings, client = _settings_with_rows(monkeypatch, rows)
+    events = _load_recent_events_from_clickhouse(settings, limit=2)
+    assert len(events) == 2
+    assert "LIMIT 200" in client.last_query

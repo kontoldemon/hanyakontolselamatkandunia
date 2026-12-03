@@ -14,6 +14,11 @@ const ONLINE_GRACE_MS = 25 * 1000;
 const UNDER_ATTACK_COOLDOWN_MS = 90 * 1000;
 const REALTIME_ATTACK_HINT_MS = 20 * 1000;
 
+function formatLocalTime(epochMs?: number) {
+  if (!epochMs || !Number.isFinite(epochMs)) return "";
+  return new Date(epochMs).toLocaleTimeString("en-GB", { hour12: false });
+}
+
 export function useWarRoomDashboardState() {
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [displayConnections, setDisplayConnections] = useState(0);
@@ -82,10 +87,11 @@ export function useWarRoomDashboardState() {
 
     for (const s of sessions) {
       if (s.status === "Active" && !existingIps.has(s.ip)) {
+        const sessionEpochMs = s.startedAtEpochMs || s.firstSeenEpochMs || 0;
         combined.push({
           id: s.id,
-          timestamp: s.startTime,
-          epochMs: s.startedAtEpochMs ?? 0,
+          timestamp: formatLocalTime(sessionEpochMs),
+          epochMs: sessionEpochMs,
           ip: s.ip,
           country: s.country,
           countryName: s.countryName,

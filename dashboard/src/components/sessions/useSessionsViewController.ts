@@ -13,9 +13,9 @@ const sessionLastSeenMs = (session: CapturedSession) =>
     0;
 
 const sessionCreatedMs = (session: CapturedSession) =>
-    session.startedAtEpochMs ??
-    session.firstSeenEpochMs ??
-    session.lastSeenEpochMs ??
+    session.startedAtEpochMs ||
+    session.firstSeenEpochMs ||
+    session.lastSeenEpochMs ||
     0;
 
 export type SessionFilterStatus = "all" | "active" | "most_attacks" | "least_attacks" | "high_risk";

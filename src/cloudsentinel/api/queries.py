@@ -287,10 +287,11 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                 latest_close.timestamp() if hasattr(latest_close, "timestamp") else 0.0
             )
             is_active = now - last_ts <= ACTIVE_FRESHNESS_WINDOW_SECONDS
+            session_start_ts = latest_connect_ts if latest_connect_ts > 0 else first_ts
             if is_active:
-                duration_sec = max(0, int(now - latest_connect_ts))
-            elif latest_close_ts >= latest_connect_ts > 0:
-                duration_sec = max(0, int(latest_close_ts - latest_connect_ts))
+                duration_sec = max(0, int(now - session_start_ts))
+            elif latest_close_ts >= session_start_ts > 0:
+                duration_sec = max(0, int(latest_close_ts - session_start_ts))
             else:
                 duration_sec = max(0, int(last_ts - first_ts))
 
@@ -464,9 +465,9 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                     "latitude": enriched.get("latitude", "0"),
                     "longitude": enriched.get("longitude", "0"),
                     "timezone": enriched.get("timezone", "UTC"),
-                    "startTime": time.strftime("%H:%M:%S", time.localtime(first_ts)),
+                    "startTime": time.strftime("%H:%M:%S", time.localtime(session_start_ts)),
                     "duration": f"{duration_sec // 60}m {duration_sec % 60}s",
-                    "startedAtEpochMs": int(latest_connect_ts * 1000),
+                    "startedAtEpochMs": int(session_start_ts * 1000),
                     "firstSeenEpochMs": int(first_ts * 1000),
                     "lastSeenEpochMs": int(last_ts * 1000),
                     "client": client,
@@ -517,6 +518,9 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
         import clickhouse_connect
 
         safe_limit = max(1, min(int(limit), _events_max_limit()))
+        # Noise rows are filtered after the query, so fetch extra rows to keep
+        # the caller's limit meaningful when recent traffic is mostly noise.
+        fetch_limit = min(_events_max_limit(), max(safe_limit * 3, 200))
         query = f"""
             SELECT
                 eventid,
@@ -546,7 +550,7 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
               AND src_ip != ''
               AND src_ip != '0.0.0.0'
             ORDER BY timestamp DESC
-            LIMIT {safe_limit}
+            LIMIT {fetch_limit}
         """
         client = clickhouse_connect.get_client(
             host=settings.clickhouse.host,
@@ -559,6 +563,8 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
         events: list[dict[str, Any]] = []
         enrich_cache: dict[str, dict[str, str]] = {}
         for row in result.result_rows:
+            if len(events) >= safe_limit:
+                break
             ts = row[21]
             if hasattr(ts, "timestamp"):
                 epoch = float(ts.replace(tzinfo=UTC).timestamp() if getattr(ts, "tzinfo", None) is None else ts.timestamp())
@@ -617,7 +623,7 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
                     "timestamp": epoch,
                 }
             )
-        return events
+        return events[:safe_limit]
     except Exception:
         return []
 
