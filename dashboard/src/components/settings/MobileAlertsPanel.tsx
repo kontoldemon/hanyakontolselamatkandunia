@@ -49,6 +49,7 @@ export default function MobileAlertsPanel({
     const [isClosingQrModal, setIsClosingQrModal] = useState(false);
     const [loadingPair, setLoadingPair] = useState(false);
     const [sendingTest, setSendingTest] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
 
     const closeQrModal = useCallback(() => {
         if (isClosingQrModal) return;
@@ -231,15 +232,33 @@ export default function MobileAlertsPanel({
                     <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                         <QrCode size={14} className="text-blue-500" /> Device Pairing (QR &amp; Link)
                     </h3>
-                    <button
-                        type="button"
-                        onClick={handleSendTestAlert}
-                        disabled={sendingTest}
-                        className="h-9 sm:h-7.5 inline-flex items-center gap-1.5 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
-                    >
-                        <BellRing size={12} />
-                        <span>{sendingTest ? "Sending..." : "Test Alert"}</span>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={handleSendTestAlert}
+                            disabled={sendingTest}
+                            className="h-9 sm:h-7.5 inline-flex items-center gap-1.5 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                            <BellRing size={12} />
+                            <span>{sendingTest ? "Sending..." : "Test Alert"}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                setRefreshing(true);
+                                try {
+                                    await loadMobileState();
+                                } finally {
+                                    setRefreshing(false);
+                                }
+                            }}
+                            disabled={refreshing}
+                            aria-label="Refresh linked devices"
+                            className="h-9 w-9 sm:h-7.5 sm:w-7.5 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition cursor-pointer"
+                        >
+                            <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+                        </button>
+                    </div>
                 </div>
 
                 <div className="divide-y divide-slate-100 dark:divide-white/5">
