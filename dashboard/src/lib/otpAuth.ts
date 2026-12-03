@@ -37,8 +37,8 @@ export function buildOtpEmailHtml(otp: string): string {
           .text-sub { color: #94a3b8 !important; }
           .bg-card { background-color: #0a0a0a !important; border-color: #1e293b !important; }
           .text-body { color: #cbd5e1 !important; }
-          .bg-code { background: linear-gradient(145deg, #1e3a8a, #172554) !important; border-color: #1d4ed8 !important; box-shadow: inset 0 0 15px rgba(37,99,235,0.2) !important; }
-          .text-code { color: #60a5fa !important; text-shadow: 0 0 10px rgba(96,165,250,0.5) !important; }
+          .bg-code { background-color: #172554 !important; border-color: #1d4ed8 !important; }
+          .text-code { color: #93c5fd !important; }
           .border-divider { border-top-color: #1e293b !important; }
         }
       </style>
@@ -46,8 +46,8 @@ export function buildOtpEmailHtml(otp: string): string {
     <body>
       <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background-color: #ffffff; color: #0f172a; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
         <div style="text-align: center; margin-bottom: 30px;">
-          <div style="display: inline-block; padding: 12px; background-color: #2563eb; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 0 20px rgba(37, 99, 235, 0.4);">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div style="display: inline-block; padding: 10px 14px; background-color: #2563eb; border-radius: 12px; margin-bottom: 16px;">
+            <span style="color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 1px;">CS</span>
           </div>
           <h1 class="text-title" style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #0f172a;">CloudSentinel</h1>
           <p class="text-sub" style="margin: 8px 0 0 0; font-size: 14px; color: #64748b;">Security Dashboard Verification</p>
@@ -56,8 +56,8 @@ export function buildOtpEmailHtml(otp: string): string {
         <div class="bg-card" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; text-align: center; margin-bottom: 24px;">
           <p class="text-body" style="margin: 0 0 24px 0; font-size: 15px; color: #334155; line-height: 1.6;">A sign-in attempt was detected for your CloudSentinel administrator account. Use the authorization code below to proceed.</p>
 
-          <div class="bg-code" style="background: linear-gradient(145deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe; padding: 24px; border-radius: 8px; margin: 0 auto; max-width: 300px; box-shadow: inset 0 0 15px rgba(37,99,235,0.05);">
-            <span class="text-code" style="font-family: monospace; font-size: 36px; font-weight: 800; letter-spacing: 12px; color: #2563eb; text-shadow: 0 0 10px rgba(37,99,235,0.2); margin-left: 12px;">${otp}</span>
+          <div class="bg-code" style="background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 24px; border-radius: 8px; margin: 0 auto; max-width: 300px;">
+            <span class="text-code" style="font-family: monospace; font-size: 36px; font-weight: 800; letter-spacing: 12px; color: #2563eb; margin-left: 12px;">${otp}</span>
           </div>
 
           <p class="text-sub" style="margin: 24px 0 0 0; font-size: 13px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Code expires in 5 minutes</p>
