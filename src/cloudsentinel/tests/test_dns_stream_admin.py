@@ -74,7 +74,9 @@ async def test_stress_run_with_fake_ssh(monkeypatch: pytest.MonkeyPatch) -> None
         def __init__(self) -> None:
             self.data = b""
 
-        def write(self, data: bytes) -> None:
+        def write(self, data: str | bytes) -> None:
+            if isinstance(data, str):
+                data = data.encode()
             self.data += data
 
     class FakeStdout:
