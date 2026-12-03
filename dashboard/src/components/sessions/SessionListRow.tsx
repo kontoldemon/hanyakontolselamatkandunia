@@ -85,8 +85,8 @@ export function formatSeenTime(epochMs?: number): string {
     if (!epochMs || !Number.isFinite(epochMs) || epochMs <= 0) {
         return "N/A";
     }
-    return new Date(epochMs).toLocaleString([], {
-        year: "numeric",
+    return new Date(epochMs).toLocaleString("en-GB", {
+        year: "2-digit",
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",
