@@ -35,6 +35,14 @@ export function buildOtpEmailText(otp: string): string {
 }
 
 export function buildOtpEmailHtml(otp: string): string {
+  const digits = otp.replace(/\D/g, "").slice(0, 6).padEnd(6, " ").split("");
+  const digitBoxes = digits
+    .map(
+      (d) =>
+        `<td style="padding: 0 4px;"><div class="bg-code-box text-code" style="width: 38px; height: 46px; line-height: 46px; text-align: center; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 22px; font-weight: 700; color: #0f172a;">${d}</div></td>`,
+    )
+    .join("");
+  const sentTime = new Date().toISOString().slice(11, 19) + " UTC";
   return `
     <!DOCTYPE html>
     <html>
@@ -54,7 +62,7 @@ export function buildOtpEmailHtml(otp: string): string {
       </style>
     </head>
     <body>
-      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 400px; margin: 16px auto; padding: 24px; background-color: #ffffff; color: #0f172a; border-radius: 12px; border: 1px solid #e2e8f0;">
+      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 400px; margin: 16px auto; padding: 24px; background-color: #ffffff; color: #0f172a; border-radius: 14px; border: 1px solid #e2e8f0;">
         <div style="text-align: center; margin-bottom: 18px;">
           <img src="https://cloudsentinel.zis3c.dev/shield-logo.png" width="36" height="36" alt="CloudSentinel" style="display: block; margin: 0 auto 10px auto; border-radius: 9px;" />
           <h1 class="text-title" style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; color: #0f172a;">CloudSentinel</h1>
@@ -62,11 +70,11 @@ export function buildOtpEmailHtml(otp: string): string {
 
         <p class="text-sub" style="margin: 0 0 14px 0; font-size: 13px; color: #475569; line-height: 1.5; text-align: center;">Use this verification code to sign in:</p>
 
-        <div class="bg-code-box" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; text-align: center; margin: 0 auto 14px auto;">
-          <span class="text-code" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 24px; font-weight: 700; letter-spacing: 6px; color: #0f172a; display: inline-block; padding-left: 6px;">${otp}</span>
-        </div>
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 0 auto 16px auto;">
+          <tr>${digitBoxes}</tr>
+        </table>
 
-        <p class="text-sub" style="margin: 0; font-size: 11px; color: #64748b; line-height: 1.5; text-align: center;">Expires in 5 minutes. Ignore if you didn't request this.</p>
+        <p class="text-sub" style="margin: 0; font-size: 11px; color: #64748b; line-height: 1.5; text-align: center;">Expires in 5 minutes · Issued ${sentTime}</p>
       </div>
     </body>
     </html>
