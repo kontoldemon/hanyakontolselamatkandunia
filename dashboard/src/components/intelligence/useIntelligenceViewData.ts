@@ -246,6 +246,21 @@ export function useIntelligenceViewData(params: {
     const sensorMetrics = operations?.sensor.metrics.data as Record<string, unknown> | null;
     const sensorSessions = operations?.sensor.sessions.data?.sessions ?? [];
 
+    const avgMttbMs = (() => {
+        let weightedSum = 0;
+        let weight = 0;
+        for (const session of filteredSessions) {
+            const value = Number(session.mttbMs ?? 0);
+            if (!Number.isFinite(value) || value <= 0) {
+                continue;
+            }
+            const sessionWeight = Math.max(1, session.sessionCount ?? 1);
+            weightedSum += value * sessionWeight;
+            weight += sessionWeight;
+        }
+        return weight > 0 ? weightedSum / weight : 0;
+    })();
+
     const kpiValues = (() => {
         if (timeline !== "all") {
             return {
@@ -255,6 +270,7 @@ export function useIntelligenceViewData(params: {
                 uniqueCommands: uniqueCommandCount,
                 avgRisk: clampPercent(stats.risk.avg),
                 blockRate: clampPercent(stats.soar.blockRate),
+                avgMttbMs,
             };
         }
 
@@ -314,6 +330,7 @@ export function useIntelligenceViewData(params: {
             uniqueCommands: uniqueCommandsFromTruth || uniqueCommandCount,
             avgRisk: clampPercent(avgRiskFromTruth || avgRisk),
             blockRate: clampPercent(blockRateFromTruth || blockRateFromSessions || blockRateFallback),
+            avgMttbMs,
         };
     })();
 

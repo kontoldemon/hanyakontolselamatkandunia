@@ -29,6 +29,8 @@ This document covers the web dashboard behavior that is not part of the sensor A
 - The operations poll uses a shared request cache so multiple mounted hooks share one request per endpoint.
 - Intelligence lists (MITRE techniques, fingerprints, password words, countries, networks) are not capped.
 - The sessions list is not capped in the dashboard. Pagination and the virtualized list handle display.
+- Analytic chart and table bodies use a 300px viewport with internal scroll. This keeps paired cards visually consistent; the data itself is still uncapped.
+- The Intelligence KPI strip includes `Avg MTTB`, the connection-weighted average of session `mttb_ms` values that have a measured block. It shows `--` when no block has a measured time. The value comes from the same session data as Avg Risk and Block Rate.
 - The live socket buffers (`socketTelemetryState.recent` and `globalLogs`) are intentionally unbounded. A long-running browser session will grow memory and DOM. Add virtualization or a high safety cap if this becomes a problem.
 
 ## Session replay

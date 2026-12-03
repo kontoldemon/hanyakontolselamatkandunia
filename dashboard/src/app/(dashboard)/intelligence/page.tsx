@@ -170,6 +170,7 @@ export default function IntelligencePage() {
                 uniqueCommands={kpiValues.uniqueCommands}
                 avgRisk={kpiValues.avgRisk}
                 blockRate={kpiValues.blockRate}
+                avgMttbMs={kpiValues.avgMttbMs}
             />
 
             <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto terminal-scrollbar min-h-0 pb-1 pr-2 space-y-2.5">

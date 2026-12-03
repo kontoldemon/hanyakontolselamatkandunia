@@ -8,7 +8,7 @@ import CustomDropdown from "@/components/ui/CustomDropdown";
 
 const CHART_ROW_HEIGHT = 24;
 const CHART_MIN_HEIGHT = 200;
-const CHART_MAX_HEIGHT = "70vh";
+const CHART_MAX_HEIGHT = "300px";
 const LABEL_COLUMN_WIDTH = 120;
 const LABEL_MAX_CHARS = 18;
 
