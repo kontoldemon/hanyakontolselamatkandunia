@@ -78,14 +78,14 @@ class StressTest:
                     async with conn.create_process() as process:
                         # Send a series of commands
                         for cmd in self.MALICIOUS_CMDS[:3]:
-                            process.stdin.write((cmd + "\n").encode())
+                            process.stdin.write(cmd + "\n")
                             try:
                                 await asyncio.wait_for(
                                     process.stdout.read(4096), timeout=5.0
                                 )
                             except TimeoutError:
                                 pass
-                        process.stdin.write(b"exit\n")
+                        process.stdin.write("exit\n")
             except Exception as exc:
                 self.failed += 1
                 logger.debug("Connection %d failed: %s", i, exc)

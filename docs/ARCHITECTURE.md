@@ -210,6 +210,8 @@ All local benchmark numbers below are from the project artifacts. The live deplo
 | Public honeypot checks | DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 and `/.env` fake creds; SSH scan produced real HASSH `0aa516aa4b28cae900741cb9578e527e` | live deployment, 2026-11-28 |
 | Python suite | `610 passed, 2 skipped`, coverage `99.01%` | local, 2026-12-03 |
 | Session and event feed checks | `0` sessions with zero `startedAtEpochMs`; event limits `1/5/20/100/500` returned exactly; closed session duration `16s` | live, 2026-12-03 |
+| SSH load, staging | `20/20` connections from one IP; p99 connect `811.9 ms`; `50` attempts correctly hit the 30/IP/min limiter | live, 2026-12-03 |
+| Backup, staging | `2.8 MB` archive uploaded to Azure Blob; ClickHouse/Redis/TTY contents listed | live, 2026-12-03 |
 
 The phase 1 validation artifact reports `21` MITRE techniques mapped. The coverage artifact breaks the same catalog down as `20` techniques with `17` mapped from commands. The report uses the coverage artifact. The `0.86 s` MTTB reported by Chin et al. (2025) is prior work. It is not a result of this project.
 
