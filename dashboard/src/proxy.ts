@@ -5,6 +5,7 @@ import { isWebSessionRevoked } from "@/lib/webSessions";
 const publicPaths = [
   "/",
   "/signin",
+  "/privacy",
   "/api/auth/login",
   "/api/auth/verify",
   "/api/auth/logout",
