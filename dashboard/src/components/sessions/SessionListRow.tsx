@@ -106,7 +106,7 @@ export type SessionRowData = {
     mountedAtMs?: number;
 };
 
-export const SESSION_ROW_HEIGHT = 90;
+export const SESSION_ROW_HEIGHT = 104;
 export const SESSION_ROW_GAP = 6;
 
 export function SessionRow({ index, style, sessions, selectedSessionId, focusIp, nowMs, searchQuery, onSelect, mountedAtMs }: RowComponentProps<SessionRowData>) {
@@ -160,12 +160,12 @@ export function SessionRow({ index, style, sessions, selectedSessionId, focusIp,
                             )}
                         </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="flex items-center gap-1 truncate max-w-[115px]">
+                    <div className="flex items-center gap-x-2 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
+                        <span className="truncate shrink-0 max-w-[95px]">
                             <HighlightText text={session.countryName || session.country} highlight={searchQuery} />
                         </span>
-                        <span className="flex items-center gap-1"><Clock size={10} /> {formatDurationLive(session, nowMs)}</span>
-                        <span className="flex items-center gap-1 font-mono text-[10px] truncate max-w-[100px]"><HighlightText text={session.client || "Unknown"} highlight={searchQuery} /></span>
+                        <span className="flex items-center gap-1 shrink-0"><Clock size={10} /> {formatDurationLive(session, nowMs)}</span>
+                        <span className="font-mono text-[10px] truncate min-w-0 flex-1"><HighlightText text={session.client || "Unknown"} highlight={searchQuery} /></span>
                     </div>
                 </div>
                 <div className="mt-1 grid grid-cols-1 gap-0.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
