@@ -204,7 +204,8 @@ All local benchmark numbers below are from the project artifacts. The live deplo
 | Azure live block path | Event Grid -> Function -> NSG deny rule (priority 100) verified; the timer deleted the expired rule | live deployment, 2026-11-28 |
 | Azure live manual block | MTTB `117.35 ms` (sensor-side publish) | live deployment, 2026-11-28 |
 | Public honeypot checks | DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 and `/.env` fake creds; SSH scan produced real HASSH `0aa516aa4b28cae900741cb9578e527e` | live deployment, 2026-11-28 |
-| Python suite | `593 passed, 2 skipped`, coverage `99.09%` | local, 2026-11-28 |
+| Python suite | `602 passed, 2 skipped`, coverage `99.03%` | local, 2026-12-03 |
+| Session and event feed checks | `0` sessions with zero `startedAtEpochMs`; event limits `1/5/20/100/500` returned exactly; closed session duration `16s` | live, 2026-12-03 |
 
 The phase 1 validation artifact reports `21` MITRE techniques mapped. The coverage artifact breaks the same catalog down as `20` techniques with `17` mapped from commands. The report uses the coverage artifact. The `0.86 s` MTTB reported by Chin et al. (2025) is prior work. It is not a result of this project.
 
@@ -240,11 +241,11 @@ These are real gaps, not completed features.
 13. The interactive shell passes piped output to `grep`, `cut`, and basic `awk` forms (`{print $N}`, `/regex/`, `$N` comparisons, and `&&`/`||`/`!` conditions); `awk` `BEGIN`/`END`, parentheses grouping, and file arguments are not supported. `;`/`&&`/`||` execute each segment independently.
 14. Mobile exposure executes the sensor host iptables path, not the Azure NSG. It returns an error if iptables is unavailable or the API process lacks permission.
 15. FCM prefers a server-local Firebase service-account JSON (`CLOUDSENTINEL_FCM_SERVICE_ACCOUNT`) and refreshes OAuth tokens with `google-auth`. `CLOUDSENTINEL_FCM_ACCESS_TOKEN` remains a static override for tests. The key is not in the repository; a fresh sensor rebuild must restore it.
-16. Live Vercel headers were verified on 2026-11-30 (CSP, HSTS, COOP/CORP, no `X-Powered-By`), but the live response still carries `Access-Control-Allow-Origin: *`; remove it on the next redeploy. Vercel Git auto-deploy vs CLI deployment drift remains.
+16. Live Vercel headers were verified on 2026-11-30 (CSP, HSTS, COOP/CORP, no `X-Powered-By`). `Access-Control-Allow-Origin: *` remains on static prerendered pages (`/`, `/signin`, `/404`); API routes do not send it. This is Vercel static behavior, not an auth leak. Vercel Git auto-deploy vs CLI deployment drift remains.
 17. Android debug and signed release builds pass (`assembleDebug`, `assembleRelease`, JDK 21). The signed release was installed and exercised on a Samsung SM-A305F on 2026-11-30, including FCM delivery. No Android instrumentation tests are committed.
 18. Mobile runtime-control changes: deception level and HASSH action persist through the runtime config store; SOAR dry-run mutates the live process only and reverts on restart.
 19. Both VMs share the 15:00 UTC auto-shutdown; there is no auto-start. Deallocated floor is about `$0.14/day`; running both VMs costs about `$0.105/hour`.
-20. The admin SSH source IP is dynamic; update the NSG `Allow-Management-SSH` rule when the operator IP changes.
+20. The admin SSH source IP is dynamic; the NSG `Allow-Management-SSH` rule and UFW were updated to the operator IP on 2026-12-03. Update both when the operator IP changes.
 
 ## 10. Testing and debugging
 

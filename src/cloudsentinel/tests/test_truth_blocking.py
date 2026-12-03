@@ -73,4 +73,6 @@ def test_wide_event_query_uses_requested_limit(monkeypatch) -> None:
     assert "LIMIT 50000" in client.queries[-1]
     monkeypatch.setenv("CLOUDSENTINEL_EVENTS_MAX_LIMIT", "not-a-number")
     _load_recent_events_from_clickhouse(settings, limit=5)
-    assert "LIMIT 5" in client.queries[-1]
+    # Noise rows are filtered after the query, so small requests fetch a wider
+    # window and are sliced back to the requested limit.
+    assert "LIMIT 200" in client.queries[-1]

@@ -15,7 +15,7 @@ This is a practice bank, not a script. Answers are in Malay with English technic
 **Jawapan cadangan:**
 Bukan honeypot baru. Sumbangan utama ialah **closed-loop containment untuk honeypot dalam Azure**: event -> risk/MITRE -> Event Grid -> Azure Function -> NSG deny rule dengan TTL, dan kami ukur masa block (MTTB). Ini melengkapkan honeypot open source yang biasanya berhenti pada log dan dashboard. Kami juga integrasikan HASSH, MITRE, risk, dashboard, dan Android companion dalam satu pipeline.
 
-**Bukti:** live deployment Azure, NSG rule `cs-block-*`, MTTB `117.35 ms` (sensor-side), 593 tests / 99.09% coverage (snapshot 2026-11-28).
+**Bukti:** live deployment Azure, NSG rule `cs-block-*`, MTTB `117.35 ms` (sensor-side), 602 tests / 99.03% coverage (snapshot 2026-12-03).
 
 ### Q2. Why not just use Cowrie, T-Pot, or ELK?
 
@@ -134,7 +134,7 @@ Ia **live production deployment dalam bentuk single-node pilot**, bukan HA produ
 ### Q20. What evidence shows the system actually works?
 
 **Jawapan cadangan:**
-Live Azure deployment; serangan sebenar dari Internet; NSG deny rule dicipta dan dipadam selepas TTL; DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 dan `/.env` fake creds; SSH scan menghasilkan HASSH sebenar; manual block MTTB `117.35 ms`; 593 tests / 99.09% coverage (snapshot 2026-11-28).
+Live Azure deployment; serangan sebenar dari Internet; NSG deny rule dicipta dan dipadam selepas TTL; DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 dan `/.env` fake creds; SSH scan menghasilkan HASSH sebenar; manual block MTTB `117.35 ms`; 602 tests / 99.03% coverage (snapshot 2026-12-03).
 
 ### Q21. What are the biggest limitations?
 

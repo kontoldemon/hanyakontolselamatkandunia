@@ -271,6 +271,7 @@ az monitor app-insights query \
 | Function returns 403 from Azure | Confirm the Function identity has the custom NSG rule operator role on the sensor NSG and that `NSG_NAME`/`NSG_RESOURCE_GROUP` are set |
 | No attacks showing | Check the NSG allows `22`, `2222`, `8081`, and `53/udp`, the VMs are allocated, and the sensor is listening: `curl ifconfig.me` |
 | All ports closed / dashboard offline | Both VMs are deallocated by the 23:00 MYT auto-shutdown; run `scripts/azure-vm.ps1 status`, then `allocate` |
+| Management SSH 22222 times out | The operator IP changed; update the NSG `Allow-Management-SSH` source and the UFW `22222/tcp` rule to the current IP |
 | `/metrics` returns 401 | `/metrics` now requires the admin bearer token |
 | Login or verify returns 503 | Set `OTP_SECRET` in the Vercel Production environment |
 | NSG block not removed after TTL | Check the rule description expiry and the `cleanup_expired` timer; a stale unblock message skips a rule that is still active |
