@@ -90,6 +90,8 @@ export default function MobileAlertsPanel({
             setServerUrl(`${proto}//${host}:8080`);
         }
         void loadMobileState();
+        const timer = window.setInterval(() => void loadMobileState(), 5000);
+        return () => window.clearInterval(timer);
     }, [loadMobileState]);
 
     useEffect(() => {
@@ -389,8 +391,8 @@ export default function MobileAlertsPanel({
                                                         {dev.hasFcmToken ? "FCM" : "Local"}
                                                     </span>
                                                 </div>
-                                                <div className="text-[9.5px] font-mono text-slate-400 truncate">
-                                                    ID: {dev.deviceId.slice(0, 16)}...
+                                                <div className="text-[9.5px] font-mono text-slate-400 truncate" title={dev.deviceId}>
+                                                    ID: {dev.deviceId}
                                                 </div>
                                             </div>
                                         </div>
