@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronUp, Download } from "lucide-react";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useAgentCommand } from "@/lib/AgentContext";
-import { useSensorOperations } from "@/lib/liveEvents";
+import { useDashboardStats, useSensorOperations } from "@/lib/liveEvents";
 import CustomDropdown from "@/components/ui/CustomDropdown";
 import ScrollDownHint from "@/components/ui/ScrollDownHint";
 import CountryStatsPanel from "@/components/intelligence/CountryStatsPanel";
@@ -134,6 +134,10 @@ export default function IntelligencePage() {
         return () => window.removeEventListener("agent:export", handleExport);
     }, [downloadIntelligenceReport]);
 
+    const dashboardStats = useDashboardStats();
+    const parsedSummaryMttb = Number.parseFloat(dashboardStats.mttb);
+    const summaryMttbMs = Number.isFinite(parsedSummaryMttb) && parsedSummaryMttb > 0 ? parsedSummaryMttb : 0;
+
     return (
         <div className="h-full flex flex-col gap-3 overflow-hidden pt-1 relative">
             <div className="flex flex-wrap justify-between sm:justify-end items-center gap-2 shrink-0 px-1 pt-0.5">
@@ -170,7 +174,7 @@ export default function IntelligencePage() {
                 uniqueCommands={kpiValues.uniqueCommands}
                 avgRisk={kpiValues.avgRisk}
                 blockRate={kpiValues.blockRate}
-                avgMttbMs={kpiValues.avgMttbMs}
+                avgMttbMs={timeline === "all" && summaryMttbMs > 0 ? summaryMttbMs : kpiValues.avgMttbMs}
             />
 
             <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto terminal-scrollbar min-h-0 pb-1 pr-2 space-y-2.5">

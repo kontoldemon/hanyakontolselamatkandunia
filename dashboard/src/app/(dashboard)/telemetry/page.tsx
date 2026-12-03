@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSensorOperations, useSocketTelemetry } from "@/lib/liveEvents";
+import { useDashboardStats, useSensorOperations, useSocketTelemetry } from "@/lib/liveEvents";
 import SensorPipelinePanel from "@/components/telemetry/SensorPipelinePanel";
 import EngineDiagnosticsCard from "@/components/telemetry/EngineDiagnosticsCard";
 import CanaryDecoysInventory from "@/components/telemetry/CanaryDecoysInventory";
@@ -12,6 +12,9 @@ import ScrollDownHint from "@/components/ui/ScrollDownHint";
 export default function TelemetryPage() {
     const operations = useSensorOperations();
     const socketTelemetry = useSocketTelemetry();
+    const stats = useDashboardStats();
+    const parsedSummaryMttb = Number.parseFloat(stats.mttb);
+    const summaryMttbMs = Number.isFinite(parsedSummaryMttb) && parsedSummaryMttb > 0 ? parsedSummaryMttb : 0;
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showScrollDown, setShowScrollDown] = useState(false);
@@ -61,7 +64,7 @@ export default function TelemetryPage() {
                     <SensorPipelinePanel operations={operations} />
 
                     {/* 2. Containment Engine Diagnostics & MTTB Performance */}
-                    <EngineDiagnosticsCard operations={operations} />
+                    <EngineDiagnosticsCard operations={operations} summaryMttbMs={summaryMttbMs} />
 
                     {/* 3. Canary Decoys & Honey-Tokens Inventory */}
                     <CanaryDecoysInventory />

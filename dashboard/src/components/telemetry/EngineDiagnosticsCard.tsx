@@ -5,12 +5,14 @@ import type { SensorOperations } from "@/lib/liveEvents";
 
 interface EngineDiagnosticsCardProps {
     operations: SensorOperations | null;
+    summaryMttbMs?: number;
 }
 
-export default function EngineDiagnosticsCard({ operations }: EngineDiagnosticsCardProps) {
+export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }: EngineDiagnosticsCardProps) {
     const metrics = (operations?.sensor?.metrics?.data ?? {}) as Record<string, unknown>;
 
-    const mttbMs = typeof metrics.mttb_ms === "number" ? metrics.mttb_ms : 0;
+    const runtimeMttbMs = typeof metrics.mttb_ms === "number" ? metrics.mttb_ms : 0;
+    const mttbMs = summaryMttbMs > 0 ? summaryMttbMs : runtimeMttbMs;
     const sessionRows = operations?.sensor?.sessions?.data?.sessions ?? [];
     const sessionsOk = operations?.sensor?.sessions?.ok === true;
     const activeIntrusions = sessionsOk
