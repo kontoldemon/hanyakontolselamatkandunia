@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 import uuid
 from typing import Any
@@ -241,8 +242,29 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
             logger.warning("Max auth attempts exceeded: %s (%d)", self.src_ip, self._auth_attempts)
             return False
 
-        # Data-collection mode: always allow on first password attempt.
-        # Keep auth-failed signals for non-password methods only.
+        try:
+            accept_after = max(1, min(20, int(os.getenv("CLOUDSENTINEL_AUTH_ACCEPT_AFTER", "2"))))
+        except ValueError:
+            accept_after = 2
+
+        if self._auth_attempts < accept_after:
+            try:
+                asyncio.get_running_loop()
+                asyncio.create_task(self._emit_event("cloudsentinel.login.failed", {
+                    "username": username,
+                    "password": password,
+                    "auth_type": "password",
+                    "attempt": self._auth_attempts,
+                }))
+            except RuntimeError:
+                pass
+            try:
+                from ..metrics import get_metrics
+                get_metrics().record_auth_fail()
+            except Exception:
+                pass
+            return False
+
         return True
 
     def validate_public_key(self, username: str, key: asyncssh.SSHKey) -> bool:

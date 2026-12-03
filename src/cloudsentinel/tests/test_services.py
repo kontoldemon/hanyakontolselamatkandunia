@@ -208,8 +208,10 @@ def test_server_session_methods(monkeypatch: pytest.MonkeyPatch) -> None:
     server.conn = SimpleNamespace(get_extra_info=lambda *_args: "")
     server._accepted = True
     assert server.begin_auth("root") is True
-    assert server.validate_password("root", "password") is True
+    assert server.validate_password("root", "wrong") is False
     assert server._auth_attempts == 1
+    assert server.validate_password("root", "password") is True
+    assert server._auth_attempts == 2
     event = server._build_base_event("unit.event", {"input": "whoami"})
     assert event["eventid"] == "unit.event"
     assert event["session"] == server.session_id

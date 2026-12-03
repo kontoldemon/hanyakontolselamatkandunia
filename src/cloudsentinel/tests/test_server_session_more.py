@@ -136,8 +136,13 @@ async def test_begin_auth_branches(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_auth_rejections_and_completion() -> None:
+async def test_auth_rejections_and_completion(monkeypatch: pytest.MonkeyPatch) -> None:
     server = _server()
+    monkeypatch.setenv("CLOUDSENTINEL_AUTH_ACCEPT_AFTER", "invalid")
+    assert server.validate_password("root", "first-try") is False
+    assert server.validate_password("root", "second-try") is True
+    await asyncio.sleep(0)
+
     server._auth_attempts = 20
     assert server.validate_password("root", "x") is False
 
