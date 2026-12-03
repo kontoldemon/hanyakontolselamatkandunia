@@ -137,7 +137,8 @@ class MainActivity : ComponentActivity() {
                 val copilotMessages by repo.copilotMessages.collectAsState()
                 val isSensorReachable by repo.isSensorReachable.collectAsState()
 
-                var session by remember { mutableStateOf(repo.getActiveSession()) }
+                val session by repo.activeSession.collectAsState()
+                val revokedMessage by repo.sessionRevokedMessage.collectAsState()
                 var copilotJob by remember { mutableStateOf<Job?>(null) }
                 var copilotSending by remember { mutableStateOf(false) }
                 var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0: WarRoom, 1: Sessions, 2: Alerts, 3: Copilot, 4: Settings
@@ -175,8 +176,7 @@ class MainActivity : ComponentActivity() {
                             isPairing = true
                             pairError = null
                             repo.pairWithCode(srv, code, tok, fcmToken)
-                                .onSuccess { paired ->
-                                    session = paired
+                                .onSuccess {
                                     repo.syncAlerts()
                                     repo.syncDashboardStats()
                                     repo.syncSessions()
@@ -211,14 +211,13 @@ class MainActivity : ComponentActivity() {
                 if (session == null) {
                     PairingScreen(
                         isPairing = isPairing,
-                        errorMessage = pairError,
+                        errorMessage = pairError ?: revokedMessage,
                         onPairSubmit = { serverUrl, code, token ->
                             scope.launch {
                                 isPairing = true
                                 pairError = null
                                 repo.pairWithCode(serverUrl, code, token, fcmToken)
-                                    .onSuccess { paired ->
-                                        session = paired
+                                    .onSuccess {
                                         repo.syncAlerts()
                                         repo.syncDashboardStats()
                                         repo.syncSessions()
@@ -237,7 +236,6 @@ class MainActivity : ComponentActivity() {
                                 deviceToken = "cs_mob_dev_bypass"
                             )
                             repo.activateDevSession(devSession)
-                            session = devSession
                             scope.launch {
                                 repo.syncAlerts()
                                 repo.syncDashboardStats()
@@ -395,7 +393,6 @@ class MainActivity : ComponentActivity() {
                                         onBack = { selectedTab = 0 },
                                         onUnpair = {
                                             repo.clearSession()
-                                            session = null
                                             selectedTab = 0
                                         }
                                     )

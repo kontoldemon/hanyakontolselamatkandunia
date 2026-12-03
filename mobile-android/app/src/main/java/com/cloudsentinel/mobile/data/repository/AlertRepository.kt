@@ -54,6 +54,12 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
     private val _isSensorReachable = MutableStateFlow<Boolean?>(null)
     val isSensorReachable: StateFlow<Boolean?> = _isSensorReachable.asStateFlow()
 
+    private val _activeSession = MutableStateFlow<PairedSession?>(sessionStore.getSession())
+    val activeSession: StateFlow<PairedSession?> = _activeSession.asStateFlow()
+
+    private val _sessionRevokedMessage = MutableStateFlow<String?>(null)
+    val sessionRevokedMessage: StateFlow<String?> = _sessionRevokedMessage.asStateFlow()
+
     private val _incomingNotifications = MutableSharedFlow<ThreatAlertItem>(extraBufferCapacity = 16)
     val incomingNotifications: SharedFlow<ThreatAlertItem> = _incomingNotifications.asSharedFlow()
 
@@ -80,9 +86,19 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         return detail?.takeIf { it.isNotBlank() } ?: error.message ?: "Request failed"
     }
 
+    private fun handleRequestFailure(error: Throwable) {
+        val statusCode = (error as? HttpException)?.code()
+        if (statusCode == 401) {
+            clearSession(revokedMessage = "This device was unlinked from CloudSentinel. Pair again to continue.")
+            return
+        }
+        if (error is IOException || statusCode == null) {
+            _isSensorReachable.value = false
+        }
+    }
+
     private fun <T> failureResult(error: Throwable): Result<T> {
-        // A rejected request still proves the sensor is reachable; only transport errors are outages.
-        if (error is IOException) _isSensorReachable.value = false
+        handleRequestFailure(error)
         return Result.failure(IllegalStateException(apiErrorMessage(error), error))
     }
 
@@ -90,10 +106,14 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
 
     fun activateDevSession(session: PairedSession) {
         sessionStore.saveSession(session)
+        _activeSession.value = session
+        _sessionRevokedMessage.value = null
     }
 
-    fun clearSession() {
+    fun clearSession(revokedMessage: String? = null) {
         sessionStore.clearSession()
+        _activeSession.value = null
+        _sessionRevokedMessage.value = revokedMessage
         _alerts.value = emptyList()
         _stats.value = null
         _sessions.value = emptyList()
@@ -128,6 +148,8 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
             deviceToken = response.deviceToken
         )
         sessionStore.saveSession(session)
+        _activeSession.value = session
+        _sessionRevokedMessage.value = null
         _isSensorReachable.value = true
         session
     }
@@ -155,7 +177,7 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         _isSensorReachable.value = true
         incoming
     }.onFailure {
-        _isSensorReachable.value = false
+        handleRequestFailure(it)
     }
 
     suspend fun syncDashboardStats(): Result<ClusterStatsResponse> = runCatching {
@@ -166,7 +188,7 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         _isSensorReachable.value = true
         response
     }.onFailure {
-        _isSensorReachable.value = false
+        handleRequestFailure(it)
     }
 
     suspend fun toggleExposure(enabled: Boolean): Result<ExposureToggleResponse> = runCatching {
@@ -192,7 +214,7 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         _isSensorReachable.value = true
         response.sessions
     }.onFailure {
-        _isSensorReachable.value = false
+        handleRequestFailure(it)
     }
 
     suspend fun blockIp(ip: String, ttlSeconds: Long? = null): Result<Unit> = runCatching {
@@ -243,11 +265,13 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         answer
     }.onFailure {
         if (it is CancellationException) throw it
-        _isSensorReachable.value = false
-        _copilotMessages.value = _copilotMessages.value + CopilotMessage(
-            sender = CopilotSender.COPILOT,
-            text = "Sensor unreachable. Check your network connection or gateway endpoint in Settings."
-        )
+        handleRequestFailure(it)
+        if (_activeSession.value != null) {
+            _copilotMessages.value = _copilotMessages.value + CopilotMessage(
+                sender = CopilotSender.COPILOT,
+                text = "Sensor unreachable. Check your network connection or gateway endpoint in Settings."
+            )
+        }
     }
 
     suspend fun updateAlertPolicy(policy: MobileAlertPolicyInfo): Result<MobileAlertPolicyInfo> = runCatching {
@@ -259,7 +283,7 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         _isSensorReachable.value = true
         response.policy
     }.onFailure {
-        _isSensorReachable.value = false
+        handleRequestFailure(it)
     }
 
     suspend fun updateRuntimeControls(
@@ -290,7 +314,7 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         _isSensorReachable.value = true
         response
     }.onFailure {
-        _isSensorReachable.value = false
+        handleRequestFailure(it)
     }
 
     suspend fun syncFcmToken(fcmToken: String) {
@@ -298,6 +322,8 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         runCatching {
             val api = ApiClient.create(session.serverUrl, session.deviceToken)
             api.updateFcmToken(RefreshFcmTokenRequest(fcmToken = fcmToken))
+        }.onFailure {
+            handleRequestFailure(it)
         }
     }
 
