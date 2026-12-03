@@ -124,10 +124,14 @@ export function useCapturedSessions() {
           }
         }
       }
+      const replayEntries = session.replay ?? [];
+      const lastInfoEntry = [...replayEntries].reverse().find((entry) => /^\[(OPEN|CLOSE)\]/i.test(String(entry.text || "")));
+      const replayClosed = Boolean(lastInfoEntry && /^\[CLOSE\]/i.test(String(lastInfoEntry.text || "")));
+
       const key = session.id || `sess-${session.ip}-${session.startedAtEpochMs ?? session.startTime}`;
       grouped.set(key, {
         ...session,
-        status: forceClosed ? "Closed" : session.status,
+        status: forceClosed || replayClosed ? "Closed" : session.status,
         input: [...(session.input ?? [])],
         replay: [...(session.replay ?? [])],
         lastSeenEpochMs: effectiveLastSeen || session.lastSeenEpochMs,
@@ -223,6 +227,7 @@ export function useCapturedSessions() {
       }
 
       const replayInfoLabel = toReplayInfoLabel(log.payload ?? "");
+      const isCloseEvent = (log.payload ?? "").trim().toLowerCase().startsWith("cloudsentinel.session.closed");
       const shouldAppendReplay =
         !!log.payload &&
         (log.type === "COMMAND_EXEC" || log.type === "HONEYPOT_RESPONSE" || !!replayInfoLabel);
@@ -249,7 +254,9 @@ export function useCapturedSessions() {
           new Set([...(current.mitreTechniques ?? []), ...log.mitreTechniques]),
         );
       }
-      current.status = "Active";
+      if (log.epochMs >= (current.lastSeenEpochMs ?? 0)) {
+        current.status = isCloseEvent ? "Closed" : "Active";
+      }
       current.startTime = current.startTime || log.timestamp;
       current.startedAtEpochMs = current.startedAtEpochMs ?? log.epochMs;
       current.firstSeenEpochMs = current.firstSeenEpochMs ?? log.epochMs;

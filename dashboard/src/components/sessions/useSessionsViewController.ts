@@ -223,6 +223,8 @@ export function useSessionsViewController() {
             (merged.replay ?? []).map((entry) => `${entry.role}|${entry.timestamp ?? ""}|${entry.text}`),
         );
         let liveLastSeen = baseLastSeen;
+        let latestLiveEpoch = baseLastSeen;
+        let latestLiveIsClose = false;
 
         for (const log of liveLogs) {
             if (log.ip !== selectedSession.ip || log.epochMs <= baseLastSeen) {
@@ -234,6 +236,10 @@ export function useSessionsViewController() {
                 continue;
             }
             const lower = rawText.toLowerCase();
+            if (log.epochMs > latestLiveEpoch) {
+                latestLiveEpoch = log.epochMs;
+                latestLiveIsClose = lower.startsWith("cloudsentinel.session.closed");
+            }
             const infoText =
                 lower.startsWith("cloudsentinel.session.connect")
                     ? "[OPEN] Session opened"
@@ -258,7 +264,7 @@ export function useSessionsViewController() {
 
         if (liveLastSeen > baseLastSeen) {
             merged.lastSeenEpochMs = liveLastSeen;
-            merged.status = "Active";
+            merged.status = latestLiveIsClose ? "Closed" : "Active";
         }
         merged.replay = merged.replay ?? [];
         merged.input = Array.from(new Set((merged.input ?? []).filter(Boolean)));
