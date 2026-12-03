@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Globe, Laptop, LogOut, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import { Globe, Laptop, RefreshCw, Smartphone, Trash2 } from "lucide-react";
 import { formatSeenTime } from "@/components/sessions/SessionListRow";
 
 type WebSessionItem = {
@@ -112,85 +112,100 @@ export default function WebSessionsSection({ onNotify }: { onNotify?: (msg: stri
     const otherCount = sessions.filter((s) => !s.current).length;
 
     return (
-        <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
-            <div className="px-4 py-2.5 sm:px-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.015] flex items-center justify-between gap-2">
-                <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                    <Globe size={14} className="text-blue-500" />
-                    <span>Web Dashboard Sessions</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300">
-                        {sessions.length} Active
-                    </span>
-                </h3>
-                <div className="flex items-center gap-2 shrink-0">
-                    {otherCount > 0 && (
+        <div className="space-y-3.5 animate-in fade-in duration-200">
+            <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
+                <div className="px-4 py-2.5 sm:px-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.015] flex items-center justify-between gap-2">
+                    <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                        <Globe size={14} className="text-blue-500" /> Web Dashboard Sessions
+                    </h3>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {otherCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleRevokeOthers}
+                                disabled={busyId === "others"}
+                                className="h-9 sm:h-7.5 inline-flex items-center gap-1.5 px-3 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+                            >
+                                {busyId === "others" ? "Revoking..." : "Revoke Others"}
+                            </button>
+                        )}
                         <button
                             type="button"
-                            onClick={handleRevokeOthers}
-                            disabled={busyId === "others"}
-                            className="h-8 sm:h-7 px-2.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-semibold transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                            onClick={fetchSessions}
+                            disabled={loading}
+                            aria-label="Refresh web sessions"
+                            className="h-9 w-9 sm:h-7.5 sm:w-7.5 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition cursor-pointer"
                         >
-                            {busyId === "others" ? "Revoking..." : "Revoke Others"}
+                            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
                         </button>
-                    )}
-                    <button
-                        type="button"
-                        onClick={fetchSessions}
-                        disabled={loading}
-                        aria-label="Refresh web sessions"
-                        className="h-8 w-8 sm:h-7 sm:w-7 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition cursor-pointer"
-                    >
-                        <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-                    </button>
-                </div>
-            </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-white/5">
-                {sessions.length === 0 ? (
-                    <div className="px-4 py-4 sm:px-5 text-xs text-slate-500 dark:text-slate-400">
-                        {loading ? "Loading active web sessions..." : "No active web sessions recorded yet. Sign in again to register this browser."}
                     </div>
-                ) : (
-                    sessions.map((item) => {
-                        const { label, mobile } = parseDeviceLabel(item.user_agent || "");
-                        const Icon = mobile ? Smartphone : Laptop;
-                        return (
-                            <div
-                                key={item.sid}
-                                className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3"
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="h-8 w-8 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
-                                        <Icon size={14} />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                                                {label}
-                                            </span>
-                                            {item.current && (
-                                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                                    <ShieldCheck size={10} /> This session
-                                                </span>
-                                            )}
+                </div>
+
+                <div className="px-4 py-2.5 sm:px-5">
+                    <div className="flex items-center gap-2 py-1">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <Laptop size={13} className="text-slate-500" /> Active Browser Sessions
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                            {sessions.length} Registered
+                        </span>
+                    </div>
+
+                    {sessions.length === 0 ? (
+                        <div className="py-2 text-xs text-slate-400">
+                            {loading ? "Loading active web sessions..." : "No active web sessions registered yet."}
+                        </div>
+                    ) : (
+                        <div className="divide-y divide-slate-100 dark:divide-white/5 mt-1">
+                            {sessions.map((item) => {
+                                const { label, mobile } = parseDeviceLabel(item.user_agent || "");
+                                const Icon = mobile ? Smartphone : Laptop;
+                                return (
+                                    <div
+                                        key={item.sid}
+                                        className="py-2 flex items-center justify-between gap-3"
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <div
+                                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                                                    item.current
+                                                        ? "bg-emerald-500/10 text-emerald-500"
+                                                        : "bg-blue-500/10 text-blue-500"
+                                                }`}
+                                            >
+                                                <Icon size={14} />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                        {label}
+                                                    </span>
+                                                    {item.current && (
+                                                        <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                                                            This session
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="text-[9.5px] font-mono text-slate-400 truncate" title={item.sid}>
+                                                    {item.ip} · {formatSeenTime(item.created_at_ms)}
+                                                </div>
+                                            </div>
                                         </div>
-                                        <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                            {item.ip} · Signed in {formatSeenTime(item.created_at_ms)}
-                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleRevoke(item)}
+                                            disabled={busyId === item.sid}
+                                            className="flex h-9 w-9 items-center justify-center text-rose-500 hover:bg-rose-500/10 rounded-md transition cursor-pointer shrink-0 disabled:opacity-50"
+                                            title={item.current ? "Sign out this session" : "Revoke session"}
+                                        >
+                                            <Trash2 size={13} />
+                                        </button>
                                     </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleRevoke(item)}
-                                    disabled={busyId === item.sid}
-                                    className="h-8 sm:h-7 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 text-[11px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 transition active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
-                                >
-                                    <LogOut size={11} />
-                                    <span>{busyId === item.sid ? "..." : item.current ? "Sign Out" : "Revoke"}</span>
-                                </button>
-                            </div>
-                        );
-                    })
-                )}
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );
