@@ -259,6 +259,8 @@ az monitor app-insights query \
 
 `/docs` and `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
 
+For a private ClickHouse VM, set `CLICKHOUSE_BACKUP_HOST` and `CLICKHOUSE_BACKUP_PORT` in the sensor `.env` before running `backup.sh` (staging: `10.20.2.4` and `9000`). The app's `CLICKHOUSE_PORT=8123` is HTTP; the native backup client uses port `9000`.
+
 ### Troubleshooting
 
 | Issue | Fix |

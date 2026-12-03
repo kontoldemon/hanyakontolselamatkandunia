@@ -191,6 +191,10 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 - The AI response path is optional. Secrets are redacted before the prompt, and calls are limited per session (20) and globally (200 per hour). If the budget is exhausted or no API key is set, the agent falls back to deterministic output.
 - Optional integrations: Webhook alerts, AbuseIPDB, MISP, AI threat summaries.
 
+### 7.1 Threat score
+
+The score measures evidence diversity, not repetition. Each MITRE technique contributes its weight once per session; a repeated command adds nothing. A single event contributes at most 40 points, so a noisy scanner cannot reach 100 from repetition or one command. Failed logins raise a floor up to 60, and geo/MISP/AbuseIPDB/client-version/cross-session bonuses apply once per IP. Reaching 100 requires a multi-stage chain (for example execution, ingress, persistence, credential access, impact). Critical techniques (`T1098`, `T1486`, `T1003`, `T1496`, `T1505.003`) still trigger containment below the 70 threshold, so a serious single action is not ignored.
+
 ## 8. Measured evidence
 
 All local benchmark numbers below are from the project artifacts. The live deployment rows are checks from the 2026-11-28/30 deployment; MTTB is the sensor-side publish time, not the full NSG write time.
@@ -204,7 +208,7 @@ All local benchmark numbers below are from the project artifacts. The live deplo
 | Azure live block path | Event Grid -> Function -> NSG deny rule (priority 100) verified; the timer deleted the expired rule | live deployment, 2026-11-28 |
 | Azure live manual block | MTTB `117.35 ms` (sensor-side publish) | live deployment, 2026-11-28 |
 | Public honeypot checks | DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 and `/.env` fake creds; SSH scan produced real HASSH `0aa516aa4b28cae900741cb9578e527e` | live deployment, 2026-11-28 |
-| Python suite | `602 passed, 2 skipped`, coverage `99.03%` | local, 2026-12-03 |
+| Python suite | `610 passed, 2 skipped`, coverage `99.01%` | local, 2026-12-03 |
 | Session and event feed checks | `0` sessions with zero `startedAtEpochMs`; event limits `1/5/20/100/500` returned exactly; closed session duration `16s` | live, 2026-12-03 |
 
 The phase 1 validation artifact reports `21` MITRE techniques mapped. The coverage artifact breaks the same catalog down as `20` techniques with `17` mapped from commands. The report uses the coverage artifact. The `0.86 s` MTTB reported by Chin et al. (2025) is prior work. It is not a result of this project.

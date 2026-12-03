@@ -40,6 +40,15 @@ if [ -f "${ENV_FILE}" ]; then
     set +a
 fi
 
+# The sensor app uses ClickHouse over HTTP; the native backup client needs the
+# private host/native port, so allow explicit backup overrides in .env.
+if [ -n "${CLICKHOUSE_BACKUP_HOST:-}" ]; then
+    CLICKHOUSE_HOST="${CLICKHOUSE_BACKUP_HOST}"
+fi
+if [ -n "${CLICKHOUSE_BACKUP_PORT:-}" ]; then
+    CLICKHOUSE_PORT="${CLICKHOUSE_BACKUP_PORT}"
+fi
+
 # The same .env serves Docker and native installs. Map Docker service names
 # back to localhost for native backups.
 case "${REDIS_URL}" in

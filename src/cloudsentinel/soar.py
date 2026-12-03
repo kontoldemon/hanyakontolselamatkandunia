@@ -41,6 +41,33 @@ NEW_BLOCK_ACTIONS: frozenset[str] = frozenset(
 )
 ENFORCED_BLOCK_ACTIONS: frozenset[str] = NEW_BLOCK_ACTIONS | {"already_blocked"}
 
+# Risk reflects evidence diversity, not repetition. Each technique contributes
+# once per session; a single event is capped so 100 requires multiple stages.
+TECHNIQUE_WEIGHTS: dict[str, int] = {
+    "T1082": 5, "T1083": 5, "T1033": 5, "T1046": 8,
+    "T1059.004": 15, "T1059.001": 12, "T1059.003": 12,
+    "T1105": 15,
+    "T1222": 10, "T1562": 12,
+    "T1110": 15,
+    "T1078": 18,
+    "T1021.004": 10, "T1090": 10,
+    "T1003": 25, "T1555": 22,
+    "T1098": 30,
+    "T1505.003": 25, "T1543.002": 20,
+    "T1496": 25, "T1486": 30,
+    "T1571": 5, "T1204": 10,
+}
+CRITICAL_TECHNIQUES: frozenset[str] = frozenset(
+    {"T1098", "T1486", "T1003", "T1496", "T1505.003"}
+)
+EVENT_SCORE_CAP = 40
+CRITICAL_EVENT_FLOOR = 30
+AUTH_SCORE_CAP = 60
+
+
+def _technique_weight(tech_id: str) -> int:
+    return TECHNIQUE_WEIGHTS.get(tech_id, 5)
+
 class SOAREngine:
     def __init__(
         self,
@@ -85,6 +112,7 @@ class SOAREngine:
         self._mem_ip_techniques: dict[str,set[str]]=defaultdict(set)
         self._mem_ip_first_seen: dict[str,float]={}
         self._mem_ip_last_seen: dict[str,float]={}
+        self._mem_bonus_seen: set[str]=set()
 
     async def start(self):
         if self.redis_settings:
@@ -269,6 +297,18 @@ class SOAREngine:
             )
             sessions.intersection_update(keep)
 
+        if len(self._mem_bonus_seen) > self._MAX_MEM_ENTRIES:
+            self._mem_bonus_seen.clear()
+
+    def _bonus_once(self, key: str, name: str, points: int) -> int:
+        if not key or points <= 0:
+            return 0
+        marker = f"{key}:{name}"
+        if marker in self._mem_bonus_seen:
+            return 0
+        self._mem_bonus_seen.add(marker)
+        return int(points)
+
     def get_ip_profile(self, ip: str) -> dict[str, Any]:
         """Return in-memory profile used by dashboard and tests."""
         return {
@@ -283,22 +323,28 @@ class SOAREngine:
         }
 
     async def process_event(self, session_id, event):
-        event=dict(event); t_start=time.perf_counter()
+        event = dict(event)
+        t_start = time.perf_counter()
         current_score = await self._get_score(session_id)
         techniques = await self._get_techniques(session_id)
-        event_score=0
-        precomputed_score = max(
-            int(event.get("cloudsentinel_risk_score", 0) or 0),
-            int(event.get("risk_score", 0) or 0),
-        )
+        ip = str(event.get("src_ip", ""))
+        bonus_key = ip or str(session_id)
+        country = str(event.get("country_code", "") or "")
+        eventid = event.get("eventid")
+
+        event_techniques: set[str] = set()
         for key in ("cloudsentinel_mitre_techniques", "mitre_techniques"):
             for tech in event.get(key, []) or []:
                 tech_id = str(tech).strip()
                 if tech_id:
-                    techniques.add(tech_id)
+                    event_techniques.add(tech_id)
+        new_techniques = event_techniques - techniques
+        event_score = 0
+        auth_floor = 0
+        honeytoken_floor = 0
 
         # Time-decay: reduce score by decay_rate/sec since last activity
-        now=time.monotonic()
+        now = time.monotonic()
         last_act = await self._get_last_activity(session_id)
         if last_act > 0:
             elapsed = now - last_act
@@ -308,94 +354,140 @@ class SOAREngine:
                 await self._set_score(session_id, current_score)
         await self._set_last_activity(session_id, now)
 
-        # GeoIP scoring
-        country=event.get("country_code","")
-        geo_bonus=GEO_THREAT_SCORES.get(country,0)
-        if geo_bonus>0: event_score+=geo_bonus
+        # GeoIP is one-time context, not a per-event multiplier.
+        geo_bonus = GEO_THREAT_SCORES.get(country, 0)
+        if geo_bonus > 0:
+            event_score += self._bonus_once(bonus_key, f"geo:{country}", geo_bonus)
 
-        # MISP threat feed enrichment
+        # MISP threat feed enrichment (one-time per IP/session)
         if _MISP_AVAILABLE:
             try:
                 misp = _get_misp()
-                if misp and misp.is_malicious_ip(str(event.get("src_ip",""))):
-                    event_score += 20
-                    techniques.add("T1204")  # User Execution (MISP-confirmed)
+                if misp and misp.is_malicious_ip(ip):
+                    event_score += self._bonus_once(bonus_key, "misp", 15)
+                    if "T1204" not in techniques:
+                        new_techniques.add("T1204")
             except Exception:
                 pass
 
-        # AbuseIPDB reputation enrichment
+        # AbuseIPDB reputation enrichment (one-time per IP/session)
         if _ABUSEIPDB_AVAILABLE:
             try:
                 ab = _get_abuseipdb()
-                report = await ab.check(str(event.get("src_ip","")))
+                report = await ab.check(ip)
                 ab_bonus = ab.soar_bonus(report)
                 if ab_bonus > 0:
-                    event_score += ab_bonus
+                    event_score += self._bonus_once(
+                        bonus_key, "abuseipdb", min(10, ab_bonus)
+                    )
             except Exception:
                 pass
 
-        # Failed login
-        if event.get("eventid")=="cloudsentinel.login.failed":
+        # Failed logins raise a floor, so brute force alone cannot reach 100.
+        if eventid == "cloudsentinel.login.failed":
             failed = await self._incr_failed_auth(session_id)
-            event_score+=10+min(failed*5,30); techniques.add("T1110")
-        elif event.get("eventid")=="cloudsentinel.login.success":
-            await self._clear_failed_auth(session_id); techniques.add("T1078")
+            if "T1110" not in techniques:
+                new_techniques.add("T1110")
+            auth_floor = min(AUTH_SCORE_CAP, 10 + failed * 5)
+        elif eventid == "cloudsentinel.login.success":
+            await self._clear_failed_auth(session_id)
+            if "T1078" not in techniques:
+                new_techniques.add("T1078")
 
-        # Commands
-        cmd=str(event.get("input",""))
-        if event.get("eventid")in("cloudsentinel.command.input","cloudsentinel.command.failed"):
-            for tid,sc,_ in mitre.match_command(cmd): event_score+=sc; techniques.add(tid)
-        if event.get("eventid")=="cloudsentinel.client.version": techniques.add("T1021.004"); event_score+=5
+        # Commands: score each technique once; repeated commands add nothing.
+        cmd = str(event.get("input", ""))
+        if eventid in ("cloudsentinel.command.input", "cloudsentinel.command.failed"):
+            if not event_techniques:
+                for tid, _score, _name in mitre.match_command(cmd):
+                    event_techniques.add(tid)
+                    if tid not in techniques:
+                        new_techniques.add(tid)
+        if eventid == "cloudsentinel.client.version":
+            if "T1021.004" not in techniques:
+                new_techniques.add("T1021.004")
+            event_score += self._bonus_once(bonus_key, "client_version", 3)
 
-        ip = str(event.get("src_ip", ""))
         existing_sessions = self._mem_ip_sessions.get(ip, set())
         if ip and session_id not in existing_sessions and existing_sessions:
-            event_score += 5
-            techniques.add("T1083")
+            if "T1083" not in techniques:
+                new_techniques.add("T1083")
+            event_score += self._bonus_once(bonus_key, "cross_session", 3)
 
-        if precomputed_score > event_score:
-            event_score = precomputed_score
+        precomputed_score = max(
+            int(event.get("cloudsentinel_risk_score", 0) or 0),
+            int(event.get("risk_score", 0) or 0),
+        )
+        if not event_techniques and not new_techniques and precomputed_score > 0:
+            event_score += self._bonus_once(
+                bonus_key, "precomputed", min(25, precomputed_score)
+            )
+        if eventid == "cloudsentinel.honeytoken.access" and precomputed_score > 0:
+            honeytoken_floor = min(100, precomputed_score)
 
-        current_score = min(100, current_score + event_score)
+        event_score += sum(_technique_weight(tid) for tid in new_techniques)
+        if any(tid in CRITICAL_TECHNIQUES for tid in new_techniques):
+            event_score = max(event_score, CRITICAL_EVENT_FLOOR)
+        event_score = max(0, min(EVENT_SCORE_CAP, event_score))
+
+        techniques.update(event_techniques)
+        techniques.update(new_techniques)
+        current_score = min(
+            100,
+            max(current_score + event_score, auth_floor, honeytoken_floor),
+        )
         await self._set_score(session_id, current_score)
         await self._add_techniques(session_id, techniques)
         self._update_ip_profile(ip, session_id, event_score, techniques, time.time())
         self._prune_memory()
 
-        event["cloudsentinel_risk_score"]=current_score
-        event["cloudsentinel_mitre_techniques"]=sorted(techniques)
-        event["cloudsentinel_soar_action"]="none"
+        event["cloudsentinel_risk_score"] = current_score
+        event["cloudsentinel_mitre_techniques"] = sorted(techniques)
+        event["cloudsentinel_soar_action"] = "none"
 
-        threshold=COUNTRY_THRESHOLDS.get(country,self.risk_threshold)
-        persistence_override = "T1098" in techniques and event.get("eventid") in ("cloudsentinel.command.input", "cloudsentinel.command.failed")
+        threshold = COUNTRY_THRESHOLDS.get(country, self.risk_threshold)
+        persistence_override = "T1098" in techniques and eventid in (
+            "cloudsentinel.command.input",
+            "cloudsentinel.command.failed",
+        )
+        critical_override = any(
+            tid in CRITICAL_TECHNIQUES for tid in new_techniques
+        ) and eventid in (
+            "cloudsentinel.command.input",
+            "cloudsentinel.command.failed",
+            "cloudsentinel.command.output",
+        )
+        honeytoken_override = eventid == "cloudsentinel.honeytoken.access"
 
         if self.trigger == "mitre":
             triggered = len(techniques) > 1
         elif self.trigger == "auth_spike":
             triggered = await self._get_failed_auth(session_id) >= 10
         elif self.trigger == "any_input":
-            triggered = event.get("eventid") in ("cloudsentinel.command.input", "cloudsentinel.command.failed")
+            triggered = eventid in (
+                "cloudsentinel.command.input",
+                "cloudsentinel.command.failed",
+            )
         else:
             triggered = current_score >= threshold
 
-        if triggered or persistence_override:
-            block_result=await self._block_ip(event)
-            event["cloudsentinel_soar_action"]=block_result
-            self._block_timings.append(time.perf_counter()-t_start)
+        if triggered or persistence_override or critical_override or honeytoken_override:
+            block_result = await self._block_ip(event)
+            event["cloudsentinel_soar_action"] = block_result
+            self._block_timings.append(time.perf_counter() - t_start)
 
-        if event.get("eventid")=="cloudsentinel.session.closed":
+        if eventid == "cloudsentinel.session.closed":
             if self._redis:
                 await self._redis.delete(
                     f"soar:session:{session_id}:score",
                     f"soar:session:{session_id}:techniques",
                     f"soar:session:{session_id}:last_activity",
-                    f"soar:session:{session_id}:failed_auth"
+                    f"soar:session:{session_id}:failed_auth",
                 )
             else:
-                self._mem_session_scores.pop(session_id,None)
-                self._mem_session_failed_auth.pop(session_id,None)
-                self._mem_session_techniques.pop(session_id,None)
-                self._mem_last_activity.pop(session_id,None)
+                self._mem_session_scores.pop(session_id, None)
+                self._mem_session_failed_auth.pop(session_id, None)
+                self._mem_session_techniques.pop(session_id, None)
+                self._mem_last_activity.pop(session_id, None)
             sessions = self._mem_ip_sessions.get(ip)
             if sessions is not None:
                 sessions.discard(session_id)

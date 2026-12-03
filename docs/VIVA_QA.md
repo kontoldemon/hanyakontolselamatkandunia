@@ -15,7 +15,7 @@ This is a practice bank, not a script. Answers are in Malay with English technic
 **Jawapan cadangan:**
 Bukan honeypot baru. Sumbangan utama ialah **closed-loop containment untuk honeypot dalam Azure**: event -> risk/MITRE -> Event Grid -> Azure Function -> NSG deny rule dengan TTL, dan kami ukur masa block (MTTB). Ini melengkapkan honeypot open source yang biasanya berhenti pada log dan dashboard. Kami juga integrasikan HASSH, MITRE, risk, dashboard, dan Android companion dalam satu pipeline.
 
-**Bukti:** live deployment Azure, NSG rule `cs-block-*`, MTTB `117.35 ms` (sensor-side), 602 tests / 99.03% coverage (snapshot 2026-12-03).
+**Bukti:** live deployment Azure, NSG rule `cs-block-*`, MTTB `117.35 ms` (sensor-side), 610 tests / 99.01% coverage (snapshot 2026-12-03).
 
 ### Q2. Why not just use Cowrie, T-Pot, or ELK?
 
@@ -134,7 +134,7 @@ Ia **live production deployment dalam bentuk single-node pilot**, bukan HA produ
 ### Q20. What evidence shows the system actually works?
 
 **Jawapan cadangan:**
-Live Azure deployment; serangan sebenar dari Internet; NSG deny rule dicipta dan dipadam selepas TTL; DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 dan `/.env` fake creds; SSH scan menghasilkan HASSH sebenar; manual block MTTB `117.35 ms`; 602 tests / 99.03% coverage (snapshot 2026-12-03).
+Live Azure deployment; serangan sebenar dari Internet; NSG deny rule dicipta dan dipadam selepas TTL; DNS `example.com` -> `10.0.0.4`; HTTP `/wp-login.php` 200 dan `/.env` fake creds; SSH scan menghasilkan HASSH sebenar; manual block MTTB `117.35 ms`; 610 tests / 99.01% coverage (snapshot 2026-12-03).
 
 ### Q21. What are the biggest limitations?
 
@@ -184,6 +184,15 @@ Ia live single-node pilot, bukan HA production. Kami ada real deployment dan rea
 
 **Jawapan:**
 Azure NSG block tidak berlaku. Host-agent Redis fallback masih boleh block di VM, dan queue/timer cleanup mengurus rule sedia ada. Ini limitation yang kami nyatakan.
+
+---
+
+### Q25. How is the threat score calculated? Why is 100 rare?
+
+**Jawapan cadangan:**
+Skor mengukur **kepelbagaian bukti**, bukan bilangan ulangan. Setiap teknik MITRE menyumbang sekali per session dengan berat 5-30 mengikut jenis (discovery rendah, persistence/impact tinggi). Satu event dihadkan kepada 40 mata, jadi satu command tidak boleh terus 100. Login gagal memberi floor sehingga 60, dan bonus geo/MISP/AbuseIPDB/client-version hanya sekali. Untuk capai 100, attacker perlu rantai multi-stage: contoh execution + ingress + persistence + credential access + impact. Teknik kritikal (T1098, T1486, T1003, T1496, T1505.003) masih block di bawah threshold 70, jadi tindakan serius tidak diabaikan.
+
+**Bukti:** `10× id` kekal sekitar 5-10; satu event `risk_score=100` tanpa teknik hanya 25; rantai 4 stage sampai 100. Tests: `test_soar_scoring_model.py`.
 
 ---
 
