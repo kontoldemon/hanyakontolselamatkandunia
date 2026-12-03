@@ -29,9 +29,9 @@ export default function KpiStrip({ totalEvents, uniqueIps, totalCountries, uniqu
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3 shrink-0">
+    <div className="flex md:grid md:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3 shrink-0 overflow-x-auto snap-x snap-mandatory pb-1 md:pb-0 terminal-scrollbar">
       {kpis.map((kpi, i) => (
-        <div key={i} title={kpi.title} className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 p-3 flex items-center gap-2.5 sm:gap-3 shadow-sm min-w-0">
+        <div key={i} title={kpi.title} className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 p-2.5 sm:p-3 flex items-center gap-2.5 sm:gap-3 shadow-sm min-w-[144px] shrink-0 snap-start md:min-w-0">
           <div className={`p-2 rounded-lg shrink-0 ${kpi.bg}`}>
             <kpi.icon size={16} className={kpi.color} />
           </div>

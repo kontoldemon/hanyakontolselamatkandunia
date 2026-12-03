@@ -155,9 +155,9 @@ export default function LiveStreamConsole({ socketTelemetry }: LiveStreamConsole
                         </h3>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
                         {/* Live Socket Stats */}
-                        <div className="flex items-center gap-2 text-[10.5px] font-mono text-slate-500 mr-1">
+                        <div className="flex items-center gap-2 text-[10.5px] font-mono text-slate-500 sm:mr-1">
                             <span className="flex items-center gap-1">
                                 Conn: <strong className="text-slate-800 dark:text-slate-200">{socketTelemetry.connectCount}</strong>
                             </span>
@@ -171,67 +171,71 @@ export default function LiveStreamConsole({ socketTelemetry }: LiveStreamConsole
                             </span>
                         </div>
 
-                        {/* Filter Buttons */}
-                        <div className="flex items-center bg-slate-100 dark:bg-white/[0.05] p-0.5 rounded-lg border border-slate-200/80 dark:border-white/10 text-[10px] font-mono">
-                            {(["all", "info", "warn", "error"] as const).map((lvl) => (
+                        <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto flex-nowrap">
+                            {/* Filter Buttons */}
+                            <div className="flex items-center bg-slate-100 dark:bg-white/[0.05] p-0.5 rounded-lg border border-slate-200/80 dark:border-white/10 text-[10px] font-mono shrink-0">
+                                {(["all", "info", "warn", "error"] as const).map((lvl) => (
+                                    <button
+                                        key={lvl}
+                                        type="button"
+                                        onClick={() => setFilterLevel(lvl)}
+                                        className={cn(
+                                            "px-1.5 sm:px-2 py-1 sm:py-0.5 rounded capitalize transition cursor-pointer",
+                                            filterLevel === lvl
+                                                ? "bg-white dark:bg-white/15 text-slate-900 dark:text-white font-bold shadow-xs"
+                                                : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                                        )}
+                                    >
+                                        {lvl}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Stream Controls */}
+                            <div className="flex items-center gap-1.5 shrink-0">
                                 <button
-                                    key={lvl}
                                     type="button"
-                                    onClick={() => setFilterLevel(lvl)}
+                                    onClick={togglePause}
                                     className={cn(
-                                        "px-2 py-1.5 rounded capitalize transition cursor-pointer sm:py-0.5",
-                                        filterLevel === lvl
-                                            ? "bg-white dark:bg-white/15 text-slate-900 dark:text-white font-bold shadow-xs"
-                                            : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                                        "h-7 px-2 rounded-lg border text-xs flex items-center gap-1 transition cursor-pointer",
+                                        isPaused
+                                            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                                            : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                     )}
+                                    title={isPaused ? "Resume auto-scroll" : "Pause stream"}
                                 >
-                                    {lvl}
+                                    {isPaused ? <Play size={11} /> : <Pause size={11} />}
+                                    <span className="text-[10px] font-mono hidden sm:inline">{isPaused ? "Paused" : "Live"}</span>
                                 </button>
-                            ))}
+
+                                <button
+                                    type="button"
+                                    onClick={handleCopyLogs}
+                                    className="h-7 w-7 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
+                                    title="Copy logs"
+                                >
+                                    {copiedAll ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleClearLogs}
+                                    className="h-7 w-7 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-rose-500 flex items-center justify-center transition cursor-pointer"
+                                    title="Clear console"
+                                >
+                                    <Trash2 size={12} />
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setIsFullScreen(true)}
+                                    className="h-7 w-7 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
+                                    title="Fullscreen"
+                                >
+                                    <Maximize2 size={12} />
+                                </button>
+                            </div>
                         </div>
-
-                        {/* Stream Controls */}
-                        <button
-                            type="button"
-                            onClick={togglePause}
-                            className={cn(
-                                "h-8 px-2 rounded-lg border text-xs flex items-center gap-1 transition cursor-pointer sm:h-7",
-                                isPaused
-                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                                    : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                            )}
-                            title={isPaused ? "Resume auto-scroll" : "Pause stream"}
-                        >
-                            {isPaused ? <Play size={11} /> : <Pause size={11} />}
-                            <span className="text-[10px] font-mono hidden sm:inline">{isPaused ? "Paused" : "Live"}</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handleCopyLogs}
-                            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-white/10 sm:h-7 sm:w-7 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
-                            title="Copy logs"
-                        >
-                            {copiedAll ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={handleClearLogs}
-                            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-white/10 sm:h-7 sm:w-7 text-slate-500 hover:text-rose-500 flex items-center justify-center transition cursor-pointer"
-                            title="Clear console"
-                        >
-                            <Trash2 size={12} />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsFullScreen(true)}
-                            className="h-8 w-8 rounded-lg border border-slate-200 dark:border-white/10 sm:h-7 sm:w-7 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition cursor-pointer"
-                            title="Fullscreen"
-                        >
-                            <Maximize2 size={12} />
-                        </button>
                     </div>
                 </div>
 
