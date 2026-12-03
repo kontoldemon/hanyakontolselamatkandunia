@@ -184,6 +184,7 @@ def build_mobile_router(
             settings.soar.firewall_dry_run = dry_run
             if soar is not None and hasattr(soar, "firewall_dry_run"):
                 soar.firewall_dry_run = dry_run
+            persisted["soar"] = {"dry_run": dry_run}
         if "hassh_action" in body:
             action = str(body["hassh_action"]).strip().lower()
             if action not in {"monitor", "drop"}:

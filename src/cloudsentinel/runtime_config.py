@@ -95,6 +95,7 @@ class RuntimeConfigStore:
                 "trigger": getattr(soar, "trigger", self.settings.soar.trigger),
                 "risk_threshold": int(getattr(soar, "risk_threshold", self.settings.soar.risk_threshold)),
                 "execution": "eventgrid" if getattr(soar, "eventgrid_enabled", False) else "host",
+                "dry_run": bool(getattr(soar, "firewall_dry_run", self.settings.soar.firewall_dry_run)),
             },
             "llm": {
                 "provider": llm.provider,
@@ -156,6 +157,8 @@ class RuntimeConfigStore:
             self.settings.soar.risk_threshold = int(soar_cfg["risk_threshold"])
         if "execution" in soar_cfg:
             self.settings.soar.eventgrid_enabled = soar_cfg["execution"] == "eventgrid"
+        if "dry_run" in soar_cfg:
+            self.settings.soar.firewall_dry_run = bool(soar_cfg["dry_run"])
 
         if self.soar is not None:
             if "trigger" in soar_cfg:
@@ -164,6 +167,8 @@ class RuntimeConfigStore:
                 self.soar.risk_threshold = self.settings.soar.risk_threshold
             if "execution" in soar_cfg:
                 self.soar.eventgrid_enabled = self.settings.soar.eventgrid_enabled
+            if "dry_run" in soar_cfg:
+                self.soar.firewall_dry_run = self.settings.soar.firewall_dry_run
 
         llm = self.settings.llm
         if "provider" in llm_cfg:
@@ -258,6 +263,8 @@ class RuntimeConfigStore:
             result["execution"] = self._choice(
                 "soar", "execution", values["execution"], SOAR_EXECUTIONS
             )
+        if "dry_run" in values:
+            result["dry_run"] = self._boolean("soar", "dry_run", values["dry_run"])
         self._reject_unknown("soar", values, result)
         return result
 

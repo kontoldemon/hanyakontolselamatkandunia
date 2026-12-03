@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 import hmac
 import json
 import os
@@ -330,12 +332,28 @@ def create_admin_app(
     anomaly: Any = None,
 ) -> FastAPI:
     docs_enabled = os.getenv("CLOUDSENTINEL_ENABLE_DOCS", "0").strip() == "1"
+    war_room_direct_redis: Any = None
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        nonlocal war_room_direct_redis
+        try:
+            yield
+        finally:
+            if war_room_direct_redis is not None:
+                try:
+                    await war_room_direct_redis.aclose()
+                except Exception:
+                    pass
+                war_room_direct_redis = None
+
     app = FastAPI(
         title="CloudSentinel Admin API",
         version="2.0.0",
         docs_url="/docs" if settings.admin.enabled and docs_enabled else None,
         openapi_url="/openapi.json" if docs_enabled else None,
         redoc_url=None,
+        lifespan=_lifespan,
     )
     runtime_store = build_runtime_config_store(settings, soar)
 
@@ -375,7 +393,6 @@ def create_admin_app(
     war_room_degraded_started_ms = 0
     war_room_state_transitions = 0
     war_room_degraded_transitions = 0
-    war_room_direct_redis: Any = None
 
     async def _resolve_war_room_redis() -> tuple[Any, str]:
         nonlocal war_room_direct_redis
@@ -649,16 +666,6 @@ def create_admin_app(
             }
             war_room_last_snapshot = fallback
             return fallback
-
-    @app.on_event("shutdown")
-    async def _close_war_room_redis() -> None:
-        nonlocal war_room_direct_redis
-        if war_room_direct_redis is not None:
-            try:
-                await war_room_direct_redis.aclose()
-            except Exception:
-                pass
-            war_room_direct_redis = None
 
     app.include_router(
         build_health_router(settings, pipeline, require_auth, _clickhouse_health)
