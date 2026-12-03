@@ -106,7 +106,7 @@ export type SessionRowData = {
     mountedAtMs?: number;
 };
 
-export const SESSION_ROW_HEIGHT = 104;
+export const SESSION_ROW_HEIGHT = 96;
 export const SESSION_ROW_GAP = 6;
 
 export function SessionRow({ index, style, sessions, selectedSessionId, focusIp, nowMs, searchQuery, onSelect, mountedAtMs }: RowComponentProps<SessionRowData>) {
