@@ -133,7 +133,7 @@ def test_recent_sessions_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
         connect_ts,
         last_ts,
         connect_ts,
-        None,
+        last_ts,
         "",
         "kex;enc;mac;comp",
         "SSH-2.0-test",
@@ -149,7 +149,10 @@ def test_recent_sessions_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     session = sessions[0]
     assert session["id"] == "sess-1"
     assert session["ip"] == "10.1.1.1"
-    assert session["status"] == "Active"
+    assert session["status"] == "Closed"
+    minutes, seconds = session["duration"].split("m")
+    elapsed = int(minutes) * 60 + int(seconds.removesuffix("s"))
+    assert 99 <= elapsed <= 101
     assert session["riskScore"] == 80
     assert session["commands"] if "commands" in session else session["input"] == ["whoami"]
     assert session["soarAction"] == "iptables_block"
@@ -187,6 +190,7 @@ def test_recent_sessions_without_connect_uses_first_seen(
     sessions = _load_recent_sessions_from_clickhouse(settings)
     assert len(sessions) == 1
     session = sessions[0]
+    assert session["status"] == "Active"
     assert session["startedAtEpochMs"] == int(first_seen.timestamp() * 1000)
     minutes, seconds = session["duration"].split("m")
     elapsed = int(minutes) * 60 + int(seconds.removesuffix("s"))

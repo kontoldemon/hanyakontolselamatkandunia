@@ -288,6 +288,8 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
             )
             is_active = now - last_ts <= ACTIVE_FRESHNESS_WINDOW_SECONDS
             session_start_ts = latest_connect_ts if latest_connect_ts > 0 else first_ts
+            is_closed = latest_close_ts > 0 and latest_close_ts >= session_start_ts
+            is_active = is_active and not is_closed
             if is_active:
                 duration_sec = max(0, int(now - session_start_ts))
             elif latest_close_ts >= session_start_ts > 0:
