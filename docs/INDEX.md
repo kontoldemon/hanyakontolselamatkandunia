@@ -1,6 +1,6 @@
 # Documentation Index
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-03.
 
 ## Authoritative documents
 
@@ -36,6 +36,7 @@ Last reviewed: 2026-11-30.
 | `docs/working-paper/report/FYP Pitching Content.docx` | Current report source |
 | `docs/working-paper/report/FYP_content.txt` | Plain-text working copy of the report |
 | `docs/fyp-report-guide.md` | IT FYP report writing guide with AI-agent instructions |
+| `docs/VIVA_QA.md` | Viva question bank: positioning, architecture, MTTB, security, and limitations |
 | `docs/working-paper/slides/slidecontent.txt` | Current slide content |
 | `docs/working-paper/slides/CloudSentinel-slides.pptx` | Current slide deck source |
 
