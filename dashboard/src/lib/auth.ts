@@ -1,9 +1,10 @@
 const SESSION_COOKIE = "cloudsentinel_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
-type SessionPayload = {
+export type SessionPayload = {
   username: string;
   exp: number;
+  sid?: string;
 };
 
 function base64UrlEncode(value: string) {
@@ -56,7 +57,7 @@ export function hasAuthConfig() {
   return Boolean(authSecret() && process.env.DASHBOARD_USERNAME && process.env.DASHBOARD_PASSWORD);
 }
 
-export async function createSessionToken(username: string) {
+export async function createSessionToken(username: string, sid?: string) {
   const secret = authSecret();
   if (!secret) {
     throw new Error("DASHBOARD_AUTH_SECRET is not configured");
@@ -64,6 +65,7 @@ export async function createSessionToken(username: string) {
   const payload: SessionPayload = {
     username,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+    ...(sid ? { sid } : {}),
   };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   return `${encodedPayload}.${await hmac(encodedPayload, secret)}`;

@@ -9,6 +9,7 @@ import DeceptionSection from "@/components/settings/DeceptionSection";
 import SoarExposureSection from "@/components/settings/SoarExposureSection";
 import AiEnginesSection from "@/components/settings/AiEnginesSection";
 import MobileAlertsPanel from "@/components/settings/MobileAlertsPanel";
+import WebSessionsSection from "@/components/settings/WebSessionsSection";
 import ScrollDownHint from "@/components/ui/ScrollDownHint";
 import { cn } from "@/lib/utils";
 
@@ -325,6 +326,12 @@ export default function SettingsPage() {
                     {/* 4. MOBILE ALERTS */}
                     <section id="sec-mobile" className="space-y-3.5 scroll-mt-2 animate-in fade-in duration-150">
                         <MobileAlertsPanel
+                            onNotify={(msg) => {
+                                setSavedToast(msg);
+                                setTimeout(() => setSavedToast(false), 3000);
+                            }}
+                        />
+                        <WebSessionsSection
                             onNotify={(msg) => {
                                 setSavedToast(msg);
                                 setTimeout(() => setSavedToast(false), 3000);

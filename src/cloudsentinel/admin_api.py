@@ -26,6 +26,7 @@ from .api.routers.exposure import apply_exposure_toggle, build_exposure_router
 from .api.routers.llm import build_llm_router
 from .api.routers.runtime_config import build_runtime_config_router
 from .api.routers.sessions import build_sessions_router
+from .api.routers.web_sessions import build_web_sessions_router
 from .api.routers.health import build_health_router
 from .api.routers.mobile import build_mobile_router
 from .mobile_push import MobilePushService
@@ -718,6 +719,7 @@ def create_admin_app(
     app.include_router(build_llm_router(settings, require_auth, runtime_store))
     app.include_router(build_runtime_config_router(require_auth, runtime_store))
     app.include_router(build_auth_router())
+    app.include_router(build_web_sessions_router(require_auth, pipeline))
     app.include_router(
         build_exposure_router(
             settings,

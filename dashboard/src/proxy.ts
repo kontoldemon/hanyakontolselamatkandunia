@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sessionCookieName, verifySessionToken } from "@/lib/auth";
+import { isWebSessionRevoked } from "@/lib/webSessions";
 
 const publicPaths = [
   "/",
@@ -44,12 +45,28 @@ function isPublicPath(pathname: string) {
   );
 }
 
+function clearSessionCookie(response: NextResponse) {
+  response.cookies.set({
+    name: sessionCookieName(),
+    value: "",
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/signin") {
     const session = await verifySessionToken(request.cookies.get(sessionCookieName())?.value);
     if (session) {
+      if (await isWebSessionRevoked(session.sid)) {
+        return securityHeaders(clearSessionCookie(NextResponse.next()));
+      }
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       url.search = "";
@@ -64,6 +81,15 @@ export async function proxy(request: NextRequest) {
 
   const session = await verifySessionToken(request.cookies.get(sessionCookieName())?.value);
   if (session) {
+    if (await isWebSessionRevoked(session.sid)) {
+      if (pathname.startsWith("/api/")) {
+        return securityHeaders(clearSessionCookie(NextResponse.json({ ok: false, error: "session revoked" }, { status: 401 })));
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = "/signin";
+      url.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      return securityHeaders(clearSessionCookie(NextResponse.redirect(url)));
+    }
     return securityHeaders(NextResponse.next());
   }
 

@@ -13,6 +13,8 @@ import {
   parseCookieFailures,
 } from "@/lib/otpAuth";
 import { checkIpRateLimit, getClientIp, resetIpRateLimit } from "@/lib/rateLimit";
+import { registerWebSession } from "@/lib/webSessions";
+import crypto from "crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -105,7 +107,15 @@ export async function POST(request: Request) {
   }
 
   resetIpRateLimit(`verify:${clientIp}`);
-  const token = await createSessionToken(username);
+  const sid = crypto.randomUUID();
+  const token = await createSessionToken(username, sid);
+  await registerWebSession({
+    sid,
+    username,
+    ip: clientIp,
+    userAgent: request.headers.get("user-agent") || "Unknown Browser",
+    ttlSeconds: sessionMaxAge(),
+  });
   const response = NextResponse.json({ ok: true });
 
   clearOtp(response);
