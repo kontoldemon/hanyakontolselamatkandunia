@@ -54,23 +54,19 @@ export function buildOtpEmailHtml(otp: string): string {
       </style>
     </head>
     <body>
-      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; color: #0f172a; border-radius: 16px; border: 1px solid #e2e8f0;">
-        <div style="text-align: center; margin-bottom: 24px;">
-          <img src="https://cloudsentinel.zis3c.dev/shield-logo.png" width="48" height="48" alt="CloudSentinel" style="display: block; margin: 0 auto 12px auto; border-radius: 12px;" />
-          <h1 class="text-title" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: #0f172a;">CloudSentinel</h1>
-          <p class="text-sub" style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Security Dashboard Verification</p>
+      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 400px; margin: 16px auto; padding: 24px; background-color: #ffffff; color: #0f172a; border-radius: 12px; border: 1px solid #e2e8f0;">
+        <div style="text-align: center; margin-bottom: 18px;">
+          <img src="https://cloudsentinel.zis3c.dev/shield-logo.png" width="36" height="36" alt="CloudSentinel" style="display: block; margin: 0 auto 10px auto; border-radius: 9px;" />
+          <h1 class="text-title" style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; color: #0f172a;">CloudSentinel</h1>
         </div>
 
-        <p class="text-body" style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: #0f172a; text-align: center;">Verification Code</p>
-        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 13px; color: #475569; line-height: 1.5; text-align: center;">Here is your CloudSentinel verification code:</p>
+        <p class="text-sub" style="margin: 0 0 14px 0; font-size: 13px; color: #475569; line-height: 1.5; text-align: center;">Use this verification code to sign in:</p>
 
-        <div class="bg-code-box" style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px 20px; text-align: center; margin: 0 auto 18px auto; max-width: 260px;">
-          <span class="text-code" style="font-family: monospace; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0f172a; display: inline-block;">${otp}</span>
+        <div class="bg-code-box" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; text-align: center; margin: 0 auto 14px auto;">
+          <span class="text-code" style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 24px; font-weight: 700; letter-spacing: 6px; color: #0f172a; display: inline-block; padding-left: 6px;">${otp}</span>
         </div>
 
-        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; text-align: center;">Code expires in 5 minutes</p>
-
-        <p class="text-sub border-divider" style="margin: 0; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5; text-align: center;">If you did not request this authorization code, you can safely ignore this email and consider rotating your credentials.</p>
+        <p class="text-sub" style="margin: 0; font-size: 11px; color: #64748b; line-height: 1.5; text-align: center;">Expires in 5 minutes. Ignore if you didn't request this.</p>
       </div>
     </body>
     </html>
