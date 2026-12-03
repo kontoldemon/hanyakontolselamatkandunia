@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { constantTimeEqual, hasAuthConfig } from "@/lib/auth";
 import {
   buildOtpEmailHtml,
+  buildOtpEmailText,
   computeOtpHash,
   hasOtpSecret,
   OTP_HASH_COOKIE,
@@ -162,6 +163,7 @@ export async function POST(request: Request) {
         from: "CloudSentinel <onboarding@resend.dev>",
         to: [adminEmail],
         subject: "CloudSentinel - Dashboard Verification Code",
+        text: buildOtpEmailText(otp),
         html: buildOtpEmailHtml(otp),
       });
 

@@ -23,14 +23,18 @@ export function computeOtpHash(otp: string): string {
   return crypto.createHmac("sha256", otpSecret).update(otp).digest("hex");
 }
 
+export function buildOtpEmailText(otp: string): string {
+  return [
+    "CloudSentinel Security Dashboard Verification",
+    "",
+    `Your verification code is: ${otp}`,
+    "",
+    "This code expires in 5 minutes and can only be used once.",
+    "If you did not request this code, you can safely ignore this email.",
+  ].join("\n");
+}
+
 export function buildOtpEmailHtml(otp: string): string {
-  const digits = otp.replace(/\D/g, "").slice(0, 6).padEnd(6, " ").split("");
-  const digitBoxes = digits
-    .map(
-      (d) =>
-        `<td style="padding: 0 4px;"><div class="bg-code-box" style="width: 38px; height: 46px; line-height: 46px; text-align: center; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 22px; font-weight: 700; color: #0f172a;">${d}</div></td>`,
-    )
-    .join("");
   return `
     <!DOCTYPE html>
     <html>
@@ -42,9 +46,9 @@ export function buildOtpEmailHtml(otp: string): string {
           .bg-main { background-color: #050505 !important; color: #f1f5f9 !important; border-color: #1e293b !important; }
           .text-title { color: #ffffff !important; }
           .text-sub { color: #94a3b8 !important; }
-          .bg-card { background-color: #0f172a !important; border-color: #1e293b !important; }
           .text-body { color: #cbd5e1 !important; }
-          .bg-code-box { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+          .bg-code-box { background-color: #1e293b !important; border-color: #334155 !important; }
+          .text-code { color: #f8fafc !important; }
           .border-divider { border-top-color: #1e293b !important; }
         }
       </style>
@@ -57,20 +61,16 @@ export function buildOtpEmailHtml(otp: string): string {
           <p class="text-sub" style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Security Dashboard Verification</p>
         </div>
 
-        <p class="text-body" style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: #0f172a;">Code Requested</p>
-        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 13px; color: #475569; line-height: 1.5;">Use the verification code below to sign in to your CloudSentinel administrator dashboard.</p>
+        <p class="text-body" style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: #0f172a; text-align: center;">Verification Code</p>
+        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 13px; color: #475569; line-height: 1.5; text-align: center;">Here is your CloudSentinel verification code:</p>
 
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 20px 0;">
-          <tr>${digitBoxes}</tr>
-        </table>
-
-        <div style="margin-bottom: 18px;">
-          <a href="https://cloudsentinel.zis3c.dev/signin" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 22px; border-radius: 9999px;">Open Sign-In</a>
+        <div class="bg-code-box" style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px 20px; text-align: center; margin: 0 auto 18px auto; max-width: 260px;">
+          <span class="text-code" style="font-family: monospace; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0f172a; display: inline-block;">${otp}</span>
         </div>
 
-        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600;">Code expires in 5 minutes</p>
+        <p class="text-sub" style="margin: 0 0 18px 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; text-align: center;">Code expires in 5 minutes</p>
 
-        <p class="text-sub border-divider" style="margin: 0; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5;">If you did not request this authorization code, you can safely ignore this email and consider rotating your credentials.</p>
+        <p class="text-sub border-divider" style="margin: 0; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5; text-align: center;">If you did not request this authorization code, you can safely ignore this email and consider rotating your credentials.</p>
       </div>
     </body>
     </html>
