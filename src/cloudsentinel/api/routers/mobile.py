@@ -379,6 +379,12 @@ def build_mobile_router(
     ) -> dict[str, Any]:
         """Attacker forensic inspection sessions with DVR keystrokes."""
         sessions: list[dict[str, Any]] = []
+        active_last_seen: dict[str, float] = {}
+        if soar is not None:
+            cutoff = time.time() - 90
+            for raw_ip, ts in (getattr(soar, "_mem_ip_last_seen", {}) or {}).items():
+                if float(ts) >= cutoff:
+                    active_last_seen[str(raw_ip)] = float(ts)
 
         if settings.clickhouse.enabled:
             try:
@@ -427,12 +433,37 @@ def build_mobile_router(
                             [],
                         ),
                         "blocked": any(bool(item.get("blockEffective", False)) for item in group),
+                        "is_active": ip in active_last_seen,
                         "timestamp_ms": int(
-                            latest.get("lastSeenEpochMs") or latest.get("startedAtEpochMs") or 0
+                            max(
+                                int(latest.get("lastSeenEpochMs") or latest.get("startedAtEpochMs") or 0),
+                                int(active_last_seen.get(ip, 0.0) * 1000),
+                            )
                         ),
                         "session_count": len(group),
                         "session_count_capped": fetch_capped,
                     })
+                for active_ip, last_ts in active_last_seen.items():
+                    if active_ip not in grouped:
+                        risk_map = getattr(soar, "_mem_ip_risk", {}) or {}
+                        tech_map = getattr(soar, "_mem_ip_techniques", {}) or {}
+                        collapsed.append({
+                            "id": f"live-{active_ip}",
+                            "ip": active_ip,
+                            "country": "Unknown",
+                            "city": "Unknown",
+                            "isp": "",
+                            "hassh": "",
+                            "risk_score": min(100, int(risk_map.get(active_ip, 0) or 0)),
+                            "duration": "live",
+                            "mitre_techniques": sorted(str(t) for t in (tech_map.get(active_ip) or [])),
+                            "commands": [],
+                            "blocked": False,
+                            "is_active": True,
+                            "timestamp_ms": int(last_ts * 1000),
+                            "session_count": 1,
+                            "session_count_capped": False,
+                        })
                 sessions = sorted(
                     collapsed,
                     key=lambda item: int(item.get("timestamp_ms") or 0),

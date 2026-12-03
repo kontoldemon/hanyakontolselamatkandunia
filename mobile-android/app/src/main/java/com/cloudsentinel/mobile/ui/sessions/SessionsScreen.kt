@@ -55,6 +55,7 @@ import com.cloudsentinel.mobile.core.network.MobileSessionItem
 import com.cloudsentinel.mobile.core.theme.AmberWarning
 import com.cloudsentinel.mobile.core.theme.ElectricBlue
 import com.cloudsentinel.mobile.core.theme.ElectricBlueSoft
+import com.cloudsentinel.mobile.core.theme.EmeraldLive
 import com.cloudsentinel.mobile.core.theme.ObsidianBg
 import com.cloudsentinel.mobile.core.theme.ObsidianBorder
 import com.cloudsentinel.mobile.core.theme.ObsidianCard
@@ -331,6 +332,21 @@ private fun SessionCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMutedDark
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (session.is_active) EmeraldLive.copy(alpha = 0.16f) else ObsidianBg
+                    ) {
+                        Text(
+                            text = if (session.is_active) "LIVE" else "CLOSED",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = if (session.is_active) EmeraldLive else TextMutedDark,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

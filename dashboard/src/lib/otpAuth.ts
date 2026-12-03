@@ -24,6 +24,13 @@ export function computeOtpHash(otp: string): string {
 }
 
 export function buildOtpEmailHtml(otp: string): string {
+  const digits = otp.replace(/\D/g, "").slice(0, 6).padEnd(6, " ").split("");
+  const digitBoxes = digits
+    .map(
+      (d) =>
+        `<td style="padding: 0 4px;"><div class="bg-code-box" style="width: 38px; height: 46px; line-height: 46px; text-align: center; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; font-family: monospace; font-size: 22px; font-weight: 700; color: #0f172a;">${d}</div></td>`,
+    )
+    .join("");
   return `
     <!DOCTYPE html>
     <html>
@@ -35,35 +42,39 @@ export function buildOtpEmailHtml(otp: string): string {
           .bg-main { background-color: #050505 !important; color: #f1f5f9 !important; border-color: #1e293b !important; }
           .text-title { color: #ffffff !important; }
           .text-sub { color: #94a3b8 !important; }
-          .bg-card { background-color: #0a0a0a !important; border-color: #1e293b !important; }
+          .bg-card { background-color: #0f172a !important; border-color: #1e293b !important; }
           .text-body { color: #cbd5e1 !important; }
-          .bg-code { background-color: #172554 !important; border-color: #1d4ed8 !important; }
-          .text-code { color: #93c5fd !important; }
+          .bg-code-box { background-color: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
           .border-divider { border-top-color: #1e293b !important; }
         }
       </style>
     </head>
     <body>
-      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background-color: #ffffff; color: #0f172a; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);">
-        <div style="text-align: center; margin-bottom: 30px;">
-          <div style="display: inline-block; padding: 10px 14px; background-color: #2563eb; border-radius: 12px; margin-bottom: 16px;">
+      <div class="bg-main" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 36px 20px; background-color: #ffffff; color: #0f172a; border-radius: 16px; border: 1px solid #e2e8f0;">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; padding: 10px 14px; background-color: #2563eb; border-radius: 12px; margin-bottom: 14px;">
             <span style="color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 1px;">CS</span>
           </div>
-          <h1 class="text-title" style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #0f172a;">CloudSentinel</h1>
-          <p class="text-sub" style="margin: 8px 0 0 0; font-size: 14px; color: #64748b;">Security Dashboard Verification</p>
+          <h1 class="text-title" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: #0f172a;">CloudSentinel</h1>
+          <p class="text-sub" style="margin: 6px 0 0 0; font-size: 13px; color: #64748b;">Security Dashboard Verification</p>
         </div>
 
-        <div class="bg-card" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 32px; text-align: center; margin-bottom: 24px;">
-          <p class="text-body" style="margin: 0 0 24px 0; font-size: 15px; color: #334155; line-height: 1.6;">A sign-in attempt was detected for your CloudSentinel administrator account. Use the authorization code below to proceed.</p>
+        <div class="bg-card" style="background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; text-align: left; margin-bottom: 20px;">
+          <p class="text-body" style="margin: 0 0 14px 0; font-size: 15px; font-weight: 600; color: #0f172a;">Code Requested</p>
+          <p class="text-sub" style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.5;">Use the verification code below to sign in to your CloudSentinel administrator dashboard.</p>
 
-          <div class="bg-code" style="background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 24px; border-radius: 8px; margin: 0 auto; max-width: 300px;">
-            <span class="text-code" style="font-family: monospace; font-size: 36px; font-weight: 800; letter-spacing: 12px; color: #2563eb; margin-left: 12px;">${otp}</span>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 18px 0;">
+            <tr>${digitBoxes}</tr>
+          </table>
+
+          <div>
+            <a href="https://cloudsentinel.zis3c.dev/signin" style="display: inline-block; background-color: #0369a1; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px 22px; border-radius: 9999px;">Open Sign-In</a>
           </div>
 
-          <p class="text-sub" style="margin: 24px 0 0 0; font-size: 13px; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Code expires in 5 minutes</p>
+          <p class="text-sub" style="margin: 18px 0 0 0; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600;">Code expires in 5 minutes</p>
         </div>
 
-        <div class="border-divider" style="text-align: center; border-top: 1px solid #e2e8f0; padding-top: 24px;">
+        <div class="border-divider" style="text-align: center; border-top: 1px solid #e2e8f0; padding-top: 20px;">
           <p class="text-sub" style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">If you did not request this authorization code, your dashboard may be under attack.<br/>You can safely ignore this email, but consider rotating your credentials.</p>
         </div>
       </div>

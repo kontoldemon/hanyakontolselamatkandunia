@@ -154,6 +154,7 @@ data class MobileSessionItem(
     val mitre_techniques: List<String> = emptyList(),
     val commands: List<String> = emptyList(),
     val blocked: Boolean = false,
+    val is_active: Boolean = false,
     val timestamp_ms: Long = 0L
 )
 
