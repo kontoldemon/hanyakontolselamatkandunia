@@ -64,15 +64,11 @@ Live honeypot screenshots. IP addresses are public attack sources.
 | ![Intelligence](docs/images/dashboard-intelligence.png) | ![Copilot](docs/images/dashboard-copilot.png) |
 
 <p align="center">
-  <img src="docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="720" />
-  <br />
-  <sub>Dashboard screen tour</sub>
+  <img src="docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="640" />
 </p>
 
 <p align="center">
-  <img src="docs/images/android-tour.gif" alt="Android screen tour" width="320" />
-  <br />
-  <sub>Android screen tour</sub>
+  <img src="docs/images/android-tour.gif" alt="Android screen tour" width="300" />
 </p>
 
 ## Architecture at a glance

@@ -15,7 +15,7 @@ The browser never talks to the sensor directly. Next.js API routes call the sens
 | ![Intelligence](../docs/images/dashboard-intelligence.png) | ![Copilot](../docs/images/dashboard-copilot.png) |
 
 <p align="center">
-  <img src="../docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="720" />
+  <img src="../docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="640" />
 </p>
 
 ## Stack
