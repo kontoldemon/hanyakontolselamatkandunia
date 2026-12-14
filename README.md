@@ -1,29 +1,51 @@
 # CloudSentinel
 
-**SSH honeypot with automated containment for Azure.** CloudSentinel records attacker sessions, fingerprints SSH clients with HASSH, maps commands to MITRE ATT&CK, scores risk, and blocks high-risk sources through Azure NSG rules or a local host firewall.
-
-![CloudSentinel CI](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/ci.yml/badge.svg?branch=main)
-![Security Audit](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/security.yml/badge.svg?branch=main)
-![CodeQL](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/codeql.yml/badge.svg?branch=main)
+[![CloudSentinel CI](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/ci.yml)
+[![Security Audit](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/security.yml)
+[![CodeQL](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/kontoldemon/hanyakontolselamatkandunia/actions/workflows/codeql.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 
-Last updated: 2026-11-30.
+**SSH honeypot and event-driven SOAR for Microsoft Azure.** CloudSentinel records attacker sessions, fingerprints SSH clients with HASSH, maps commands to MITRE ATT&CK, scores risk, and blocks high-risk sources through Azure NSG rules or a local host firewall.
 
-## Status
+> CloudSentinel is a defensive honeypot. Use it only on systems and networks you own or are authorized to test. See [SECURITY.md](SECURITY.md).
+
+Last verified: 2026-12-14.
+
+## Project status
 
 | Area | State |
 |---|---|
-| Azure target | Implemented: sensor VM, private ClickHouse, Event Grid, Function + NSG, Key Vault, Blob backups |
-| Azure deployment | **Live production deployment (single-node pilot)** in `cloudsentinel-rg`, `eastasia`; both VMs auto-shutdown at 23:00 MYT and stay off until started |
-| Dashboard | Live at `https://cloudsentinel.zis3c.dev`; CSP/HSTS/COOP/CORP verified 2026-11-30 |
+| Azure target | Implemented: sensor VM, private ClickHouse, Event Grid, Azure Function, NSG rules, Key Vault, Blob backups |
+| Azure deployment | Live single-node pilot in `cloudsentinel-rg`, `eastasia`; both VMs auto-shutdown at 23:00 MYT and stay off until started |
+| Dashboard | Live at `https://cloudsentinel.zis3c.dev` (HTTP 200 verified 2026-12-14) |
 | Android companion | Debug and signed release builds; signed APK installed on a Samsung SM-A305F with FCM verified 2026-11-30 |
 | Legacy DigitalOcean | Retired; do not deploy new instances |
-| Live public sensor | Live FQDN when the VMs are allocated; it is offline after the nightly auto-shutdown |
+| Live public sensor | Reachable when the VMs are allocated; offline after the nightly auto-shutdown |
+| CI | Green on `cd495a8`: Python tests, dashboard build, Docker build, CodeQL, and Security Audit |
 
-"Live production deployment" here means a real, public Azure deployment that handles real attacker traffic. It is a single-node pilot, not a high-availability production service.
+"Live" means a real public Azure deployment that receives attacker traffic. It is a single-node pilot, not a high-availability production service.
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code or writing the report. Azure is the only supported deployment target.
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Sensor | Python 3.12, AsyncSSH, FastAPI |
+| Detection | HASSH, JA4S-style signals, MITRE ATT&CK, IsolationForest |
+| Data | Redis Streams, ClickHouse, Azure Blob Storage |
+| Dashboard | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Mobile | Kotlin, Jetpack Compose, Firebase Cloud Messaging |
+| Cloud | Azure VMs, NSG, Event Grid, Azure Functions, Key Vault, Bicep |
+| Quality gates | pytest, ruff, bandit, CodeQL, npm audit, pip-audit |
+
+## What it does
+
+- Captures SSH attacker sessions and command history in a deceptive VFS.
+- Fingerprints clients with HASSH and JA4S-style signals and enriches public IPs.
+- Scores events, maps commands to MITRE ATT&CK, and applies SOAR policy.
+- Blocks risky IPs through Azure Event Grid, Azure Functions, and NSG rules, or the local host agent.
+- Streams telemetry to a Next.js war room and a Kotlin/Compose Android companion.
+- Keeps ClickHouse analytics, Redis buffering, Blob backups, and Key Vault secrets in one Azure design.
 
 ## Architecture at a glance
 
@@ -47,15 +69,6 @@ Dashboard / Android
 
 Detailed trust boundaries, control planes, and known gaps: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## What it does
-
-- Captures SSH attacker sessions and command history in a deceptive VFS.
-- Fingerprints clients with HASSH/JA4S-style signals and enriches public IPs.
-- Scores events, maps commands to MITRE ATT&CK, and applies SOAR policy.
-- Blocks risky IPs through Azure Event Grid/Function/NSG or the local host agent.
-- Streams telemetry to a Next.js war room and a Kotlin/Compose Android companion.
-- Keeps ClickHouse analytics, Redis buffering, Blob backups, and Key Vault secrets in one Azure design.
-
 ## Quick start
 
 ### Local demo
@@ -73,22 +86,25 @@ The local demo binds to `127.0.0.1` and runs SOAR in dry-run mode.
 | Live stream | `http://127.0.0.1:3001` |
 | Dashboard | see [docs/LOCAL_DEMO.md](docs/LOCAL_DEMO.md) |
 
-For the Docker demo, set `ADMIN_TOKEN` in `src/cloudsentinel/.env` and use the same value in `dashboard/.env.local`. The admin API refuses requests when no token is configured.
+For the Docker demo, set `ADMIN_TOKEN` in `src/cloudsentinel/.env` and use the same value in `dashboard/.env.local`. The admin API refuses requests when no token is configured. Full steps: [docs/LOCAL_DEMO.md](docs/LOCAL_DEMO.md).
 
-### Tests
+### Tests and builds
+
+Run from the repository root unless noted.
 
 ```powershell
 $env:PYTHONPATH="src"
-python -m pytest src/cloudsentinel/tests -q -o addopts="-n auto --cov=cloudsentinel --cov-report=term --cov-fail-under=99"
+python -m pytest src/cloudsentinel/tests -q
 
 cd dashboard
+npm run lint
 npm run build
 
 cd ..\mobile-android
 .\gradlew.bat assembleDebug
 ```
 
-The Python gate enforces 99% coverage. Android debug and signed release builds are documented in [docs/MOBILE.md](docs/MOBILE.md).
+The Python gate enforces 99% coverage. CI runs 612 tests with Redis; the local suite collects 614 (612 passed, 2 skipped). Android debug and signed release builds are documented in [docs/MOBILE.md](docs/MOBILE.md).
 
 ## Repository layout
 
@@ -98,7 +114,7 @@ dashboard/             Next.js war room, settings, telemetry, auth, API proxies
 mobile-android/        Kotlin/Compose SOC companion, pairing, FCM, forensics
 azure/function/        NSG block/unblock Function
 infra/                 Azure Bicep and cloud-init
-deploy/                Installer, service unit, backups, monitoring, nginx
+deploy/                Service unit, backups, Prometheus, nginx
 docs/                  Architecture, mobile, deployment, local demo, QA runbooks
 artifacts/             MTTB, concurrency, MITRE coverage, phase validation evidence
 ```
@@ -107,14 +123,14 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 
 | Need | Read |
 |---|---|
+| Document index | [docs/INDEX.md](docs/INDEX.md) |
 | Architecture and trust boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Dashboard UI, live polling, replay, mobile Safari | [docs/DASHBOARD_UI.md](docs/DASHBOARD_UI.md) |
 | Android companion, pairing, FCM, debugging | [docs/MOBILE.md](docs/MOBILE.md) |
 | Azure deployment | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Zero-cost local demo | [docs/LOCAL_DEMO.md](docs/LOCAL_DEMO.md) |
 | ClickHouse truth checks | [docs/CLICKHOUSE_TRUTH_QA.md](docs/CLICKHOUSE_TRUTH_QA.md) |
-| Security policy and audit status | [SECURITY.md](SECURITY.md) |
-| Current document index | [docs/INDEX.md](docs/INDEX.md) |
+| Security policy and accepted risks | [SECURITY.md](SECURITY.md) |
 | Sensor code map | [src/cloudsentinel/PROJECT_STRUCTURE.md](src/cloudsentinel/PROJECT_STRUCTURE.md) |
 | Dashboard setup | [dashboard/README.md](dashboard/README.md) |
 | Android quick start | [mobile-android/README.md](mobile-android/README.md) |
@@ -122,17 +138,18 @@ artifacts/             MTTB, concurrency, MITRE coverage, phase validation evide
 | Azure Function | [azure/function/](azure/function/) |
 | Measured evidence | [artifacts/](artifacts/) |
 
-## Security
+## Security posture
 
 - Honeypot credentials are accepted on purpose; the sensor is not a production SSH server.
-- The admin API fails closed with `503` when neither `ADMIN_TOKEN` nor JWT auth is configured. `/metrics` requires the admin token, and `/docs`/`/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
-- Production login requires a dedicated `OTP_SECRET`; there is no password or default-secret fallback.
-- The live stream removes captured passwords. Set `STREAM_AUTH_TOKEN` on the sensor and `CLOUDSENTINEL_STREAM_TOKEN` on the dashboard; the dashboard fetches it through a session-gated route. An empty token leaves the stream open.
-- Mobile device tokens are scoped to `/mobile/*`, hashed at rest, revocable, and treated as high-privilege credentials. Mobile exposure uses host iptables, not the Azure NSG.
-- The Event Grid Function only handles public, non-allowlisted IPs, creates NSG deny rules with a TTL, skips a stale unblock while the rule is still active, and cleans up expired rules.
-- FCM prefers a server-local service-account JSON (`CLOUDSENTINEL_FCM_SERVICE_ACCOUNT`) and refreshes OAuth tokens with `google-auth`.
+- The admin API fails closed with `503` when neither `ADMIN_TOKEN` nor JWT auth is configured. `/metrics` requires the admin token, and `/docs` plus `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
+- Dashboard login requires a dedicated `OTP_SECRET`; there is no password or default-secret fallback.
+- The live stream removes captured passwords. Set `STREAM_AUTH_TOKEN` on the sensor and the matching dashboard token; an empty token leaves the stream open.
+- Mobile device tokens are scoped, hashed at rest, revocable, and treated as high-privilege credentials. Mobile exposure uses host iptables, not the Azure NSG.
+- The Azure Function handles public, non-allowlisted IPs only, creates NSG deny rules with a TTL, skips stale unblocks, and cleans up expired rules.
 - Secrets stay in Azure Key Vault, Vault/Infisical, or the environment. Never commit `.env`, `.vercel/`, tokens, or private keys.
 - The LLM path is optional; prompts are best-effort redacted and rate-limited. Use `LLM_PROVIDER=mock` when commands must not leave the host.
+
+Full policy, reporting steps, and accepted risks: [SECURITY.md](SECURITY.md).
 
 ## Evidence
 
@@ -161,10 +178,8 @@ az deployment group create \
       sensorVmSize="Standard_B2als_v2" clickHouseVmSize="Standard_B2als_v2"
 ```
 
-Full steps, Key Vault/Event Grid wiring, and verification: [docs/DEPLOY.md](docs/DEPLOY.md).
+Full steps, Key Vault and Event Grid wiring, and verification: [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## FYP material
+## Academic material
 
-- Report: [FYP Pitching Content.docx](docs/working-paper/report/FYP%20Pitching%20Content.docx)
-- Slides: [CloudSentinel-slides.pptx](docs/working-paper/slides/CloudSentinel-slides.pptx)
-- Slide text: [slidecontent.txt](docs/working-paper/slides/slidecontent.txt)
+The FYP report and slides are kept locally under `docs/working-paper/` and are gitignored. They are not part of the published repository.

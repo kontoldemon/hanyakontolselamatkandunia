@@ -1,12 +1,13 @@
 # Documentation Index
 
-Last reviewed: 2026-12-03.
+Last reviewed: 2026-12-14.
 
 ## Authoritative documents
 
 | Document | Purpose | Owner |
 |---|---|---|
-| `README.md` | Start here. Status, quick start, doc map. | Project root |
+| `README.md` | Start here. Status, stack, quick start, and document map. | Project root |
+| `SECURITY.md` | Security policy, reporting, and accepted risks. | Security |
 | `docs/ARCHITECTURE.md` | Single source of truth for architecture, trust boundaries, metrics, and known gaps. | Architecture |
 | `docs/DASHBOARD_UI.md` | Dashboard UI, live polling, session replay, threat map, and mobile Safari behavior. | Frontend |
 | `docs/MOBILE.md` | Android companion, pairing, mobile API, FCM, build and troubleshooting. | Mobile |
@@ -24,6 +25,8 @@ Last reviewed: 2026-12-03.
 | `artifacts/phase1-validation.md` | Phase 1 validation evidence. | Evidence |
 
 ## FYP documents
+
+These files are local and gitignored.
 
 | Document | Status |
 |---|---|

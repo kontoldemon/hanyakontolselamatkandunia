@@ -2,6 +2,8 @@
 
 CloudSentinel is a defensive honeypot. Treat all captured attacker input as untrusted.
 
+Last reviewed: 2026-12-14.
+
 ## Reporting a vulnerability
 
 Do not open a public issue for a security problem. Contact the repository owner privately with:
@@ -17,10 +19,10 @@ Do not test against systems you do not own. The local demo and CI are the suppor
 
 | Check | Workflow | Scope | Current result |
 |---|---|---|---|
-| Unit tests + coverage | `.github/workflows/ci.yml` | Python 3.12, Redis service | 531 passed, 99.32% (CI at `de3ddfb`) |
+| Unit tests + coverage | `.github/workflows/ci.yml` | Python 3.12, Redis service | 612 passed, 99% coverage gate (CI at `cd495a8`) |
 | SQL/static lint | `.github/workflows/ci.yml` | Ruff critical rules | passing |
-| CodeQL | `.github/workflows/codeql.yml` | Python + JavaScript/TypeScript, `security-extended` | 0 open alerts (2026-11-06) |
-| Python dependency audit | `.github/workflows/security.yml` | `pip-audit -r src/cloudsentinel/requirements.txt` | 0 known vulnerabilities |
+| CodeQL | `.github/workflows/codeql.yml` | Python + JavaScript/TypeScript, `security-extended` | 0 open alerts (2026-12-14) |
+| Python dependency audit | `.github/workflows/security.yml` | `pip-audit -r src/cloudsentinel/requirements.txt` | 0 unignored vulnerabilities; four orjson advisories are documented below |
 | Node production audit | `.github/workflows/security.yml` | `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
 | Node full audit | `.github/workflows/security.yml` | `npm audit --audit-level=moderate` | 0 vulnerabilities |
 | Bandit | `.github/workflows/security.yml` | Python source, high severity | 0 high-severity findings |
@@ -48,7 +50,8 @@ npm audit --omit=dev --audit-level=high
 
 - **Honeypot listeners bind to all interfaces by default.** This is intentional for the sensor profile. The local demo overrides it to `127.0.0.1`.
 - **Bandit medium findings** cover deliberate honeypot behavior: fake `/tmp` paths, permissive listener defaults, local trusted VFS pickle loading, and parameterized ClickHouse query fragments built from constants. They are reported but do not fail CI. High-severity findings do fail CI.
-- **The nested `minimatch` used by `@typescript-eslint/typescript-estree` is pinned to `11.0.5`.** This clears the last dev-only advisory while keeping lint and build passing.
+- **The nested `minimatch` used by `@typescript-eslint/typescript-estree` is pinned to `11.0.10`.** This clears the last dev-only advisory while keeping lint and build passing.
+- **orjson 3.13.0 has four advisories with no fixed release yet.** The Security workflow ignores `PYSEC-2026-4403` to `PYSEC-2026-4406`. Remove the ignores once orjson ships a fix.
 - **`CLOUDSENTINEL_AUTH_SECRET` is required when auth is enabled.** `load_settings` validates this and refuses to start in production without it.
 - **The admin API fails closed.** With no `ADMIN_TOKEN` and no JWT auth, protected endpoints return `503`. Compose also refuses to start without `ADMIN_TOKEN`. `/docs` and `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`; enable them only for local debugging. `/metrics` requires the admin bearer token; keep the endpoint private and restricted at the proxy.
 - **The stream is read-only and should require a token.** Set `STREAM_AUTH_TOKEN` on the sensor and `CLOUDSENTINEL_STREAM_TOKEN` on the dashboard to the same value. The dashboard fetches it from session-gated `/api/cloudsentinel/socket-token`; `NEXT_PUBLIC_CLOUDSENTINEL_SOCKET_TOKEN` remains a legacy fallback that exposes the token in public JavaScript. If the token is empty the stream stays open, so keep it on a private network or behind TLS. Captured passwords are removed before emit; other attacker commands remain visible to connected clients.

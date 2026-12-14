@@ -1,35 +1,35 @@
 # CloudSentinel Dashboard
 
-Next.js dashboard for the CloudSentinel SSH honeypot. It shows the war room, threat map, sessions, command replay, and the AI analysis panel.
+Next.js dashboard for the CloudSentinel SSH honeypot: war room, threat map, sessions, command replay, settings, and the AI analyst panel.
 
-The dashboard reads data through its own API routes. Those routes call the admin API on the sensor. The browser never talks to the sensor directly.
+The browser never talks to the sensor directly. Next.js API routes call the sensor admin API with a server-only token.
 
-## Local development
+## Stack
+
+Next.js 16, React 19, TypeScript, Tailwind CSS 4.
+
+## Quick start
+
+Requirements: Node.js 20 or newer and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. Create `.env.local` with the variables below before signing in. It is gitignored.
 
-## Build and lint
+## Scripts
 
-```bash
-npm run lint
-npm run build
-```
-
-## Mobile and live behavior
-
-- Live events use Socket.IO, with a 3 second `/events` poll as fallback.
-- `/operations` polls every 3 seconds, `/decoys` every 5 seconds, and the time-series chart every 10 seconds.
-- Session replay and command input are not capped in the dashboard. The sensor cap is `CLOUDSENTINEL_REPLAY_MAX_ENTRIES` (`0` means unlimited).
-- Large blurred glow orbs are hidden below the `sm` breakpoint so iOS Safari does not stall on compositing.
-- Replay timestamps are elapsed (`+0:00`, `+4:01:27`), not wall-clock sensor time.
-- The AI Copilot closes on an outside tap, shows a red unread dot for a reply that arrives while closed, and keeps the last six prompt messages.
-
-See `../docs/DASHBOARD_UI.md` for the full behavior and verification checklist.
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run qa:truth` | Dashboard truth audit |
+| `npm run qa:truth:sensor` | Sensor truth audit |
+| `npm run qa:truth:full` | Full truth audit |
 
 ## Environment
 
@@ -48,18 +48,20 @@ Create `.env.local` with the values below. Do not commit it.
 | `RESEND_API_KEY` | Email provider key for OTP delivery. Required in production. |
 | `ADMIN_EMAIL` | Destination for the OTP email. Required in production. |
 | `OTP_SECRET` | HMAC secret for the OTP hash |
-| `CLOUDSENTINEL_EXPOSURE_PROVIDER` | Exposure provider, for example `digitalocean` |
-| `DIGITALOCEAN_TOKEN` | DigitalOcean API token for the exposure toggle |
+| `NEXT_PUBLIC_CLOUDSENTINEL_SOCKET_TOKEN` | Legacy stream token fallback. Prefer the session-gated `/api/cloudsentinel/socket-token` route. |
 
-The admin token and the DigitalOcean token are privileged. Keep them in the Vercel environment, never in the repository.
+The admin token is privileged. Keep it in the Vercel environment, never in the repository.
 
-## Deploy
+## Behavior
 
-```bash
-vercel deploy --prod --yes
-```
+- Live events use Socket.IO with a 3 second `/events` poll as fallback.
+- `/operations` polls every 3 seconds, `/decoys` every 5 seconds, and the time-series chart every 10 seconds.
+- Session replay and command input are not capped in the dashboard. The sensor cap is `CLOUDSENTINEL_REPLAY_MAX_ENTRIES` (`0` means unlimited).
+- Large blurred glow orbs are hidden below the `sm` breakpoint so iOS Safari does not stall on compositing.
+- Replay timestamps are elapsed (`+0:00`, `+4:01:27`), not wall-clock sensor time.
+- The AI Copilot closes on an outside tap, shows a red unread dot for a reply that arrives while closed, and keeps the last six prompt messages.
 
-Set the same variables in the Vercel project settings.
+See [../docs/DASHBOARD_UI.md](../docs/DASHBOARD_UI.md) for the full behavior and verification checklist.
 
 ## Auth flow
 
@@ -68,4 +70,28 @@ Set the same variables in the Vercel project settings.
 3. The OTP hash is stored in an HttpOnly cookie.
 4. The user submits the OTP, and the server sets an HMAC-signed session cookie.
 
-See `../docs/ARCHITECTURE.md` for the known auth gaps.
+See [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) for the known auth gaps.
+
+## Verification
+
+```bash
+npm run lint
+npm run build
+```
+
+Both commands must pass before deploying.
+
+## Deploy
+
+```bash
+vercel deploy --prod --yes
+```
+
+Set the same environment variables in the Vercel project settings.
+
+## Documentation
+
+- [Dashboard UI and behavior](../docs/DASHBOARD_UI.md)
+- [System architecture](../docs/ARCHITECTURE.md)
+- [Deployment runbook](../docs/DEPLOY.md)
+- [Documentation index](../docs/INDEX.md)
