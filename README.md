@@ -55,13 +55,9 @@ Last verified: 2026-12-14.
 
 Live honeypot screenshots. IP addresses are public attack sources.
 
-| War room | Sessions and replay |
-|---|---|
-| ![War room](docs/images/dashboard-war-room.png) | ![Sessions and replay](docs/images/dashboard-sessions.png) |
-
-| Intelligence | Copilot |
-|---|---|
-| ![Intelligence](docs/images/dashboard-intelligence.png) | ![Copilot](docs/images/dashboard-copilot.png) |
+<p align="center">
+  <img src="docs/images/dashboard-war-room.png" alt="Dashboard war room" width="720" />
+</p>
 
 <p align="center">
   <img src="docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="640" />

@@ -8,11 +8,11 @@ The browser never talks to the sensor directly. Next.js API routes call the sens
 
 | War room | Sessions and replay |
 |---|---|
-| ![War room](../docs/images/dashboard-war-room.png) | ![Sessions and replay](../docs/images/dashboard-sessions.png) |
+| <img src="../docs/images/dashboard-war-room.png" alt="War room" width="420" /> | <img src="../docs/images/dashboard-sessions.png" alt="Sessions and replay" width="420" /> |
 
 | Intelligence | Copilot |
 |---|---|
-| ![Intelligence](../docs/images/dashboard-intelligence.png) | ![Copilot](../docs/images/dashboard-copilot.png) |
+| <img src="../docs/images/dashboard-intelligence.png" alt="Intelligence" width="420" /> | <img src="../docs/images/dashboard-copilot.png" alt="Copilot" width="420" /> |
 
 <p align="center">
   <img src="../docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="640" />

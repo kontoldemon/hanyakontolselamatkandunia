@@ -4,7 +4,9 @@ Last updated: 2026-11-30.
 
 This document covers the web dashboard behavior that is not part of the sensor API contract: browser support, mobile layout, live polling, session replay, the AI Copilot, and the threat map. The architecture source of truth remains `docs/ARCHITECTURE.md`.
 
-![CloudSentinel war room](images/dashboard-war-room.png)
+<p align="center">
+  <img src="images/dashboard-war-room.png" alt="CloudSentinel war room" width="720" />
+</p>
 
 ## Browser support and mobile
 

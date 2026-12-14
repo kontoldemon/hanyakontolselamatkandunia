@@ -26,7 +26,7 @@ Full contract: [../docs/MOBILE.md](../docs/MOBILE.md). System architecture: [../
 
 | War room | Sessions | Alerts |
 |---|---|---|
-| ![War room](play-store-assets/screenshots/01-war-room.png) | ![Sessions](play-store-assets/screenshots/02-sessions.png) | ![Alerts](play-store-assets/screenshots/03-alerts.png) |
+| <img src="play-store-assets/screenshots/01-war-room.png" alt="War room" width="220" /> | <img src="play-store-assets/screenshots/02-sessions.png" alt="Sessions" width="220" /> | <img src="play-store-assets/screenshots/03-alerts.png" alt="Alerts" width="220" /> |
 
 ## Requirements
 
