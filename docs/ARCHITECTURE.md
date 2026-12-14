@@ -2,7 +2,7 @@
 
 This file is the single source of truth for the system architecture. If a report, slide, or README disagrees with this file, this file wins.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-14.
 
 ## 1. Purpose
 
@@ -15,6 +15,24 @@ CloudSentinel is a cloud-hosted SSH honeypot with automated containment. It does
 5. Give the operator a scoped Android companion for alerts and triage.
 
 The Android companion does not replace the web dashboard or open a second data plane; it calls the sensor admin API with a paired device token. Its full contract is in `docs/MOBILE.md`.
+
+### Visual overview
+
+<p align="center">
+  <img src="images/azure-architecture.png" alt="Azure deployment architecture" width="900" />
+</p>
+
+<p align="center">
+  <img src="images/data-pipeline.png" alt="Telemetry and storage pipeline" width="900" />
+</p>
+
+<p align="center">
+  <img src="images/soar-flow.png" alt="Sensor detection and SOAR flow" width="900" />
+</p>
+
+<p align="center">
+  <img src="images/attack-sequence.png" alt="Attack capture to NSG containment sequence" width="900" />
+</p>
 
 ## 2. Deployment status
 

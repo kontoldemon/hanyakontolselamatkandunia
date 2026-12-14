@@ -14,6 +14,10 @@ Use the Azure deployment below. For a zero-cost local demo, see `docs/LOCAL_DEMO
 
 ### Architecture
 
+<p align="center">
+  <img src="images/azure-architecture.png" alt="Azure deployment architecture" width="900" />
+</p>
+
 ```text
 Internet
   -> Azure public IP + NSG

@@ -69,6 +69,10 @@ Live honeypot screenshots. IP addresses are public attack sources.
 
 ## Architecture at a glance
 
+<p align="center">
+  <img src="docs/images/azure-architecture.png" alt="Azure deployment architecture" width="900" />
+</p>
+
 ```text
 Internet
   -> Azure public IP + NSG
