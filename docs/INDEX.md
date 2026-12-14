@@ -18,7 +18,6 @@ Last reviewed: 2026-12-14.
 | `dashboard/README.md` | Dashboard setup, environment variables, and deploy. | Frontend |
 | `mobile-android/README.md` | Android build and pairing quick start. | Mobile |
 | `.opencode/skills/cloudsentinel-project/SKILL.md` | Local agent handoff (gitignored). Not a citation source. | Project |
-| `AGENTS.md` | Agent handoff: current deployment state, recent loops, and outstanding work. | Project |
 | `artifacts/mttb-benchmark.md` | MTTB evidence. | Evidence |
 | `artifacts/mttb-concurrency-threshold.md` | Concurrency evidence. | Evidence |
 | `artifacts/ttp-coverage.md` | MITRE coverage evidence. | Evidence |

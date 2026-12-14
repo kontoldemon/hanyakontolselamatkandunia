@@ -5,6 +5,7 @@
 
 # Local agent config and skills
 .opencode/
+AGENTS.md
 
 # Next.js / Node.js build files
 node_modules/
