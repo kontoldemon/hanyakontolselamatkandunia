@@ -1,5 +1,5 @@
 """
-CloudSentinel Property-Based Tests — hypothesis strategies for edge-case discovery.
+CloudSentinel Property-Based Tests: hypothesis strategies for edge-case discovery.
 
 Covers:
   - HASSH fingerprint collision resistance

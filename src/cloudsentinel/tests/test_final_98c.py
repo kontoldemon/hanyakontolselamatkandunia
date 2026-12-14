@@ -8,7 +8,6 @@ from cloudsentinel.dns_honeypot import DNSHoneypot
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA
 from cloudsentinel.server import CloudSentinelSSHServer, CloudSentinelSession, ConnectionLimiter
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class Transport:

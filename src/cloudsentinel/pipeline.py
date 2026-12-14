@@ -14,7 +14,6 @@ import hashlib
 import json
 import logging
 import os
-import time
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -41,7 +40,6 @@ except ImportError:
         return lambda f: f
 
 from .event_codec import dumps_text, loads_text
-from .mitre import score_command
 
 logger = structlog.get_logger("cloudsentinel.pipeline")
 

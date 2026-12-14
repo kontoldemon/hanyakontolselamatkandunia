@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import sys
-import types
 
 from cloudsentinel.dns_honeypot import DNSHoneypot
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class FakeTransport:

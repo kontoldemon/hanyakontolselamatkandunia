@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import struct
 import sys
 import time
 import types
@@ -14,7 +13,6 @@ import pytest
 from cloudsentinel import cli
 from cloudsentinel.config import RedisSettings, load_settings
 from cloudsentinel.dns_honeypot import DNSHoneypot
-from cloudsentinel.event_codec import loads_text
 from cloudsentinel.honeyfs_seed import seed_honeyfs
 from cloudsentinel.http_server import create_http_honeypot
 from cloudsentinel.pipeline import EventEnvelope, EventPipeline, LocalWAL

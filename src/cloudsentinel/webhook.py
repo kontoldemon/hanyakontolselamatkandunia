@@ -1,5 +1,5 @@
 """
-CloudSentinel Webhook Notifier — Slack, Discord, Telegram alerting.
+CloudSentinel Webhook Notifier: Slack, Discord, Telegram alerting.
 Sends high-severity threat alerts when SOAR risk threshold is breached.
 """
 

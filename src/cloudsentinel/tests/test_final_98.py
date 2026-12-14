@@ -5,14 +5,10 @@ from __future__ import annotations
 import asyncio
 import builtins
 import sys
-import types
 from datetime import UTC, datetime
 
-import pytest
 
-import cloudsentinel.admin_api as admin_module
 import cloudsentinel.api.queries as queries_module
-import cloudsentinel.server as server_module
 from cloudsentinel.admin_api import _load_recent_events_from_clickhouse, _load_recent_sessions_from_clickhouse
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA

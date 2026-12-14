@@ -27,7 +27,6 @@ from cloudsentinel.server import CloudSentinelSSHServer, ConnectionLimiter
 from cloudsentinel.stress_test import StressTest
 from cloudsentinel.stream import LiveStream
 from cloudsentinel.validate_phase1 import tcp_check, write_artifacts
-from cloudsentinel.vfs import VirtualFileSystem
 from cloudsentinel.webhook import WebhookConfig, WebhookNotifier
 
 

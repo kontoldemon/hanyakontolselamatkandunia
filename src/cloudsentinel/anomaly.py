@@ -1,5 +1,5 @@
 """
-CloudSentinel Anomaly Detection — ML-based command pattern analysis.
+CloudSentinel Anomaly Detection: ML-based command pattern analysis.
 Uses IsolationForest for unsupervised anomaly detection on attacker commands.
 """
 
@@ -79,7 +79,7 @@ class CommandAnomalyDetector:
             )
             logger.info("IsolationForest anomaly detector initialized")
         except ImportError:
-            logger.info("scikit-learn not available — using heuristic anomaly detection")
+            logger.info("scikit-learn not available; using heuristic anomaly detection")
 
     def score(self, command: str) -> dict[str, Any]:
         """Score a command for anomalousness. Returns risk dict."""

@@ -6,7 +6,6 @@ import asyncio
 import importlib.util
 import json
 import re
-import sys
 import types
 from pathlib import Path
 
@@ -14,7 +13,6 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-import cloudsentinel.admin_api as admin_api
 from cloudsentinel.admin_api import create_admin_app
 from cloudsentinel.config import RedisSettings, load_settings
 from cloudsentinel.hassh import HASSHDNA

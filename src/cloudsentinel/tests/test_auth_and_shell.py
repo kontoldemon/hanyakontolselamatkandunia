@@ -17,7 +17,6 @@ from cloudsentinel.sandbox import FirecrackerSandbox, GVisorSandbox, create_sand
 from cloudsentinel.stream import LiveStream
 from cloudsentinel.stress_test import StressTest
 from cloudsentinel.threat_reporter import generate_report
-from cloudsentinel.vfs import VirtualFileSystem
 from cloudsentinel.webhook import WebhookConfig, WebhookNotifier
 
 

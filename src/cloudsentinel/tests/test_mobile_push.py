@@ -12,7 +12,6 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import cloudsentinel.mobile_push as mobile_module
 from cloudsentinel.api.routers.mobile import build_mobile_router
 
 from cloudsentinel.admin_api import create_admin_app
@@ -372,7 +371,6 @@ def test_mobile_pairing_requires_token_and_rate_limits(tmp_path: Path, monkeypat
     )
     assert generated.status_code == 200
     code = generated.json()["pairingCode"]
-    token = generated.json()["pairingToken"]
     assert client.post("/mobile/pair", json={"pairingCode": code}).status_code == 400
 
     for _ in range(9):

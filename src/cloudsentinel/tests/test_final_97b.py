@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import sys
-import types
 
 import pytest
 
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA
-from cloudsentinel.vfs import VirtualFileSystem
 from cloudsentinel.server import CloudSentinelSSHServer, ConnectionLimiter
 
 

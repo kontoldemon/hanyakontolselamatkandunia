@@ -178,15 +178,6 @@ class SOARSettings(BaseModel):
     eventgrid_topic_key: SecretStr = SecretStr("")
 
 
-class ElasticsearchSettings(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    enabled: bool = False
-    url: str = ""
-    index_prefix: str = "cloudsentinel"
-    api_key: SecretStr = SecretStr("")
-
-
 class MISPSettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -262,7 +253,6 @@ class Settings(BaseModel):
     deception: DeceptionSettings = Field(default_factory=DeceptionSettings)
     observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
     soar: SOARSettings = Field(default_factory=SOARSettings)
-    elasticsearch: ElasticsearchSettings = Field(default_factory=ElasticsearchSettings)
     misp: MISPSettings = Field(default_factory=MISPSettings)
     abuseipdb: AbuseIPDBSettings = Field(default_factory=AbuseIPDBSettings)
     sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
@@ -378,7 +368,7 @@ def _split_csv(value: str | None) -> list[str] | None:
 
 
 def validate_settings(settings: Settings) -> Settings:
-    """Cross-field validation — ensures logical consistency of the config."""
+    """Cross-field validation for logical consistency."""
 
     errors: list[str] = []
 
@@ -388,7 +378,7 @@ def validate_settings(settings: Settings) -> Settings:
             # Auto-generation is handled in server.py, warn here
             import logging
             logging.getLogger("cloudsentinel.config").warning(
-                "TLS enabled but no cert files specified — will auto-generate"
+                "TLS enabled but no cert files specified; will auto-generate"
             )
 
     # Production mode checks
@@ -401,7 +391,7 @@ def validate_settings(settings: Settings) -> Settings:
     # ClickHouse requires Redis
     if settings.clickhouse.enabled:
         if not settings.redis.url:
-            errors.append("ClickHouse requires Redis — set redis.url")
+            errors.append("ClickHouse requires Redis; set redis.url")
 
     # Event Grid requires both the topic endpoint and key
     if settings.soar.eventgrid_enabled:

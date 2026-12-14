@@ -106,7 +106,7 @@ export default function AiEnginesSection({
                                     type={showCopilotKey ? "text" : "password"}
                                     value={copilotApiKey}
                                     onChange={(e) => setCopilotApiKey(e.target.value)}
-                                    placeholder={hasCopilotKey ? "Saved — type to replace" : "AIzaSy... / gsk_..."}
+                                    placeholder={hasCopilotKey ? "Saved. Type to replace" : "AIzaSy... / gsk_..."}
                                     className="w-full h-10 sm:h-8 rounded-lg bg-slate-50/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 pl-3 pr-10 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:ring-1 focus:ring-blue-500 transition-all"
                                 />
                                 {(!hasCopilotKey || copilotApiKey) && (

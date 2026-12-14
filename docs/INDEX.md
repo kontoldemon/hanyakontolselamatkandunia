@@ -16,18 +16,12 @@ Last reviewed: 2026-12-03.
 | `src/cloudsentinel/PROJECT_STRUCTURE.md` | Code map for the sensor package. | Code |
 | `dashboard/README.md` | Dashboard setup, environment variables, and deploy. | Frontend |
 | `mobile-android/README.md` | Android build and pairing quick start. | Mobile |
-| `cloudsentinel-skill.md` | Working reference for AI-assisted changes. Not a citation source. | Project |
+| `.opencode/skills/cloudsentinel-project/SKILL.md` | Local agent handoff (gitignored). Not a citation source. | Project |
 | `AGENTS.md` | Agent handoff: current deployment state, recent loops, and outstanding work. | Project |
 | `artifacts/mttb-benchmark.md` | MTTB evidence. | Evidence |
 | `artifacts/mttb-concurrency-threshold.md` | Concurrency evidence. | Evidence |
 | `artifacts/ttp-coverage.md` | MITRE coverage evidence. | Evidence |
 | `artifacts/phase1-validation.md` | Phase 1 validation evidence. | Evidence |
-
-## Active design work
-
-| Document | Status |
-|---|---|
-| `docs/superpowers/specs/2026-11-24-honeypot-refactor-design.md` | Proposed staged refactor plan; no code changes yet. |
 
 ## FYP documents
 

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
 import time
-import types
 from collections import deque
 
 from fastapi.testclient import TestClient

@@ -1,5 +1,5 @@
 """
-CloudSentinel CLI — Modern command-line interface using Typer + Rich.
+CloudSentinel CLI: Modern command-line interface using Typer + Rich.
 
 Replaces argparse spaghetti with typed commands, beautiful terminal
 output, progress bars, and panels. Drop-in compatible with the
@@ -107,7 +107,7 @@ if _HAS_CLI:
     ):
         """Run MTTB (Mean Time to Block) benchmark."""
         _header()
-        console.print(f"[bold]MTTB Benchmark[/] — {iterations} iterations, target < 100ms\n")
+        console.print(f"[bold]MTTB Benchmark[/]: {iterations} iterations, target < 100ms\n")
 
         async def _bench():
             import time
@@ -198,7 +198,7 @@ if _HAS_CLI:
         """Validate deployment configuration and connectivity."""
         _header()
 
-        with console.status("[cyan]Validating deployment...", spinner="dots") as status:
+        with console.status("[cyan]Validating deployment...", spinner="dots"):
             from .validate_phase1 import main as validate_main
             try:
                 validate_main()

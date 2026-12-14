@@ -620,7 +620,6 @@ class Wget(Command):
 @register("/usr/bin/curl")
 class Curl(Command):
     def call(self):
-        url = self.args[-1] if self.args else "unknown"
         self.write("<html><body>CloudSentinel Honeypot</body></html>\n")
 @register("/usr/bin/tftp")
 class Tftp(Command):

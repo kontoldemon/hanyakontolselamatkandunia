@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-import sys
-import types
 from pathlib import Path
 
 import pytest
 
 import cloudsentinel.config as config
-from cloudsentinel.config import SandboxSettings, load_settings
+from cloudsentinel.config import load_settings
 
 
 class FakeResponse:

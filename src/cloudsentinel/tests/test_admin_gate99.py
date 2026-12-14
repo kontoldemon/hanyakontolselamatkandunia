@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 import types
 from datetime import UTC, datetime
 
-import cloudsentinel.admin_api as admin_module
 from cloudsentinel.admin_api import _load_recent_events_from_clickhouse, _trim_replay_entries
 from cloudsentinel.config import load_settings
 

@@ -1,5 +1,5 @@
 """
-CloudSentinel Test Fixtures — shared pytest configuration.
+CloudSentinel Test Fixtures: shared pytest configuration.
 
 Provides:
   - Async test support (pytest-asyncio auto mode)
@@ -36,7 +36,7 @@ def event_loop():
 
 @pytest.fixture
 async def redis_client():
-    """Redis test client — connects to CI Redis or local."""
+    """Redis test client that connects to CI Redis or local."""
     import redis.asyncio as aioredis
     url = "redis://localhost:6379/0"
     client = aioredis.from_url(url, encoding="utf-8", decode_responses=True)

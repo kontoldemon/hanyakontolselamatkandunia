@@ -2,18 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-import json
-import shutil
 import sys
-import time
 import types
-from pathlib import Path
 
 import pytest
 
 import cloudsentinel.threat_reporter as reporter
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class FakeTransport:

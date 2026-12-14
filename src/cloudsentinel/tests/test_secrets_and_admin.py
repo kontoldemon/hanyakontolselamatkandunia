@@ -8,7 +8,7 @@ import time
 import pytest
 from pydantic import SecretStr
 
-from cloudsentinel.config import RedisSettings, load_settings
+from cloudsentinel.config import load_settings
 from cloudsentinel.pipeline import EventEnvelope, EventPipeline
 from cloudsentinel.sandbox import DockerSandbox
 from cloudsentinel.server import CloudSentinelSSHServer, ConnectionLimiter

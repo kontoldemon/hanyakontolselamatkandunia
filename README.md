@@ -98,7 +98,7 @@ dashboard/             Next.js war room, settings, telemetry, auth, API proxies
 mobile-android/        Kotlin/Compose SOC companion, pairing, FCM, forensics
 azure/function/        NSG block/unblock Function
 infra/                 Azure Bicep and cloud-init
-deploy/                Installer, service unit, backups, monitoring, nginx/Helm
+deploy/                Installer, service unit, backups, monitoring, nginx
 docs/                  Architecture, mobile, deployment, local demo, QA runbooks
 artifacts/             MTTB, concurrency, MITRE coverage, phase validation evidence
 ```

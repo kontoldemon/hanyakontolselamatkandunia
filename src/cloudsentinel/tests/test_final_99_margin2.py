@@ -10,7 +10,6 @@ import pytest
 
 from cloudsentinel.dns_honeypot import DNSHoneypot
 from cloudsentinel.stream import LiveStream
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class DNSClient:

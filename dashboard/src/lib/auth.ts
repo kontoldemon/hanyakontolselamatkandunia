@@ -1,7 +1,7 @@
 const SESSION_COOKIE = "cloudsentinel_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
-export type SessionPayload = {
+type SessionPayload = {
   username: string;
   exp: number;
   sid?: string;

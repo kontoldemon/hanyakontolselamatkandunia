@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import sys
-import types
 
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA

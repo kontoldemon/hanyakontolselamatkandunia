@@ -1,4 +1,4 @@
-"""CloudSentinel Observability — structlog, sentry, OpenTelemetry."""
+"""CloudSentinel Observability: structlog, sentry, OpenTelemetry."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def setup_sentry(dsn: str | None = None) -> None:
             environment=os.getenv("CLOUDSENTINEL_ENV", "production"),
             release=os.getenv("CLOUDSENTINEL_VERSION", "2.0.0"),
         )
-        logger.info("Sentry initialized — error tracking active")
+        logger.info("Sentry initialized; error tracking active")
     except ImportError:
         logger.debug("sentry-sdk not installed")
 

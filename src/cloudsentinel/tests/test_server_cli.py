@@ -2,26 +2,22 @@
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import sys
 import time
 
 import pytest
-from pydantic import SecretStr
 
 from cloudsentinel import cli
 from cloudsentinel.config import RedisSettings, load_settings
 from cloudsentinel.dns_honeypot import DNSHoneypot
-from cloudsentinel.pipeline import EventEnvelope, EventPipeline, LocalWAL
+from cloudsentinel.pipeline import EventEnvelope, EventPipeline
 from cloudsentinel.server import (
     CloudSentinelSSHServer,
     CloudSentinelSession,
     ConnectionLimiter,
 )
-from cloudsentinel.stress_test import StressTest
 from cloudsentinel.threat_reporter import chat_with_agent
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class FakeChannel:

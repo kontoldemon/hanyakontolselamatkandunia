@@ -1,5 +1,5 @@
 """
-CloudSentinel TLS — self-signed certificate auto-generation.
+CloudSentinel TLS: self-signed certificate auto-generation.
 Creates realistic certificates mimicking target organization on first run.
 """
 
@@ -24,7 +24,7 @@ def generate_self_signed_cert(
 ) -> tuple[str, str]:
     """Generate a realistic self-signed TLS certificate.
 
-    Returns (cert_path, key_path) — creates files on disk.
+    Creates the cert and key files and returns their paths.
     Uses only stdlib + cryptography (already a dependency).
     """
     try:
@@ -33,7 +33,7 @@ def generate_self_signed_cert(
         from cryptography.hazmat.primitives.asymmetric import rsa
         from cryptography.x509.oid import NameOID
     except ImportError:
-        logger.warning("cryptography not available — skipping TLS cert generation")
+        logger.warning("cryptography not available; skipping TLS cert generation")
         return "", ""
 
     out = Path(output_dir)

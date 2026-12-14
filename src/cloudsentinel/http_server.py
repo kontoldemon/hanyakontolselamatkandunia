@@ -1,4 +1,4 @@
-"""HTTP Deception Listener for CloudSentinel — SOAR-integrated."""
+"""HTTP Deception Listener for CloudSentinel: SOAR-integrated."""
 
 from __future__ import annotations
 

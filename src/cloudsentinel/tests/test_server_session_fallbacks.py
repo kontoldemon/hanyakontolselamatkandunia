@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
-import types
 
 import pytest
 
-import cloudsentinel.server as server_module
 import cloudsentinel.sensor.session as session_module
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA

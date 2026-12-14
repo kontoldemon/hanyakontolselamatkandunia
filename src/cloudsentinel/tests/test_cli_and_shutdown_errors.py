@@ -3,15 +3,12 @@
 from __future__ import annotations
 
 import sys
-import types
 import urllib.error
 
-import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from typer.testing import CliRunner
 
-import cloudsentinel.admin_api as admin_module
 import cloudsentinel.cli as cli
 import cloudsentinel.validate_phase1 as validate_module
 from cloudsentinel.admin_api import create_admin_app

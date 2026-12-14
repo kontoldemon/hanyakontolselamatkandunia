@@ -1,5 +1,5 @@
 """
-CloudSentinel MISP Integration — Live threat feed ingestion.
+CloudSentinel MISP Integration: Live threat feed ingestion.
 Pulls IOCs from MISP instances and enriches SOAR scoring.
 """
 
@@ -41,7 +41,7 @@ class MISPFeed:
 
     async def start(self) -> None:
         if not self.url or not self.api_key:
-            logger.info("MISP not configured — skipping threat feed")
+            logger.info("MISP not configured; skipping threat feed")
             return
         self._client = hishel.AsyncCacheClient(
             base_url=self.url.rstrip("/"),

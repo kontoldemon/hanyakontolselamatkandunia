@@ -162,8 +162,8 @@ def score_auth_event(username: str, attempt_count: int, password: str = "") -> d
     """Score authentication events for TTPs not detectable via command regex.
 
     Returns MITRE annotations for:
-      - T1110 (Brute Force) — triggered by repeated auth attempts
-      - T1078 (Valid Accounts) — triggered by common admin/root usernames
+      - T1110 (Brute Force): triggered by repeated auth attempts
+      - T1078 (Valid Accounts): triggered by common admin/root usernames
     """
     techniques: list[str] = []
     risk_score = 0
@@ -175,7 +175,7 @@ def score_auth_event(username: str, attempt_count: int, password: str = "") -> d
         risk_score += min(attempt_count * 3, 30)
         names["T1110"] = str(MITRE_TECHNIQUES["T1110"]["name"])
 
-    # T1078: Valid Accounts — common administrative usernames
+    # T1078: Valid Accounts, common administrative usernames
     valid_account_usernames = {
         "root", "admin", "administrator", "ubuntu", "debian",
         "pi", "ec2-user", "centos", "git", "jenkins", "www-data",

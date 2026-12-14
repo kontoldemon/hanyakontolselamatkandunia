@@ -8,7 +8,6 @@ import time
 
 import pytest
 
-import cloudsentinel.server as server_module
 from cloudsentinel.config import load_settings
 from cloudsentinel.hassh import HASSHDNA
 from cloudsentinel.server import CloudSentinelSSHServer, ConnectionLimiter, TTYLogger

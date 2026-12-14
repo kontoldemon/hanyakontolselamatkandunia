@@ -1,5 +1,5 @@
 """
-CloudSentinel AbuseIPDB Integration — IP reputation scoring.
+CloudSentinel AbuseIPDB Integration: IP reputation scoring.
 Enriches SOAR scoring with community-driven threat intelligence.
 """
 
@@ -33,7 +33,7 @@ class AbuseIPDBClient:
 
     async def start(self) -> None:
         if not self.api_key:
-            logger.info("AbuseIPDB: no API key — disabled")
+            logger.info("AbuseIPDB: no API key, disabled")
             return
         self._client = hishel.AsyncCacheClient(
             headers={"Key": self.api_key, "Accept": "application/json"},
@@ -58,7 +58,7 @@ class AbuseIPDBClient:
             },
         )
         if resp.status_code == 429:
-            logger.warning("AbuseIPDB rate limited — using empty report")
+            logger.warning("AbuseIPDB rate limited; using empty report")
             return {"abuse_confidence_score": 0, "total_reports": 0}
 
         resp.raise_for_status()

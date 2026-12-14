@@ -2,7 +2,7 @@ groups:
   - name: cloudsentinel_alerts
     interval: 30s
     rules:
-      # ── MTTB Alert ──
+      # MTTB alert
       - alert: HighMTTB
         expr: cloudsentinel_mttb_ms > 100
         for: 5m
@@ -12,7 +12,7 @@ groups:
           summary: "MTTB exceeded 100ms target"
           description: "Mean Time to Block is {{ $value }}ms (target: <100ms)"
 
-      # ── Connection Spike ──
+      # Connection spike
       - alert: ConnectionSpike
         expr: rate(cloudsentinel_connections_total[5m]) > 50
         for: 2m
@@ -22,17 +22,17 @@ groups:
           summary: "Connection rate spike detected"
           description: "{{ $value }} connections/sec over last 5 minutes"
 
-      # ── High Block Rate ──
+      # High block rate
       - alert: HighBlockRate
         expr: rate(cloudsentinel_blocks_total[5m]) > 20
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "High SOAR block rate — possible DDoS"
-          description: "{{ $value }} blocks/sec — investigate immediately"
+          summary: "High SOAR block rate: possible DDoS"
+          description: "{{ $value }} blocks/sec; investigate immediately"
 
-      # ── Auth Failure Surge ──
+      # Auth failure surge
       - alert: AuthFailureSurge
         expr: rate(cloudsentinel_auth_failures_total[5m]) > 100
         for: 5m
@@ -42,7 +42,7 @@ groups:
           summary: "Brute force attack detected"
           description: "{{ $value }} auth failures/sec"
 
-      # ── Sensor Down ──
+      # Sensor down
       - alert: SensorDown
         expr: up{job="cloudsentinel"} == 0
         for: 2m
@@ -52,7 +52,7 @@ groups:
           summary: "CloudSentinel sensor is down"
           description: "Sensor has been unreachable for 2 minutes"
 
-      # ── Redis Down ──
+      # Redis down
       - alert: RedisDisconnected
         expr: cloudsentinel_pipeline_connected == 0
         for: 1m

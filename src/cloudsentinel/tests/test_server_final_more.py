@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import builtins
 import sys
 import types
 
-import pytest
 
 import cloudsentinel.server as server_module
 from cloudsentinel.config import load_settings

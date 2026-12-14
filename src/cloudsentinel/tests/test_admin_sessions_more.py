@@ -5,7 +5,6 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
-import pytest
 
 from cloudsentinel.admin_api import _load_recent_sessions_from_clickhouse
 from cloudsentinel.config import load_settings

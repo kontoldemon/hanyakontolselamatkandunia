@@ -7,10 +7,8 @@ import json
 import pytest
 
 from cloudsentinel import geoip
-from cloudsentinel.config import RedisSettings
 from cloudsentinel.honeyfs_seed import is_text_content
 from cloudsentinel.observability import get_tracer, setup_sentry, setup_structlog
-from cloudsentinel.pipeline import EventPipeline
 from cloudsentinel.threat_reporter import generate_report
 
 

@@ -177,7 +177,7 @@ class DockerSDKSandbox:
                 return 124, "Sandbox timeout exceeded."
 
         except ImportError:
-            logger.debug("docker SDK not installed — using subprocess fallback")
+            logger.debug("docker SDK not installed; using subprocess fallback")
             FallbackSandbox = DockerSandbox
             fb = FallbackSandbox(self.image)
             fb.memory = self.memory

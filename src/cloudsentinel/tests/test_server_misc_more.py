@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import builtins
-import types
-from pathlib import Path
 
-import pytest
 
 import cloudsentinel.server as server_module
 from cloudsentinel.config import load_settings

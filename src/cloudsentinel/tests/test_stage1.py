@@ -1,5 +1,5 @@
 """
-CloudSentinel Stage 1 — Comprehensive integration and unit tests.
+CloudSentinel Stage 1: Comprehensive integration and unit tests.
 Covers: HASSH, MITRE, SOAR, VFS, pipeline, command registry, webhooks, metrics.
 """
 
@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 from cloudsentinel.admin_api import _is_noise_event, _is_noise_text, _trim_replay_entries, create_admin_app

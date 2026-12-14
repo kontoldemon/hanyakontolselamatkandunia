@@ -52,12 +52,6 @@ clickhouse:
   batch_size: 100
   flush_interval_seconds: 5
 
-elasticsearch:
-  enabled: false
-  url: ""
-  index_prefix: cloudsentinel
-  api_key: ""
-
 misp:
   enabled: false
   url: ""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CloudSentinel Stage 1 — Unified async SSH + HTTP honeypot.
+CloudSentinel Stage 1: Unified async SSH + HTTP honeypot.
 
 Merged architecture: ConnectionLimiter, fuzz detection, HASSH/JA4S
 fingerprinting, SOAR engine, command registry integration, VFS agent
@@ -142,9 +142,9 @@ def setup_logging(debug: bool) -> None:
             wrapper_class=structlog.stdlib.BoundLogger,
             cache_logger_on_first_use=True,
         )
-        structlog.get_logger("cloudsentinel").info("structlog wired — %s logging", "console" if debug else "JSON")
+        structlog.get_logger("cloudsentinel").info("structlog wired: %s logging", "console" if debug else "JSON")
     except ImportError:
-        structlog.get_logger("cloudsentinel").debug("structlog not installed — using standard logging")
+        structlog.get_logger("cloudsentinel").debug("structlog not installed; using standard logging")
 
 
 async def main() -> None:

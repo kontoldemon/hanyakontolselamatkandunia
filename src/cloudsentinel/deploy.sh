@@ -272,7 +272,7 @@ mkdir -p /etc/iptables
 iptables-save > /etc/iptables/rules.v4 || true
 
 
-# ── Kernel-Level Rate Limiting (hashlimit) ─────────────────────
+# Kernel-level rate limiting (hashlimit)
 # Protects against botnet floods at the kernel level (60 conn/min per IP).
 echo "    [+] Adding kernel-level hashlimit (60 conn/min per IP, burst 10)..."
 iptables -C INPUT -p tcp --dport ${HONEYPOT_PUBLIC_PORT} -m state --state NEW \

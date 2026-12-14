@@ -1,5 +1,5 @@
 """
-CloudSentinel DNS Honeypot — lightweight UDP listener for DNS reconnaissance traps.
+CloudSentinel DNS Honeypot: lightweight UDP listener for DNS reconnaissance traps.
 Catches attackers performing DNS lookups against the honeypot server.
 
 Includes per-IP rate limiting to prevent DNS amplification abuse and

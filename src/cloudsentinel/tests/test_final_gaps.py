@@ -10,9 +10,8 @@ import types
 import pytest
 
 from cloudsentinel import metrics as metrics_module
-from cloudsentinel.config import LLMSettings, RedisSettings, load_settings
+from cloudsentinel.config import LLMSettings, load_settings
 from cloudsentinel.pipeline import ClickHouseForwarder, EventEnvelope
-from cloudsentinel.sandbox import create_sandbox
 from cloudsentinel.server import (
     CloudSentinelSSHServer,
     CloudSentinelSession,

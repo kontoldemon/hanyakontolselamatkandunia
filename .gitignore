@@ -3,6 +3,9 @@
 *.pdf
 /docs/working-paper/
 
+# Local agent config and skills
+.opencode/
+
 # Next.js / Node.js build files
 node_modules/
 .next/
@@ -24,22 +27,25 @@ dist/
 # Local audit artifacts
 dashboard/artifacts/
 
-# Test and coverage artifacts
+# Test, coverage, and local caches
 .coverage
 .coverage.*
 coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.benchmarks/
+__pycache__/
+*.pyc
+*.pyo
 
 # CloudSentinel runtime artifacts
 /var/
 /src/var/
 src/cloudsentinel/var/
 src/cloudsentinel/artifacts/
-src/cloudsentinel/.pytest_cache/
-src/cloudsentinel/.ruff_cache/
-src/cloudsentinel/__pycache__/
-src/cloudsentinel/**/__pycache__/
-*.pyc
-*.pyo
 
 # Secrets
 *.pem

@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
 import sys
-import types
 
 from cloudsentinel.geoip import _get_reader
 from cloudsentinel import geoip as geoip_module
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 class FakeTransport:

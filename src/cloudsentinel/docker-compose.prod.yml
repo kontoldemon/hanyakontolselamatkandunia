@@ -1,7 +1,7 @@
-# CloudSentinel Production Override — DO Droplet deployment
+# CloudSentinel production override for a single VM.
 # Usage: docker compose --profile prod -f docker-compose.yml -f docker-compose.prod.yml up -d
-# This override exposes port 22 directly, enables TLS, adds nginx, and runs the
-# host-agent container in the host network namespace so iptables blocks the VM.
+# Exposes port 22, enables TLS and nginx, and runs the host agent with host
+# networking so iptables can block the VM.
 
 services:
   cloudsentinel:
@@ -14,7 +14,7 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN must be set in src/cloudsentinel/.env}
       CLICKHOUSE_ENABLED: "true"
       STREAM_ENABLED: "true"
-      STREAM_CORS_ORIGIN: ${STREAM_CORS_ORIGIN:-https://dashboard-six-mu-20.vercel.app}
+      STREAM_CORS_ORIGIN: ${STREAM_CORS_ORIGIN:-https://cloudsentinel.zis3c.dev}
       ADMIN_ENABLED: "true"
       OBSERVABILITY_ENABLED: "true"
       OTEL_CONSOLE_EXPORTER: "true"
@@ -69,23 +69,6 @@ services:
       - '--storage.tsdb.retention.time=30d'
     restart: unless-stopped
 
-  grafana:
-    profiles: ["default", "dev", "prod"]
-    image: grafana/grafana:11.3.0
-    ports:
-      - "127.0.0.1:3000:3000"
-    volumes:
-      - ../../deploy/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
-      - ../../deploy/grafana/datasources:/etc/grafana/provisioning/datasources:ro
-      - cloudsentinel-grafana:/var/lib/grafana
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD must be set}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-    depends_on:
-      - prometheus
-    restart: unless-stopped
-
   host-agent:
     profiles: ["prod"]
     build:
@@ -109,4 +92,3 @@ services:
 
 volumes:
   cloudsentinel-prometheus:
-  cloudsentinel-grafana:

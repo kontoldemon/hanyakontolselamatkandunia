@@ -5,7 +5,6 @@ from __future__ import annotations
 import sys
 import types
 
-import pytest
 
 import cloudsentinel.auth as auth_module
 from cloudsentinel.auth import AuthConfig, JWTAuth, PyJWTAuth

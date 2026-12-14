@@ -1,5 +1,5 @@
 """
-CloudSentinel JWT Authentication — admin API + dashboard protection.
+CloudSentinel JWT Authentication: admin API + dashboard protection.
 Uses HS256 with configurable secret, token expiry, and refresh.
 """
 
@@ -109,13 +109,13 @@ class PyJWTAuth:
 
 
 class JWTAuth:
-    """Minimal HS256 JWT implementation — zero external dependencies."""
+    """Minimal HS256 JWT implementation with no external dependencies."""
 
     def __init__(self, config: AuthConfig | None = None) -> None:
         self.config = config or AuthConfig.from_env()
         if not self.config.secret and self.config.enabled:
             self.config.secret = hashlib.sha256(os.urandom(64)).hexdigest()
-            logger.warning("No AUTH_SECRET set — generated random secret. Set CLOUDSENTINEL_AUTH_SECRET in production.")
+            logger.warning("No AUTH_SECRET set; generated random secret. Set CLOUDSENTINEL_AUTH_SECRET in production.")
 
     @staticmethod
     def _b64url_encode(data: bytes) -> str:

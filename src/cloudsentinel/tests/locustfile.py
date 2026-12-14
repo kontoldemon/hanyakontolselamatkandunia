@@ -1,5 +1,5 @@
 """
-CloudSentinel Locust Load Test — SSH honeypot stress testing.
+CloudSentinel Locust Load Test: SSH honeypot stress testing.
 
 Simulates realistic botnet attack patterns: SSH brute force,
 command injection, lateral movement. Validates 500+ concurrent

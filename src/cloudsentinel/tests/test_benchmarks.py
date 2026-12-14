@@ -1,5 +1,5 @@
 """
-CloudSentinel Performance Regression Tests — MTTB and throughput benchmarks.
+CloudSentinel Performance Regression Tests: MTTB and throughput benchmarks.
 
 CI fails if MTTB exceeds 100ms or throughput drops below threshold.
 Uses pytest-benchmark for statistical comparison across commits.

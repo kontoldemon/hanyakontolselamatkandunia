@@ -10,7 +10,6 @@ import types
 import pytest
 
 import cloudsentinel.stress_test as stress_module
-from cloudsentinel.vfs import VirtualFileSystem
 
 
 def test_stress_connection_paths(monkeypatch) -> None:
