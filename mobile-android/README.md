@@ -18,6 +18,16 @@ Full contract: [../docs/MOBILE.md](../docs/MOBILE.md). System architecture: [../
 - FCM push with a `[Block IP]` notification action.
 - QR, one-click deep link, or manual pairing.
 
+## Screenshots
+
+<p align="center">
+  <img src="../docs/images/android-tour.gif" alt="Android screen tour" width="300" />
+</p>
+
+| War room | Sessions | Alerts |
+|---|---|---|
+| ![War room](play-store-assets/screenshots/01-war-room.png) | ![Sessions](play-store-assets/screenshots/02-sessions.png) | ![Alerts](play-store-assets/screenshots/03-alerts.png) |
+
 ## Requirements
 
 - JDK 17.

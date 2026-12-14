@@ -4,6 +4,8 @@ Last updated: 2026-11-30.
 
 This document covers the web dashboard behavior that is not part of the sensor API contract: browser support, mobile layout, live polling, session replay, the AI Copilot, and the threat map. The architecture source of truth remains `docs/ARCHITECTURE.md`.
 
+![CloudSentinel war room](images/dashboard-war-room.png)
+
 ## Browser support and mobile
 
 - The dashboard uses Next.js 16 and Tailwind CSS v4. Supported browsers are Safari 16.4+, Chrome 111+, and Firefox 128+. Older iOS Safari versions may render only part of the CSS.

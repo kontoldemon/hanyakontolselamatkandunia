@@ -4,6 +4,10 @@ Last reviewed: 2026-11-30.
 
 This document covers the native Android companion app, the sensor-side mobile API, pairing, push notifications, the mobile UI system, security boundaries, and debugging. For the system-wide design, read `docs/ARCHITECTURE.md` first. For the web dashboard UI, read `docs/DASHBOARD_UI.md`.
 
+<p align="center">
+  <img src="images/android-tour.gif" alt="Android screen tour" width="300" />
+</p>
+
 ## 1. Purpose
 
 The Android app is a mobile SOC companion for the same CloudSentinel sensor. It does not replace the web dashboard. It is for quick triage and emergency controls when the operator is away from a browser:

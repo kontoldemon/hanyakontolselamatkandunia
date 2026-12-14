@@ -4,6 +4,20 @@ Next.js dashboard for the CloudSentinel SSH honeypot: war room, threat map, sess
 
 The browser never talks to the sensor directly. Next.js API routes call the sensor admin API with a server-only token.
 
+## Screenshots
+
+| War room | Sessions and replay |
+|---|---|
+| ![War room](../docs/images/dashboard-war-room.png) | ![Sessions and replay](../docs/images/dashboard-sessions.png) |
+
+| Intelligence | Copilot |
+|---|---|
+| ![Intelligence](../docs/images/dashboard-intelligence.png) | ![Copilot](../docs/images/dashboard-copilot.png) |
+
+<p align="center">
+  <img src="../docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="720" />
+</p>
+
 ## Stack
 
 Next.js 16, React 19, TypeScript, Tailwind CSS 4.

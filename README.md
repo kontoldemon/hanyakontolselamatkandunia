@@ -10,6 +10,10 @@
 
 > CloudSentinel is a defensive honeypot. Use it only on systems and networks you own or are authorized to test. See [SECURITY.md](SECURITY.md).
 
+<p align="center">
+  <img src="mobile-android/play-store-assets/feature-graphic-1024x500.png" alt="CloudSentinel: deception honeypot and autonomous SOAR" width="720" />
+</p>
+
 Last verified: 2026-12-14.
 
 ## Project status
@@ -46,6 +50,30 @@ Last verified: 2026-12-14.
 - Blocks risky IPs through Azure Event Grid, Azure Functions, and NSG rules, or the local host agent.
 - Streams telemetry to a Next.js war room and a Kotlin/Compose Android companion.
 - Keeps ClickHouse analytics, Redis buffering, Blob backups, and Key Vault secrets in one Azure design.
+
+## Screenshots
+
+Live honeypot screenshots. IP addresses are public attack sources.
+
+| War room | Sessions and replay |
+|---|---|
+| ![War room](docs/images/dashboard-war-room.png) | ![Sessions and replay](docs/images/dashboard-sessions.png) |
+
+| Intelligence | Copilot |
+|---|---|
+| ![Intelligence](docs/images/dashboard-intelligence.png) | ![Copilot](docs/images/dashboard-copilot.png) |
+
+<p align="center">
+  <img src="docs/images/dashboard-tour.gif" alt="Dashboard screen tour" width="720" />
+  <br />
+  <sub>Dashboard screen tour</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/android-tour.gif" alt="Android screen tour" width="320" />
+  <br />
+  <sub>Android screen tour</sub>
+</p>
 
 ## Architecture at a glance
 
