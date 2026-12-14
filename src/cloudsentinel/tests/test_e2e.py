@@ -72,6 +72,7 @@ class E2ETestHarness:
         "SOAR_RISK_THRESHOLD": "30",
         "REDIS_URL": REDIS_URL,
         "CLOUDSENTINEL_LOGIN_TIMEOUT": "300",
+        "CLOUDSENTINEL_AUTH_ACCEPT_AFTER": "1",
     }
 
     def __init__(self):
