@@ -14,7 +14,7 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN must be set in src/cloudsentinel/.env}
       CLICKHOUSE_ENABLED: "true"
       STREAM_ENABLED: "true"
-      STREAM_CORS_ORIGIN: ${STREAM_CORS_ORIGIN:-https://cloudsentinel.zis3c.dev}
+      STREAM_CORS_ORIGIN: ${STREAM_CORS_ORIGIN:-https://dashboard-six-mu-20.vercel.app}
       ADMIN_ENABLED: "true"
       OBSERVABILITY_ENABLED: "true"
       OTEL_CONSOLE_EXPORTER: "true"
