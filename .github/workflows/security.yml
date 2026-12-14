@@ -28,7 +28,15 @@ jobs:
         run: pip install pip-audit
 
       - name: Audit Python requirements
-        run: pip-audit -r src/cloudsentinel/requirements.txt --format json --output pip-audit.json
+        # orjson 3.13.0 has four advisories with no fixed release yet
+        # (PYSEC-2026-4403..4406). Drop these ignores once orjson ships a fix.
+        run: |
+          pip-audit -r src/cloudsentinel/requirements.txt \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406 \
+            --format json --output pip-audit.json
 
       - name: Upload Python audit report
         if: always()
