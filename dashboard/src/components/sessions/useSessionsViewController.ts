@@ -48,9 +48,6 @@ export function useSessionsViewController() {
         const byIp = new Map<string, CapturedSession[]>();
         const query = searchQuery.toLowerCase();
 
-        const hasReplay = (session: CapturedSession) =>
-            (session.replay?.length ?? 0) > 0 || (session.input?.length ?? 0) > 0;
-
         for (const session of sessions) {
             const matches = session.ip.toLowerCase().includes(query) ||
                 session.country.toLowerCase().includes(query) ||
@@ -68,58 +65,72 @@ export function useSessionsViewController() {
             }
         }
 
+        const isKnownValue = (val?: string) => {
+            const v = (val ?? "").trim();
+            if (!v) return false;
+            const lower = v.toLowerCase();
+            return lower !== "unknown" && lower !== "xx" && lower !== "n/a";
+        };
+
         const selected: CapturedSession[] = [];
         for (const ipSessions of byIp.values()) {
             const sorted = [...ipSessions].sort((a, b) => sessionLastSeenMs(b) - sessionLastSeenMs(a));
-            const newest = sorted[0];
-            const newestActive = sorted.find((session) => (session.status || "").toLowerCase() === "active");
-            const base = filterStatus === "active" ? newestActive : newest;
-
+            const base = filterStatus === "active"
+                ? sorted.find((session) => (session.status || "").toLowerCase() === "active")
+                : sorted[0];
             if (!base) {
                 continue;
             }
-            const allReplay = sorted
-                .slice()
-                .reverse()
-                .flatMap((session) => session.replay ?? []);
-            const replaySeen = new Set<string>();
-            const mergedReplay = allReplay
-                .filter((entry) => {
-                    const text = (entry.text || "").trim().toLowerCase();
-                    if (!text || text.startsWith("cloudsentinel.") || text.includes("[redacted]")) {
-                        return false;
-                    }
-                    const key = `${entry.role}|${entry.timestamp ?? ""}|${entry.text}`;
-                    if (replaySeen.has(key)) {
-                        return false;
-                    }
-                    replaySeen.add(key);
-                    return true;
-                });
-
-            const mergedInput = Array.from(
-                new Set(
-                    sorted
-                        .slice()
-                        .reverse()
-                        .flatMap((session) => session.input ?? [])
-                        .map((value) => value.trim())
-                        .filter(Boolean),
-                ),
+            const bestGeo = sorted.find((s) => isKnownValue(s.countryName) || isKnownValue(s.country));
+            const bestCity = sorted.find((s) => isKnownValue(s.city));
+            const bestNet = sorted.find((s) => isKnownValue(s.org) || isKnownValue(s.isp) || isKnownValue(s.asn));
+            const bestFp = sorted.find((s) => isKnownValue(s.fingerprint));
+            const bestClient = sorted.find((s) => isKnownValue(s.client));
+            const bestReplay = (base.replay && base.replay.length > 0)
+                ? base.replay
+                : (sorted.find((s) => s.replay && s.replay.length > 0)?.replay ?? []);
+            const bestInput = (base.input && base.input.length > 0)
+                ? base.input
+                : (sorted.find((s) => s.input && s.input.length > 0)?.input ?? []);
+            const mergedMitre = Array.from(
+                new Set(sorted.flatMap((s) => s.mitreTechniques ?? []).filter(Boolean)),
             );
+            const maxRisk = sorted.reduce((acc, s) => Math.max(acc, s.riskScore ?? 0), base.riskScore ?? 0);
 
-            const replaySource = sorted.find(hasReplay);
+            const isStatelessListItem = (items: string[]) =>
+                items.length > 0 &&
+                items.every((cmd) => {
+                    const lower = cmd.trim().toLowerCase();
+                    return (
+                        lower.startsWith("dns ") ||
+                        lower.startsWith("get http") ||
+                        lower.startsWith("post http") ||
+                        lower.startsWith("put http") ||
+                        lower.startsWith("head http")
+                    );
+                });
+            const hasCloseInReplay = bestReplay.some((r) =>
+                (r.text || "").trim().toLowerCase().startsWith("[close]"),
+            );
+            const stateless = isStatelessListItem(bestInput);
+
             selected.push({
                 ...base,
-                input: mergedInput.length > 0 ? mergedInput : (base.input ?? []),
-                replay: mergedReplay.length > 0 ? mergedReplay : (base.replay ?? []),
-                mitreTechniques: Array.from(
-                    new Set(sorted.flatMap((session) => session.mitreTechniques ?? [])),
-                ),
-                fingerprint: base.fingerprint || replaySource?.fingerprint || "",
-                client: (base.client && base.client !== "unknown")
-                    ? base.client
-                    : (replaySource?.client ?? base.client ?? "unknown"),
+                status: stateless || hasCloseInReplay ? "Closed" : base.status,
+                duration: stateless ? "0m 0s" : base.duration,
+                country: isKnownValue(base.country) ? base.country : (bestGeo?.country ?? base.country),
+                countryName: isKnownValue(base.countryName) ? base.countryName : (bestGeo?.countryName ?? base.countryName),
+                city: isKnownValue(base.city) ? base.city : (bestCity?.city ?? base.city),
+                org: isKnownValue(base.org) ? base.org : (bestNet?.org ?? base.org),
+                isp: isKnownValue(base.isp) ? base.isp : (bestNet?.isp ?? base.isp),
+                asn: isKnownValue(base.asn) ? base.asn : (bestNet?.asn ?? base.asn),
+                fingerprint: isKnownValue(base.fingerprint) ? base.fingerprint : (bestFp?.fingerprint ?? base.fingerprint),
+                client: isKnownValue(base.client) ? base.client : (bestClient?.client ?? base.client),
+                riskScore: maxRisk,
+                sessionCount: sorted.length,
+                input: [...bestInput],
+                replay: [...bestReplay],
+                mitreTechniques: mergedMitre,
             });
         }
 
@@ -226,9 +237,19 @@ export function useSessionsViewController() {
         let latestLiveEpoch = baseLastSeen;
         let latestLiveIsClose = false;
 
-        for (const log of liveLogs) {
-            if (log.ip !== selectedSession.ip || log.epochMs <= baseLastSeen) {
+        const hadInitialReplay = (merged.replay?.length ?? 0) > 0;
+        for (const log of [...liveLogs].reverse()) {
+            const matchesSession = log.sessionId
+                ? log.sessionId === selectedSession.id || (!hadInitialReplay && log.ip === selectedSession.ip)
+                : log.ip === selectedSession.ip;
+            if (!matchesSession || (hadInitialReplay && log.epochMs <= baseLastSeen)) {
                 continue;
+            }
+            if ((!merged.countryName || merged.countryName === "Unknown") && log.country && log.country !== "XX" && log.country !== "Unknown") {
+                merged.countryName = log.country;
+            }
+            if ((!merged.fingerprint) && log.hassh) {
+                merged.fingerprint = log.hassh;
             }
             liveLastSeen = Math.max(liveLastSeen, log.epochMs);
             const rawText = (log.payload ?? "").trim();
@@ -238,7 +259,13 @@ export function useSessionsViewController() {
             const lower = rawText.toLowerCase();
             if (log.epochMs > latestLiveEpoch) {
                 latestLiveEpoch = log.epochMs;
-                latestLiveIsClose = lower.startsWith("cloudsentinel.session.closed");
+                const isStatelessProbe =
+                    lower.startsWith("dns ") ||
+                    lower.startsWith("get http") ||
+                    lower.startsWith("post http") ||
+                    lower.startsWith("put http") ||
+                    lower.startsWith("head http");
+                latestLiveIsClose = isStatelessProbe || lower.startsWith("cloudsentinel.session.closed");
             }
             const infoText =
                 lower.startsWith("cloudsentinel.session.connect")
@@ -252,10 +279,24 @@ export function useSessionsViewController() {
                                 : null;
             const text = infoText ?? rawText;
             const role = infoText ? "honeypot" : (log.role ?? (log.type === "HONEYPOT_RESPONSE" ? "honeypot" : "attacker"));
-            const replayKey = `${role}|${log.timestamp ?? ""}|${text}`;
-            if (!seenReplay.has(replayKey)) {
+            // ClickHouse replay stamps are UTC HH:MM:SS.mmm; format live epochs in UTC too
+            // so elapsed offsets never jump by +8:00:00 in MYT/UTC+8 browsers.
+            const utcStamp = log.epochMs > 0
+                ? new Date(log.epochMs).toISOString().slice(11, 23)
+                : (log.timestamp ?? "");
+            const replayKey = `${role}|${utcStamp}|${text}`;
+            const duplicateInfoEvent =
+                infoText !== null &&
+                (merged.replay ?? []).some((r) =>
+                    infoText.startsWith("[CLOSE]")
+                        ? r.text.startsWith("[CLOSE]")
+                        : infoText.startsWith("[OPEN]")
+                            ? r.text.startsWith("[OPEN]")
+                            : r.text === text,
+                );
+            if (!duplicateInfoEvent && !seenReplay.has(replayKey)) {
                 seenReplay.add(replayKey);
-                merged.replay?.push({ role, text, timestamp: log.timestamp });
+                merged.replay?.push({ role, text, timestamp: utcStamp });
             }
             if (role === "attacker") {
                 merged.input?.push(text);

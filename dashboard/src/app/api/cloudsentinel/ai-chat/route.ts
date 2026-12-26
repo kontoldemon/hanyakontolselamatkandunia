@@ -10,13 +10,15 @@ export async function POST(request: Request) {
   const { baseUrl, headers } = adminApiConfig();
 
   try {
-    const body = await request.json();
-    const response = await fetch(new URL("/llm/chat", baseUrl), {
+    const body = (await request.json()) as Record<string, unknown>;
+    const wantsStream = body.stream === true;
+    const upstreamPath = wantsStream ? "/llm/chat/stream" : "/llm/chat";
+    const response = await fetch(new URL(upstreamPath, baseUrl), {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({ prompt: body.prompt ?? "", context: body.context ?? "" }),
+      signal: AbortSignal.timeout(45000),
     });
 
     if (!response.ok) {
@@ -24,6 +26,17 @@ export async function POST(request: Request) {
         { ok: false, error: `${response.status} ${response.statusText}` },
         { status: 200 },
       );
+    }
+
+    if (wantsStream && response.body) {
+      return new Response(response.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store, no-transform",
+          "X-Accel-Buffering": "no",
+        },
+      });
     }
 
     return NextResponse.json(await response.json());

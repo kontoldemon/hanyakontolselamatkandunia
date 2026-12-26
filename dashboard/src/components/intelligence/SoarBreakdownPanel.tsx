@@ -31,7 +31,7 @@ export default function SoarBreakdownPanel({ expanded, onToggle, soar }: SoarBre
       onToggle={onToggle}
       icon={Shield}
       iconColor="text-red-500"
-      title="SOAR Response Breakdown"
+      title="Automated Response Breakdown"
       summary={`Block Rate: ${Number(soar.blockRate.toFixed(1))}%`}
     >
       <div className="h-[200px] group-data-[fullscreen=true]/fs:h-[60dvh] w-full flex flex-col items-center justify-center gap-4 relative" ref={containerRef} onMouseLeave={() => setHovered(null)}>

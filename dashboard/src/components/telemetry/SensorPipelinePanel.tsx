@@ -3,6 +3,7 @@
 import { Database, HardDrive, Radio, Server, ShieldCheck } from "lucide-react";
 import type { SensorOperations } from "@/lib/liveEvents";
 import { cn } from "@/lib/utils";
+import StatusDotHover from "@/components/ui/StatusDotHover";
 
 interface SensorPipelinePanelProps {
     operations: SensorOperations | null;
@@ -36,16 +37,19 @@ export default function SensorPipelinePanel({ operations }: SensorPipelinePanelP
                 <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                     <Server size={14} className="text-blue-500" /> Sensor Engine &amp; Storage Bus
                 </h3>
-                <span
-                    title={authoritative ? "ClickHouse Authoritative" : `Storage: ${telemetrySource}`}
-                    aria-label={authoritative ? "ClickHouse Authoritative" : `Storage: ${telemetrySource}`}
-                    className="inline-flex items-center justify-center p-1"
-                >
-                    <span className={cn(
-                        "w-2 h-2 rounded-full",
-                        authoritative ? "bg-emerald-500 animate-pulse" : isLive ? "bg-amber-500" : "bg-rose-500"
-                    )} />
-                </span>
+                <StatusDotHover
+                    tone={authoritative ? "green" : isLive ? "yellow" : "red"}
+                    pulse={authoritative}
+                    title="Storage Authority"
+                    statusLabel={authoritative ? "Live" : isLive ? "Fallback" : "Offline"}
+                    description={
+                        authoritative
+                            ? "ClickHouse is reachable and serving authoritative historical and live telemetry."
+                            : isLive
+                                ? `Sensor is online, currently reading from ${telemetrySource} fallback.`
+                                : "Sensor admin API did not respond on the latest poll."
+                    }
+                />
             </div>
 
             <div className="p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -55,13 +59,15 @@ export default function SensorPipelinePanel({ operations }: SensorPipelinePanelP
                         <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <Radio size={13} className="text-blue-500" /> AsyncSSH Sensor
                         </span>
-                        <span
-                            title={isLive ? "Online" : "Offline"}
-                            aria-label={isLive ? "Online" : "Offline"}
-                            className={cn(
-                                "w-2 h-2 rounded-full shrink-0",
-                                isLive ? "bg-emerald-500" : "bg-rose-500"
-                            )}
+                        <StatusDotHover
+                            tone={isLive ? "green" : "red"}
+                            title="AsyncSSH Sensor"
+                            statusLabel={isLive ? "Online" : "Offline"}
+                            description={
+                                isLive
+                                    ? `Honeypot SSH daemon is reachable${sshPort ? ` on port ${sshPort}/TCP` : ""}.`
+                                    : "Latest operations poll could not confirm sensor readiness."
+                            }
                         />
                     </div>
                     <div className="space-y-0.5 leading-tight text-[11px] font-mono text-slate-500 dark:text-slate-400">
@@ -82,13 +88,15 @@ export default function SensorPipelinePanel({ operations }: SensorPipelinePanelP
                         <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <HardDrive size={13} className="text-amber-500" /> Event Pipeline
                         </span>
-                        <span
-                            title={redisConnected ? "Redis Streams Connected" : "In-Memory Queue Fallback"}
-                            aria-label={redisConnected ? "Redis Streams Connected" : "In-Memory Queue Fallback"}
-                            className={cn(
-                                "w-2 h-2 rounded-full shrink-0",
-                                redisConnected ? "bg-emerald-500" : "bg-amber-500"
-                            )}
+                        <StatusDotHover
+                            tone={redisConnected ? "green" : "yellow"}
+                            title="Event Pipeline"
+                            statusLabel={redisConnected ? "Healthy" : "Standby"}
+                            description={
+                                redisConnected
+                                    ? `Redis Streams is connected with ${pendingEvents} pending events queued.`
+                                    : "Using in-memory ring fallback while Redis Streams status is unavailable."
+                            }
                         />
                     </div>
                     <div className="space-y-0.5 leading-tight text-[11px] font-mono text-slate-500 dark:text-slate-400">
@@ -111,13 +119,17 @@ export default function SensorPipelinePanel({ operations }: SensorPipelinePanelP
                         <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <Database size={13} className="text-purple-500" /> ClickHouse Store
                         </span>
-                        <span
-                            title={clickhouseOk ? "Healthy" : clickhouseEnabled ? "Degraded" : "Disabled"}
-                            aria-label={clickhouseOk ? "Healthy" : clickhouseEnabled ? "Degraded" : "Disabled"}
-                            className={cn(
-                                "w-2 h-2 rounded-full shrink-0",
-                                clickhouseOk ? "bg-emerald-500" : clickhouseEnabled ? "bg-amber-500" : "bg-rose-500"
-                            )}
+                        <StatusDotHover
+                            tone={clickhouseOk ? "green" : clickhouseEnabled ? "yellow" : "red"}
+                            title="ClickHouse Store"
+                            statusLabel={clickhouseOk ? "Healthy" : clickhouseEnabled ? "Degraded" : "Offline"}
+                            description={
+                                clickhouseOk
+                                    ? "Columnar ClickHouse database responded healthy and is storing telemetry."
+                                    : clickhouseEnabled
+                                        ? "ClickHouse is enabled but the latest health check did not succeed."
+                                        : "ClickHouse connection is unavailable in the current poll."
+                            }
                         />
                     </div>
                     <div className="space-y-0.5 leading-tight text-[11px] font-mono text-slate-500 dark:text-slate-400">
@@ -138,13 +150,15 @@ export default function SensorPipelinePanel({ operations }: SensorPipelinePanelP
                         <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <ShieldCheck size={13} className="text-emerald-500" /> Stream Gateway
                         </span>
-                        <span
-                            title={streamEnabled ? "Active" : "Standby"}
-                            aria-label={streamEnabled ? "Active" : "Standby"}
-                            className={cn(
-                                "w-2 h-2 rounded-full shrink-0",
-                                streamEnabled ? "bg-emerald-500" : "bg-amber-500"
-                            )}
+                        <StatusDotHover
+                            tone={streamEnabled ? "green" : "yellow"}
+                            title="Stream Gateway"
+                            statusLabel={streamEnabled ? "Active" : "Standby"}
+                            description={
+                                streamEnabled
+                                    ? `Socket.IO live push stream is active${streamPort ? ` on port ${streamPort}/TCP` : ""}.`
+                                    : "Push stream is on standby; dashboard continues updating via HTTP polling."
+                            }
                         />
                     </div>
                     <div className="space-y-0.5 leading-tight text-[11px] font-mono text-slate-500 dark:text-slate-400">

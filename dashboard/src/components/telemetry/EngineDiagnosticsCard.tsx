@@ -2,6 +2,7 @@
 
 import { Cpu, Gauge, Shield, Terminal, Zap } from "lucide-react";
 import type { SensorOperations } from "@/lib/liveEvents";
+import StatusDotHover from "@/components/ui/StatusDotHover";
 
 interface EngineDiagnosticsCardProps {
     operations: SensorOperations | null;
@@ -15,13 +16,12 @@ export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }:
     const mttbMs = summaryMttbMs > 0 ? summaryMttbMs : runtimeMttbMs;
     const sessionRows = operations?.sensor?.sessions?.data?.sessions ?? [];
     const sessionsOk = operations?.sensor?.sessions?.ok === true;
-    const activeIntrusions = sessionsOk
-        ? new Set(
-            sessionRows
-                .filter((session) => (session.status || "").toLowerCase() === "active")
-                .map((session) => session.ip),
-        ).size
-        : (typeof metrics.active_sessions === "number" ? metrics.active_sessions : 0);
+    const gaugeActiveSessions =
+        typeof metrics.active_sessions === "number" ? metrics.active_sessions : null;
+    const activeSessionRows = sessionsOk
+        ? sessionRows.filter((session) => (session.status || "").toLowerCase() === "active").length
+        : 0;
+    const activeIntrusions = gaugeActiveSessions ?? activeSessionRows;
     const activeSessions = activeIntrusions;
     const totalConnections = typeof metrics.total_connections === "number" ? metrics.total_connections : 0;
     const totalAuthFailures = typeof metrics.total_auth_failures === "number" ? metrics.total_auth_failures : 0;
@@ -59,10 +59,15 @@ export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }:
                         <span className="flex items-center gap-1.5">
                             <Zap size={13} className="text-emerald-500" /> Mean-Time-To-Block
                         </span>
-                        <span
-                            title={mttbMs > 0 ? "Measured" : "Idle (no blocks yet)"}
-                            aria-label={mttbMs > 0 ? "Measured" : "Idle"}
-                            className={`w-2 h-2 rounded-full shrink-0 ${mttbMs > 0 ? "bg-emerald-500" : "bg-amber-500"}`}
+                        <StatusDotHover
+                            tone={mttbMs > 0 ? "green" : "yellow"}
+                            title="Mean-Time-To-Block"
+                            statusLabel={mttbMs > 0 ? "Measured" : "Idle"}
+                            description={
+                                mttbMs > 0
+                                    ? `Sensor-side mean latency from detection to block event publication (${mttbMs.toFixed(2)} ms).`
+                                    : "Waiting for automated block events to calculate sensor-side MTTB."
+                            }
                         />
                     </div>
                     <div className="flex items-baseline gap-2">
@@ -81,10 +86,16 @@ export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }:
                         <span className="flex items-center gap-1.5">
                             <Terminal size={13} className="text-blue-500" /> Active Intrusions
                         </span>
-                        <span
-                            title="Live"
-                            aria-label="Live"
-                            className={`w-2 h-2 rounded-full shrink-0 ${activeSessions > 0 ? "bg-emerald-500 animate-pulse" : "bg-emerald-500"}`}
+                        <StatusDotHover
+                            tone="green"
+                            pulse={activeSessions > 0}
+                            title="Active Intrusions"
+                            statusLabel={activeSessions > 0 ? "Active" : "Ready"}
+                            description={
+                                activeSessions > 0
+                                    ? `${activeSessions} SSH session(s) are currently open on the sensor.`
+                                    : "No active SSH sessions right now; monitoring is ready."
+                            }
                         />
                     </div>
                     <div className="flex items-baseline gap-2">
@@ -103,10 +114,15 @@ export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }:
                         <span className="flex items-center gap-1.5">
                             <Shield size={13} className="text-rose-500" /> Active Block Rules
                         </span>
-                        <span
-                            title={blockedIpsCurrent > 0 ? "Enforced" : "Standby"}
-                            aria-label={blockedIpsCurrent > 0 ? "Enforced" : "Standby"}
-                            className={`w-2 h-2 rounded-full shrink-0 ${blockedIpsCurrent > 0 ? "bg-rose-500" : "bg-emerald-500"}`}
+                        <StatusDotHover
+                            tone={blockedIpsCurrent > 0 ? "red" : "green"}
+                            title="Active Block Rules"
+                            statusLabel={blockedIpsCurrent > 0 ? "Enforced" : "Clear"}
+                            description={
+                                blockedIpsCurrent > 0
+                                    ? `${blockedIpsCurrent} IP(s) currently have active deny rules with TTL expiry.`
+                                    : "No IPs are actively blocked at the moment."
+                            }
                         />
                     </div>
                     <div className="flex items-baseline gap-2">
@@ -125,10 +141,11 @@ export default function EngineDiagnosticsCard({ operations, summaryMttbMs = 0 }:
                         <span className="flex items-center gap-1.5">
                             <Cpu size={13} className="text-purple-500" /> Commands Captured
                         </span>
-                        <span
-                            title="Intercepted"
-                            aria-label="Intercepted"
-                            className="w-2 h-2 rounded-full shrink-0 bg-emerald-500"
+                        <StatusDotHover
+                            tone="green"
+                            title="Commands Captured"
+                            statusLabel="Active"
+                            description="Counts shell commands intercepted inside the virtual filesystem sandbox."
                         />
                     </div>
                     <div className="flex items-baseline gap-2">

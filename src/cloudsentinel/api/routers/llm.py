@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 
 from ...config import Settings, secret_to_str
 from ...runtime_config import RuntimeConfigStore
@@ -73,13 +75,37 @@ def build_llm_router(
         prompt = str(body.get("prompt") or "")
         context = str(body.get("context") or "")
         try:
-            from ...threat_reporter import chat_with_agent
+            from ... import threat_reporter
 
-            response_text = await chat_with_agent(prompt, context)
-            return {"ok": True, "response": response_text}
+            if threat_reporter.chat_with_agent.__module__ != threat_reporter.__name__:
+                response_text = await threat_reporter.chat_with_agent(prompt, context)
+                return {"ok": True, "response": response_text}
+            result = await threat_reporter.chat_with_agent_detailed(prompt, context)
+            return {"ok": True, **result}
         except Exception as exc:
             logger.warning("LLM chat failed: %s", exc)
             return {"ok": False, "error": "AI assistant unavailable"}
+
+    @router.post("/llm/chat/stream", dependencies=[Depends(require_auth)])
+    async def llm_chat_stream(body: dict[str, Any]) -> StreamingResponse:
+        prompt = str(body.get("prompt") or "")
+        context = str(body.get("context") or "")
+
+        async def event_generator():
+            try:
+                from ... import threat_reporter
+
+                async for event in threat_reporter.stream_chat_with_agent(prompt, context):
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+            except Exception as exc:
+                logger.warning("LLM stream chat failed: %s", exc)
+                yield json.dumps({"type": "error", "error": "AI assistant unavailable"}) + "\n"
+
+        return StreamingResponse(
+            event_generator(),
+            media_type="application/x-ndjson",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
 
     @router.get("/llm/config", dependencies=[Depends(require_auth)])
     async def get_llm_config() -> dict[str, Any]:

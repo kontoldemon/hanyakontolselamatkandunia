@@ -146,6 +146,11 @@ export function SessionRow({ index, style, sessions, selectedSessionId, focusIp,
                             </h3>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
+                            {(session.sessionCount ?? 1) > 1 && (
+                                <span className="text-[9.5px] leading-none px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-mono font-medium">
+                                    {session.sessionCount} sessions
+                                </span>
+                            )}
                             <span className="text-[9.5px] leading-none px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 font-mono font-medium">
                                 {attackCount} ATK
                             </span>

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -12,7 +13,7 @@ export default function PrivacyPolicyPage() {
             <div className="w-full max-w-4xl bg-white dark:bg-[#0a0a0a] border border-slate-200 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
                 <div className="flex items-center justify-between gap-4 border-b border-slate-100 dark:border-white/10 pb-3.5">
                     <div className="flex items-center gap-3">
-                        <img
+                        <Image
                             src="/shield-logo.png"
                             alt="CloudSentinel"
                             width={36}

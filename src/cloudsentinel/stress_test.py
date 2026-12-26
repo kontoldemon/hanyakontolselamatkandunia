@@ -57,6 +57,15 @@ class StressTest:
         """Run the stress test."""
         import asyncssh
 
+        class _PasswordRetryClient(asyncssh.SSHClient):
+            """Answers every password prompt; sensors may reject the first attempt."""
+
+            def __init__(self, password: str) -> None:
+                self._password = password
+
+            def password_auth_requested(self) -> str:
+                return self._password
+
         self.start_time = time.perf_counter()
         logger.info("Starting stress test: %d connections to %s:%d", self.count, self.host, self.port)
 
@@ -67,8 +76,9 @@ class StressTest:
                 async with asyncssh.connect(
                     self.host, self.port,
                     username=f"attacker_{i}",
-                    password=f"password_{i}",
+                    client_factory=lambda password=f"password_{i}": _PasswordRetryClient(password),
                     known_hosts=None,
+                    config=None,
                     login_timeout=10,
                 ) as conn:
                     connect_time = time.perf_counter() - t0

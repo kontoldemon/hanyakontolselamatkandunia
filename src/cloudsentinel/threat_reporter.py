@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -151,20 +152,24 @@ def _parse_json_response(text: str, model: str) -> dict[str, Any]:
         }
 
 
-def _litellm_connection_kwargs() -> dict[str, Any]:
+def _litellm_connection_kwargs(*, allow_reasoning: bool = False) -> dict[str, Any]:
     api_key = os.getenv("LLM_API_KEY", "").strip()
     api_base = os.getenv("LLM_ENDPOINT", "").strip()
     kwargs: dict[str, Any] = {}
     if api_key:
         kwargs["api_key"] = api_key
-    kwargs["timeout"] = float(os.getenv("LLM_TIMEOUT_SECONDS", "8"))
+    default_timeout = "30" if allow_reasoning else "8"
+    kwargs["timeout"] = float(os.getenv("LLM_TIMEOUT_SECONDS", default_timeout))
+    if allow_reasoning and kwargs["timeout"] < 25.0:
+        kwargs["timeout"] = 30.0
     if api_base:
         kwargs["api_base"] = api_base
         if "opencode.ai" in api_base:
             kwargs["extra_headers"] = {
                 "x-opencode-session": os.getenv("LLM_SESSION_ID", "cloudsentinel-sensor")
             }
-            kwargs["extra_body"] = {"reasoning_effort": "none"}
+            if not allow_reasoning:
+                kwargs["extra_body"] = {"reasoning_effort": "none"}
     return kwargs
 
 
@@ -206,30 +211,163 @@ async def _call_litellm(prompt: str) -> dict[str, Any]:
         }
 
 
-async def _call_litellm_raw(prompt: str) -> str:
+_THINK_TAG_RE = re.compile(r"<think>([\s\S]*?)</think>", re.IGNORECASE)
+
+
+def _split_thinking_and_content(content: str, explicit_reasoning: str = "") -> tuple[str, str]:
+    """Separate inline <think>...</think> tags from the final answer text."""
+    reasoning_parts: list[str] = []
+    if explicit_reasoning and explicit_reasoning.strip():
+        reasoning_parts.append(explicit_reasoning.strip())
+    clean = content or ""
+    for match in _THINK_TAG_RE.finditer(clean):
+        inner = match.group(1).strip()
+        if inner:
+            reasoning_parts.append(inner)
+    clean = _THINK_TAG_RE.sub("", clean).strip()
+    return clean, "\n\n".join(reasoning_parts)
+
+
+def _extract_usage(response: Any, prompt: str, content: str, thinking: str) -> dict[str, Any]:
+    """Read token counts from a litellm response, falling back to a char estimate."""
+    usage = getattr(response, "usage", None)
+    if usage is not None:
+        if isinstance(usage, dict):
+            prompt_tokens = int(usage.get("prompt_tokens") or 0)
+            completion_tokens = int(usage.get("completion_tokens") or 0)
+            total_tokens = int(usage.get("total_tokens") or (prompt_tokens + completion_tokens))
+            details = usage.get("completion_tokens_details") or {}
+            thinking_tokens = int(
+                (details.get("reasoning_tokens") if isinstance(details, dict) else getattr(details, "reasoning_tokens", 0))
+                or 0
+            )
+        else:
+            prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+            completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+            total_tokens = int(getattr(usage, "total_tokens", 0) or (prompt_tokens + completion_tokens))
+            details = getattr(usage, "completion_tokens_details", None)
+            thinking_tokens = int(
+                (details.get("reasoning_tokens") if isinstance(details, dict) else getattr(details, "reasoning_tokens", 0))
+                or 0
+            )
+        if prompt_tokens > 0 or completion_tokens > 0 or total_tokens > 0:
+            return {
+                "input_tokens": prompt_tokens,
+                "output_tokens": completion_tokens,
+                "thinking_tokens": thinking_tokens,
+                "total_tokens": total_tokens,
+                "estimated": False,
+            }
+
+    est_in = max(1, len(prompt) // 4) if prompt else 0
+    est_think = (len(thinking) // 4) if thinking else 0
+    est_out = max(1, len(content) // 4) if content else 0
+    total_out = est_out + est_think
+    return {
+        "input_tokens": est_in,
+        "output_tokens": total_out,
+        "thinking_tokens": est_think,
+        "total_tokens": est_in + total_out,
+        "estimated": True,
+    }
+
+
+async def _call_litellm_raw_detailed(prompt: str) -> dict[str, Any]:
+    import time
+
     try:
         from litellm import acompletion
     except ImportError:
-        return "Error: litellm not installed on sensor."
+        return {
+            "response": "Error: litellm not installed on sensor.",
+            "thinking": "",
+            "model": "none",
+            "thinking_ms": 0,
+            "total_ms": 0,
+            "usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "thinking_tokens": 0,
+                "total_tokens": 0,
+                "estimated": False,
+            },
+            "tokens_per_sec": 0.0,
+        }
     model = os.getenv("LLM_MODEL", "gemini/gemini-2.0-flash")
     fallback_raw = os.getenv("LLM_FALLBACK_MODELS", "groq/llama-3.3-70b-versatile,openai/gpt-4o-mini")
     fallbacks = [{"model": m.strip()} for m in fallback_raw.split(",") if m.strip()]
+    started = time.perf_counter()
     try:
         response = await acompletion(
             model=model,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.4,
-            max_tokens=1024,
+            max_tokens=2048,
             fallbacks=fallbacks or None,
-            **_litellm_connection_kwargs(),
+            **_litellm_connection_kwargs(allow_reasoning=True),
         )
-        return str(response.choices[0].message.content or "")
+        total_ms = max(1, int((time.perf_counter() - started) * 1000))
+        message = response.choices[0].message
+        raw_content = str(getattr(message, "content", "") or "")
+        psf = getattr(message, "provider_specific_fields", None)
+        psf_reasoning = (
+            psf.get("reasoning_content") or psf.get("reasoning") or ""
+            if isinstance(psf, dict)
+            else ""
+        )
+        explicit_reasoning = str(
+            getattr(message, "reasoning_content", "")
+            or getattr(message, "reasoning", "")
+            or psf_reasoning
+            or ""
+        )
+        clean_content, thinking_text = _split_thinking_and_content(raw_content, explicit_reasoning)
+        usage = _extract_usage(response, prompt, clean_content, thinking_text)
+        out_tokens = int(usage.get("output_tokens") or 0)
+        think_tokens = int(usage.get("thinking_tokens") or 0)
+        if think_tokens > 0 and out_tokens > 0:
+            thinking_ms = max(1, int(total_ms * min(0.95, think_tokens / out_tokens)))
+        elif thinking_text:
+            thinking_ms = int(total_ms * 0.45)
+        else:
+            thinking_ms = total_ms
+        tokens_per_sec = round(out_tokens / (total_ms / 1000.0), 1) if total_ms > 0 and out_tokens > 0 else 0.0
+        model_used = str(getattr(response, "model", "") or model)
+        return {
+            "response": clean_content,
+            "thinking": thinking_text,
+            "model": model_used,
+            "thinking_ms": thinking_ms,
+            "total_ms": total_ms,
+            "usage": usage,
+            "tokens_per_sec": tokens_per_sec,
+        }
     except Exception as exc:
         logger.warning("litellm chat failed: %s", exc)
-        return "I am currently offline or cannot reach the LLM provider."
+        return {
+            "response": "I am currently offline or cannot reach the LLM provider.",
+            "thinking": "",
+            "model": "none",
+            "thinking_ms": 0,
+            "total_ms": max(1, int((time.perf_counter() - started) * 1000)),
+            "usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "thinking_tokens": 0,
+                "total_tokens": 0,
+                "estimated": False,
+            },
+            "tokens_per_sec": 0.0,
+        }
 
-async def chat_with_agent(prompt: str, context: str) -> str:
-    full_prompt = (
+
+async def _call_litellm_raw(prompt: str) -> str:
+    result = await _call_litellm_raw_detailed(prompt)
+    return str(result.get("response") or "")
+
+
+def _build_chat_prompt(prompt: str, context: str) -> str:
+    return (
         "You are CloudSentinel AI, an expert cybersecurity agent embedded in a live dashboard.\n"
         "You help the user understand honeypot telemetry, attacker behavior, and dashboard stats.\n"
         "STYLE: Be concise, specific and conversational like a senior SOC analyst. "
@@ -239,7 +377,153 @@ async def chat_with_agent(prompt: str, context: str) -> str:
         f"Current Dashboard Context:\n{context}\n\n"
         f"User Query: {prompt}"
     )
-    return await _call_litellm_raw(full_prompt)
+
+
+async def chat_with_agent_detailed(prompt: str, context: str) -> dict[str, Any]:
+    return await _call_litellm_raw_detailed(_build_chat_prompt(prompt, context))
+
+
+async def stream_chat_with_agent(prompt: str, context: str):
+    """Stream NDJSON events: start -> thinking* -> text* -> done."""
+    import time
+
+    full_prompt = _build_chat_prompt(prompt, context)
+    try:
+        from litellm import acompletion
+    except ImportError:
+        yield {"type": "error", "error": "litellm not installed on sensor"}
+        return
+
+    model = os.getenv("LLM_MODEL", "gemini/gemini-2.0-flash")
+    started = time.perf_counter()
+    first_text_at: float | None = None
+    thinking_parts: list[str] = []
+    content_parts: list[str] = []
+    final_usage: Any = None
+    used_model = model
+
+    yield {"type": "start", "model": model}
+
+    try:
+        stream = await acompletion(
+            model=model,
+            messages=[{"role": "user", "content": full_prompt}],
+            temperature=0.4,
+            max_tokens=2048,
+            stream=True,
+            stream_options={"include_usage": True},
+            **_litellm_connection_kwargs(allow_reasoning=True),
+        )
+        in_think_tag = False
+        async for chunk in stream:
+            if getattr(chunk, "model", None):
+                used_model = str(chunk.model)
+            chunk_usage = getattr(chunk, "usage", None)
+            if chunk_usage is not None:
+                final_usage = chunk_usage
+            choices = getattr(chunk, "choices", None) or []
+            if not choices:
+                continue
+            delta = getattr(choices[0], "delta", None)
+            if delta is None:
+                continue
+
+            psf = getattr(delta, "provider_specific_fields", None)
+            psf_reason = (
+                psf.get("reasoning_content") or psf.get("reasoning") or ""
+                if isinstance(psf, dict)
+                else ""
+            )
+            reason_delta = str(
+                getattr(delta, "reasoning_content", "")
+                or getattr(delta, "reasoning", "")
+                or psf_reason
+                or ""
+            )
+            if reason_delta:
+                thinking_parts.append(reason_delta)
+                yield {"type": "thinking", "delta": reason_delta}
+
+            text_delta = str(getattr(delta, "content", "") or "")
+            if not text_delta:
+                continue
+
+            # Handle inline <think>...</think> tags if a provider emits them inside content
+            buf = text_delta
+            while buf:
+                if in_think_tag:
+                    end_idx = buf.lower().find("</think>")
+                    if end_idx == -1:
+                        thinking_parts.append(buf)
+                        yield {"type": "thinking", "delta": buf}
+                        buf = ""
+                    else:
+                        part = buf[:end_idx]
+                        if part:
+                            thinking_parts.append(part)
+                            yield {"type": "thinking", "delta": part}
+                        in_think_tag = False
+                        buf = buf[end_idx + 8 :]
+                else:
+                    start_idx = buf.lower().find("<think>")
+                    if start_idx == -1:
+                        if first_text_at is None and buf.strip():
+                            first_text_at = time.perf_counter()
+                        content_parts.append(buf)
+                        yield {"type": "text", "delta": buf}
+                        buf = ""
+                    else:
+                        before = buf[:start_idx]
+                        if before:
+                            if first_text_at is None and before.strip():
+                                first_text_at = time.perf_counter()
+                            content_parts.append(before)
+                            yield {"type": "text", "delta": before}
+                        in_think_tag = True
+                        buf = buf[start_idx + 7 :]
+
+        total_ms = max(1, int((time.perf_counter() - started) * 1000))
+        raw_content = "".join(content_parts)
+        raw_thinking = "".join(thinking_parts)
+        clean_content, thinking_text = _split_thinking_and_content(raw_content, raw_thinking)
+
+        class _UsageHolder:
+            usage = final_usage
+
+        usage = _extract_usage(_UsageHolder(), full_prompt, clean_content, thinking_text)
+        out_tokens = int(usage.get("output_tokens") or 0)
+        if first_text_at is not None:
+            thinking_ms = max(1, int((first_text_at - started) * 1000))
+        elif thinking_text:
+            thinking_ms = total_ms
+        else:
+            thinking_ms = total_ms
+        tokens_per_sec = (
+            round(out_tokens / (total_ms / 1000.0), 1)
+            if total_ms > 0 and out_tokens > 0
+            else 0.0
+        )
+        yield {
+            "type": "done",
+            "ok": True,
+            "response": clean_content,
+            "thinking": thinking_text,
+            "model": used_model,
+            "thinking_ms": thinking_ms,
+            "total_ms": total_ms,
+            "usage": usage,
+            "tokens_per_sec": tokens_per_sec,
+        }
+    except Exception as exc:
+        logger.warning("litellm stream chat failed: %s", exc)
+        yield {
+            "type": "error",
+            "error": "I am currently offline or cannot reach the LLM provider.",
+        }
+
+
+async def chat_with_agent(prompt: str, context: str) -> str:
+    return await _call_litellm_raw(_build_chat_prompt(prompt, context))
 
 async def generate_report(
     session_id: str,

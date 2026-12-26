@@ -189,7 +189,11 @@ async def main() -> None:
         redis_settings=settings.redis,
     )
     hassh_dna = HASSHDNA()
-    limiter = ConnectionLimiter()
+    limiter = ConnectionLimiter(
+        max_per_ip=settings.honeypot.max_connections_per_ip,
+        max_total=settings.honeypot.max_connections_total,
+        window=settings.honeypot.connection_window_seconds,
+    )
     anomaly_detector = CommandAnomalyDetector(
         state_path="var/lib/cloudsentinel/anomaly_model.json"
     )

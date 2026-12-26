@@ -109,6 +109,7 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
 
     def connection_lost(self, exc: Exception | None) -> None:
         duration = time.time() - self.started_at
+        was_accepted = self._accepted
         if (
             self.hassh is None
             and self.conn is not None
@@ -154,11 +155,12 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
             "ssh close session=%s duration=%.2fs attempts=%d",
             self.session_id, duration, self._auth_attempts,
         )
-        try:
-            from ..metrics import get_metrics
-            get_metrics().record_disconnect()
-        except Exception:
-            pass
+        if was_accepted:
+            try:
+                from ..metrics import get_metrics
+                get_metrics().record_disconnect()
+            except Exception:
+                pass
 
     def begin_auth(self, username: str) -> bool:
         if not self._accepted:

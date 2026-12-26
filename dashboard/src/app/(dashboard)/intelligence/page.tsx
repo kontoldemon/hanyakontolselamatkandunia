@@ -1,9 +1,14 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, FileText, Loader2 } from "lucide-react";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useAgentCommand } from "@/lib/AgentContext";
 import { useDashboardStats, useSensorOperations } from "@/lib/liveEvents";
+import {
+    downloadDetailedIntelligenceJson,
+    fetchDetailedIntelligenceReport,
+    openPrintableIntelligenceReport,
+} from "@/lib/intelligenceReport";
 import CustomDropdown from "@/components/ui/CustomDropdown";
 import ScrollDownHint from "@/components/ui/ScrollDownHint";
 import CountryStatsPanel from "@/components/intelligence/CountryStatsPanel";
@@ -105,34 +110,54 @@ export default function IntelligencePage() {
         return () => clearTimeout(timer);
     }, [panels]);
 
-    const downloadIntelligenceReport = useCallback(() => {
-        const payload = {
-            exportedAt: new Date().toISOString(),
-            timeline,
-            kpis: kpiValues,
-            totalAttacks,
-            attackTypes,
-            mitreTechniques: mitreData,
-            fingerprints,
-            source: operations?.source,
-            sensor: operations?.sensor,
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `cloudsentinel-intel-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    }, [timeline, kpiValues, totalAttacks, attackTypes, mitreData, fingerprints, operations]);
+    const [exportingMode, setExportingMode] = useState<"pdf" | "json" | null>(null);
+    const [exportError, setExportError] = useState<string | null>(null);
+
+    const buildLocalContext = useCallback(() => ({
+        exportedAt: new Date().toISOString(),
+        timeline,
+        kpis: kpiValues,
+        totalAttacks,
+        attackTypes,
+        mitreTechniques: mitreData,
+        fingerprints,
+        source: operations?.source,
+        sensor: operations?.sensor,
+    }), [timeline, kpiValues, totalAttacks, attackTypes, mitreData, fingerprints, operations]);
+
+    const exportPrintableReport = useCallback(async () => {
+        setExportingMode("pdf");
+        setExportError(null);
+        try {
+            const report = await fetchDetailedIntelligenceReport();
+            const label = TIMELINE_OPTIONS.find((opt) => opt.value === timeline)?.label ?? timeline;
+            openPrintableIntelligenceReport(report, label);
+        } catch (err) {
+            setExportError(err instanceof Error ? err.message : "Failed to generate SOC report");
+        } finally {
+            setExportingMode(null);
+        }
+    }, [timeline]);
+
+    const downloadIntelligenceReport = useCallback(async () => {
+        setExportingMode("json");
+        setExportError(null);
+        try {
+            const report = await fetchDetailedIntelligenceReport();
+            downloadDetailedIntelligenceJson(report, buildLocalContext());
+        } catch {
+            // Fallback to local dashboard snapshot if sensor report endpoint is unreachable
+            downloadDetailedIntelligenceJson(null, buildLocalContext());
+        } finally {
+            setExportingMode(null);
+        }
+    }, [buildLocalContext]);
 
     useEffect(() => {
-        const handleExport = () => downloadIntelligenceReport();
+        const handleExport = () => void exportPrintableReport();
         window.addEventListener("agent:export", handleExport);
         return () => window.removeEventListener("agent:export", handleExport);
-    }, [downloadIntelligenceReport]);
+    }, [exportPrintableReport]);
 
     const dashboardStats = useDashboardStats();
     const parsedSummaryMttb = Number.parseFloat(dashboardStats.mttb);
@@ -141,6 +166,20 @@ export default function IntelligencePage() {
     return (
         <div className="h-full flex flex-col gap-3 overflow-hidden pt-1 relative">
             <div className="flex flex-wrap justify-between sm:justify-end items-center gap-2 shrink-0 px-1 pt-0.5">
+                {exportError && (
+                    <span className="text-[11px] text-red-500 dark:text-red-400 mr-auto">
+                        {exportError}
+                    </span>
+                )}
+                <button
+                    onClick={() => void exportPrintableReport()}
+                    disabled={exportingMode !== null}
+                    className="h-10 sm:h-8 flex items-center gap-1.5 px-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg text-xs font-medium transition-colors shadow-sm"
+                    title="Generate Detailed SOC & Backend Diagnostics Report (Print / Save as PDF)"
+                >
+                    {exportingMode === "pdf" ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                    <span>SOC Report (PDF)</span>
+                </button>
                 <CustomDropdown
                     options={TIMELINE_OPTIONS}
                     value={timeline}
@@ -148,12 +187,13 @@ export default function IntelligencePage() {
                     className="w-28"
                 />
                 <button
-                    onClick={downloadIntelligenceReport}
-                    className="h-10 sm:h-8 flex items-center gap-1.5 px-3 bg-white dark:bg-[#0a0a0a] border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors shadow-sm"
-                    title="Export Intelligence Data"
+                    onClick={() => void downloadIntelligenceReport()}
+                    disabled={exportingMode !== null}
+                    className="h-10 sm:h-8 flex items-center gap-1.5 px-3 bg-white dark:bg-[#0a0a0a] border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 disabled:opacity-60 transition-colors shadow-sm"
+                    title="Export Full Detailed Intelligence + Backend Diagnostics JSON"
                 >
-                    <Download size={14} />
-                    <span>Export</span>
+                    {exportingMode === "json" ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                    <span>Detailed JSON</span>
                 </button>
                 <button
                     onClick={() => toggleAllPanels(!isAllExpanded)}

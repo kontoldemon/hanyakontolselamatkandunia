@@ -94,32 +94,67 @@ def _enrich_http(ip: str) -> dict[str, str] | None:
     if cached and cached[0] > now:
         return cached[1]
 
+    enriched = _fetch_ipwho(ip) or _fetch_ip_api(ip)
+    if enriched is None:
+        return None
+    _geoip_http_cache[ip] = (now + _GEOIP_HTTP_TTL_SECONDS, enriched)
+    return enriched
+
+
+def _http_json(url: str) -> Any:
     try:
-        with urllib.request.urlopen(f"https://ipwho.is/{ip}", timeout=2.5) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if not payload or not bool(payload.get("success")):
-            return None
-        country_code = str(payload.get("country_code") or "XX").upper()
-        if len(country_code) != 2:
-            country_code = "XX"
-        enriched = {
-            "country_code": country_code,
-            "country_name": str(payload.get("country") or "Unknown"),
-            "city": str(payload.get("city") or "Unknown"),
-            "region": str(payload.get("region") or "Unknown"),
-            "continent": str(payload.get("continent_code") or "XX"),
-            "latitude": str(payload.get("latitude") or 0),
-            "longitude": str(payload.get("longitude") or 0),
-            "timezone": str((payload.get("timezone") or {}).get("id") or "UTC"),
-            "asn": str((payload.get("connection") or {}).get("asn") or ""),
-            "isp": str((payload.get("connection") or {}).get("isp") or ""),
-            "org": str((payload.get("connection") or {}).get("org") or ""),
-            "services": str((payload.get("connection") or {}).get("type") or ""),
-        }
-        _geoip_http_cache[ip] = (now + _GEOIP_HTTP_TTL_SECONDS, enriched)
-        return enriched
+        with urllib.request.urlopen(url, timeout=2.5) as response:
+            return json.loads(response.read().decode("utf-8"))
     except Exception:
         return None
+
+
+def _fetch_ipwho(ip: str) -> dict[str, str] | None:
+    payload = _http_json(f"https://ipwho.is/{ip}")
+    if not isinstance(payload, dict) or not bool(payload.get("success")):
+        return None
+    country_code = str(payload.get("country_code") or "XX").upper()
+    if len(country_code) != 2:
+        country_code = "XX"
+    connection = payload.get("connection") or {}
+    return {
+        "country_code": country_code,
+        "country_name": str(payload.get("country") or "Unknown"),
+        "city": str(payload.get("city") or "Unknown"),
+        "region": str(payload.get("region") or "Unknown"),
+        "continent": str(payload.get("continent_code") or "XX"),
+        "latitude": str(payload.get("latitude") or 0),
+        "longitude": str(payload.get("longitude") or 0),
+        "timezone": str((payload.get("timezone") or {}).get("id") or "UTC"),
+        "asn": str(connection.get("asn") or ""),
+        "isp": str(connection.get("isp") or ""),
+        "org": str(connection.get("org") or ""),
+        "services": str(connection.get("type") or ""),
+    }
+
+
+def _fetch_ip_api(ip: str) -> dict[str, str] | None:
+    fields = "status,countryCode,country,regionName,city,lat,lon,timezone,isp,org,as"
+    payload = _http_json(f"http://ip-api.com/json/{ip}?fields={fields}")
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return None
+    country_code = str(payload.get("countryCode") or "XX").upper()
+    if len(country_code) != 2:
+        country_code = "XX"
+    return {
+        "country_code": country_code,
+        "country_name": str(payload.get("country") or "Unknown"),
+        "city": str(payload.get("city") or "Unknown"),
+        "region": str(payload.get("regionName") or "Unknown"),
+        "continent": "XX",
+        "latitude": str(payload.get("lat") or 0),
+        "longitude": str(payload.get("lon") or 0),
+        "timezone": str(payload.get("timezone") or "UTC"),
+        "asn": str(payload.get("as") or ""),
+        "isp": str(payload.get("isp") or ""),
+        "org": str(payload.get("org") or ""),
+        "services": "",
+    }
 
 
 def is_public_ip(ip: str) -> bool:

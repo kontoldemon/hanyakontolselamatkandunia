@@ -95,6 +95,20 @@ async def test_server_connection_lifecycle() -> None:
 
 
 @pytest.mark.asyncio
+async def test_rejected_connection_does_not_decrement_active_sessions() -> None:
+    from cloudsentinel.metrics import get_metrics
+
+    metrics = get_metrics()
+    metrics.record_connect()
+    before = metrics.active_sessions
+    rejected = _server(ConnectionLimiter(max_total=0))
+    rejected.connection_made(FakeConn())  # type: ignore[arg-type]
+    rejected.connection_lost(None)
+    await asyncio.sleep(0)
+    assert metrics.active_sessions == before
+
+
+@pytest.mark.asyncio
 async def test_begin_auth_branches(monkeypatch) -> None:
     server = _server()
     server._accepted = True

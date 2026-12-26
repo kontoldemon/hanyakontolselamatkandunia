@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 from datetime import UTC, datetime, timedelta
 
 import azure.functions as func
@@ -34,7 +35,12 @@ def _queue_client() -> QueueClient:
     )
 
 
-def _create_block(ip: str, ttl: int, reason: str) -> str:
+def _create_block(
+    ip: str,
+    ttl: int,
+    reason: str,
+    event_time: datetime | None = None,
+) -> str:
     client = _network_client()
     resource_group = os.environ["NSG_RESOURCE_GROUP"]
     nsg_name = os.environ["NSG_NAME"]
@@ -56,18 +62,41 @@ def _create_block(ip: str, ttl: int, reason: str) -> str:
         destination_port_range="*",
         description=f"CloudSentinel block until {expires_at:%Y-%m-%dT%H:%M:%SZ} ({reason[:60]})",
     )
+    arm_start = time.perf_counter()
     client.security_rules.begin_create_or_update(
         resource_group,
         nsg_name,
         name,
         rule,
     ).result()
+    arm_ms = round((time.perf_counter() - arm_start) * 1000.0, 2)
+    completed_at = datetime.now(UTC)
+    e2e_ms: float | None = None
+    if event_time is not None:
+        ev_utc = event_time if event_time.tzinfo is not None else event_time.replace(tzinfo=UTC)
+        e2e_ms = round(max(0.0, (completed_at - ev_utc).total_seconds() * 1000.0), 2)
 
     _queue_client().send_message(
-        json.dumps({"rule": name, "ip": ip}),
+        json.dumps(
+            {
+                "rule": name,
+                "ip": ip,
+                "completed_at": completed_at.isoformat(),
+                "arm_ms": arm_ms,
+                "e2e_ms": e2e_ms,
+            }
+        ),
         visibility_timeout=ttl,
     )
-    logging.info("Created NSG rule %s for %s until %s", name, ip, expires_at.isoformat())
+    logging.info(
+        "Created NSG rule %s for %s until %s (arm_ms=%.2f, e2e_ms=%s, completed_at=%s)",
+        name,
+        ip,
+        expires_at.isoformat(),
+        arm_ms,
+        f"{e2e_ms:.2f}" if e2e_ms is not None else "n/a",
+        completed_at.isoformat(),
+    )
     return name
 
 
@@ -82,7 +111,8 @@ def block_ip(event: func.EventGridEvent) -> None:
     except (AttributeError, TypeError, ValueError) as exc:
         logging.warning("Rejected Event Grid block request: %s", exc)
         return
-    _create_block(ip, ttl, reason)
+    event_time = getattr(event, "event_time", None)
+    _create_block(ip, ttl, reason, event_time=event_time if isinstance(event_time, datetime) else None)
 
 
 @app.timer_trigger(

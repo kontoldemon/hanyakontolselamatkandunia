@@ -24,7 +24,7 @@ function securityHeaders(response: NextResponse) {
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
   const evalDirective = process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'";
   response.headers.set(
     "Content-Security-Policy",

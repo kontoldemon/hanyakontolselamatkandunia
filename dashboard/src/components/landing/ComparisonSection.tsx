@@ -16,15 +16,15 @@ import { cn } from "@/lib/utils";
 const COMPARISON_ROWS = [
   {
     icon: Zap,
-    capability: "Incident Mitigation (SOAR)",
+    capability: "Automated Containment",
     cowrie: {
-      badge: "Passive Logging",
-      detail: "Alerts only, requires external Fail2ban",
+      badge: "External Required",
+      detail: "Supports shell emulation & replay, no built-in Azure NSG containment",
       negative: true,
     },
     cloudsentinel: {
-      badge: "Autonomous SOAR",
-      detail: "Automated iptables/NSG blocks (sensor path < 2ms)",
+      badge: "Event-Driven Blocking",
+      detail: "Automated Event Grid -> Azure NSG / iptables containment",
       highlight: true,
     },
   },

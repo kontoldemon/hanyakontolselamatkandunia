@@ -286,11 +286,20 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
             latest_close_ts = (
                 latest_close.timestamp() if hasattr(latest_close, "timestamp") else 0.0
             )
+            # HTTP and DNS are stateless single-request protocols; they do not emit
+            # session.closed events, so never falsely mark them as still Active/Live.
+            stateless_events = {"http.request", "cloudsentinel.http.request", "cloudsentinel.dns.query"}
+            timeline_eventids = {
+                str(item[1] or "") for item in timeline_items if isinstance(item, (list, tuple)) and len(item) > 1
+            }
+            is_stateless_only = bool(timeline_eventids) and timeline_eventids.issubset(stateless_events)
             is_active = now - last_ts <= ACTIVE_FRESHNESS_WINDOW_SECONDS
             session_start_ts = latest_connect_ts if latest_connect_ts > 0 else first_ts
-            is_closed = latest_close_ts > 0 and latest_close_ts >= session_start_ts
+            is_closed = is_stateless_only or (latest_close_ts > 0 and latest_close_ts >= session_start_ts)
             is_active = is_active and not is_closed
-            if is_active:
+            if is_stateless_only:
+                duration_sec = 0
+            elif is_active:
                 duration_sec = max(0, int(now - session_start_ts))
             elif latest_close_ts >= session_start_ts > 0:
                 duration_sec = max(0, int(latest_close_ts - session_start_ts))
@@ -367,16 +376,16 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                     )
                 elif eventid == "cloudsentinel.login.failed":
                     user = username.strip() or "unknown"
-                    password = password_value.strip() or "unknown"
+                    password = password_value.strip() or "(empty)"
                     attempt_suffix = f" attempt {attempt}" if attempt > 0 else ""
                     method = auth_type.strip()
                     if method and method != "password":
-                        info_text = f"[AUTH] Failed login for {user} / {password} via {method}{attempt_suffix}"
+                        info_text = f"[AUTH] Failed {method} login for {user}{attempt_suffix}"
                     else:
                         info_text = f"[AUTH] Failed login for {user} / {password}{attempt_suffix}"
                 elif eventid == "cloudsentinel.login.success":
                     user = username.strip() or "unknown"
-                    password = password_value.strip() or "unknown"
+                    password = password_value.strip() or "(empty)"
                     info_text = f"[AUTH] Login success for {user} / {password}"
                 elif eventid == "cloudsentinel.client.version":
                     version_value = version.strip() or client_version.strip()
@@ -434,6 +443,43 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                     if honeypot_key not in replay_seen:
                         replay_seen.add(honeypot_key)
                         replay.append(honeypot_entry)
+                elif eventid in ("http.request", "cloudsentinel.http.request"):
+                    if input_value.strip():
+                        commands.append(input_value)
+                        latest_input = input_value
+                        attacker_entry = {
+                            "role": "attacker",
+                            "text": input_value[:2000],
+                            "timestamp": stamp,
+                        }
+                        attacker_key = (attacker_entry["role"], attacker_entry["text"], attacker_entry["timestamp"])
+                        if attacker_key not in replay_seen:
+                            replay_seen.add(attacker_key)
+                            replay.append(attacker_entry)
+                    display_reason = reason.strip()
+                    if display_reason:
+                        honeypot_entry = {
+                            "role": "honeypot",
+                            "text": display_reason[:2000],
+                            "timestamp": stamp,
+                        }
+                        honeypot_key = (honeypot_entry["role"], honeypot_entry["text"], honeypot_entry["timestamp"])
+                        if honeypot_key not in replay_seen:
+                            replay_seen.add(honeypot_key)
+                            replay.append(honeypot_entry)
+                elif eventid == "cloudsentinel.dns.query":
+                    if input_value.strip():
+                        commands.append(input_value)
+                        latest_input = input_value
+                        attacker_entry = {
+                            "role": "attacker",
+                            "text": input_value[:2000],
+                            "timestamp": stamp,
+                        }
+                        attacker_key = (attacker_entry["role"], attacker_entry["text"], attacker_entry["timestamp"])
+                        if attacker_key not in replay_seen:
+                            replay_seen.add(attacker_key)
+                            replay.append(attacker_entry)
             client = infer_client_software(client_version, hassh)
             if client == "unknown" and hassh:
                 intel = hassh_db.lookup(hassh)
@@ -443,13 +489,13 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
             if client == "unknown" and hassh:
                 client = f"hassh:{hassh[:8]}"
             enriched = _enrichment_for_ip(src_ip, country, country_name)
-            if city:
+            if city and city != "Unknown":
                 enriched["city"] = city
-            if latitude:
+            if latitude and latitude not in {"0", "Unknown"}:
                 enriched["latitude"] = latitude
-            if longitude:
+            if longitude and longitude not in {"0", "Unknown"}:
                 enriched["longitude"] = longitude
-            if timezone_name:
+            if timezone_name and timezone_name != "UTC":
                 enriched["timezone"] = timezone_name
             rows.append(
                 {
@@ -546,7 +592,8 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
                 cloudsentinel_soar_action,
                 cloudsentinel_risk_score,
                 mttb_ms,
-                timestamp
+                timestamp,
+                session
             FROM {settings.clickhouse.table}
             WHERE {_truth_time_filter()}
               AND src_ip != ''
@@ -623,6 +670,7 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
                     "cloudsentinel_risk_score": int(row[19] or 0),
                     "mttb_ms": float(row[20] or 0),
                     "timestamp": epoch,
+                    "session": str(row[22] or "") if len(row) > 22 else "",
                 }
             )
         return events[:safe_limit]
@@ -1023,6 +1071,420 @@ async def load_attack_graph_async(settings: Settings, limit: int = 60) -> dict[s
 
 async def load_latest_mttb_async(settings: Settings) -> float:
     return await asyncio.to_thread(_latest_mttb_from_clickhouse, settings)
+
+
+def _is_valid_hassh(value: str) -> bool:
+    cleaned = value.strip()
+    if not cleaned:
+        return False
+    lower = cleaned.lower()
+    return not lower.startswith("client:") and "unknown-kex" not in lower
+
+
+def _format_ts_iso(value: Any) -> str:
+    if value is None:
+        return ""
+    if hasattr(value, "isoformat"):
+        return str(value.isoformat())
+    return str(value)
+
+
+def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, Any] | None:
+    if not settings.clickhouse.enabled:
+        return None
+    try:
+        import clickhouse_connect
+
+        client = clickhouse_connect.get_client(
+            host=settings.clickhouse.host,
+            port=settings.clickhouse.port,
+            username=settings.clickhouse.username,
+            password=secret_to_str(settings.clickhouse.password),
+            database=settings.clickhouse.database,
+            connect_timeout=5,
+            send_receive_timeout=10,
+        )
+        tbl = settings.clickhouse.table
+        tf = _truth_time_filter()
+        base_where = f"{tf} AND src_ip != '' AND src_ip != '0.0.0.0'"
+
+        # 1. Span, sessions, auth successes, protocol counts
+        span_row = client.query(
+            f"""
+            SELECT
+                min(timestamp) AS first_event,
+                max(timestamp) AS last_event,
+                uniqExactIf(session, session != '') AS total_sessions,
+                countIf(eventid = 'cloudsentinel.login.success') AS total_auth_successes,
+                countIf(eventid = 'http.request' OR startsWith(eventid, 'cloudsentinel.http')) AS http_events,
+                countIf(eventid = 'cloudsentinel.dns.query' OR startsWith(eventid, 'cloudsentinel.dns')) AS dns_events,
+                countIf(eventid LIKE 'cloudsentinel.block%') AS soar_events,
+                countIf(cloudsentinel_risk_score < 30) AS risk_low,
+                countIf(cloudsentinel_risk_score >= 30 AND cloudsentinel_risk_score < 60) AS risk_medium,
+                countIf(cloudsentinel_risk_score >= 60 AND cloudsentinel_risk_score < 70) AS risk_high,
+                countIf(cloudsentinel_risk_score >= 70) AS risk_critical
+            FROM {tbl}
+            WHERE {base_where}
+            """
+        ).result_rows
+        sr = span_row[0] if span_row else (None, None, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+        # 2. Storage table stats (best-effort)
+        storage_rows = 0
+        storage_bytes = 0
+        try:
+            parts = client.query(
+                f"""
+                SELECT sum(rows), sum(bytes_on_disk)
+                FROM system.parts
+                WHERE active = 1
+                  AND database = '{settings.clickhouse.database}'
+                  AND table = '{tbl}'
+                """
+            ).result_rows
+            if parts:
+                storage_rows = int(parts[0][0] or 0)
+                storage_bytes = int(parts[0][1] or 0)
+        except Exception:
+            pass
+
+        # 3. Top 25 Attacker Dossiers
+        dossier_rows = client.query(
+            f"""
+            SELECT
+                src_ip,
+                anyIf(country_code, country_code != '') AS cc,
+                anyIf(country_name, country_name != '') AS cname,
+                anyIf(city, city != '') AS city,
+                anyIf(timezone, timezone != '') AS tz,
+                count() AS events,
+                uniqExactIf(session, session != '') AS sessions,
+                countIf(eventid = 'cloudsentinel.login.failed') AS failed_logins,
+                countIf(eventid = 'cloudsentinel.login.success') AS success_logins,
+                countIf(eventid = 'cloudsentinel.command.input') AS cmd_count,
+                min(timestamp) AS first_seen,
+                max(timestamp) AS last_seen,
+                max(cloudsentinel_risk_score) AS max_risk,
+                avgIf(toFloat64(cloudsentinel_risk_score), cloudsentinel_risk_score > 0) AS avg_risk,
+                argMax(cloudsentinel_soar_action, timestamp) AS last_soar,
+                max(mttb_ms) AS max_mttb,
+                arrayDistinct(groupArrayIf(hassh_md5, hassh_md5 != '')) AS hasshes,
+                arrayDistinct(groupArrayIf(version, version != '')) AS versions,
+                arrayDistinct(arrayFlatten(groupArray(cloudsentinel_mitre_techniques))) AS mitres,
+                arraySlice(arrayDistinct(groupArrayIf(username, username != '')), 1, 8) AS usernames,
+                arraySlice(
+                    arrayDistinct(
+                        groupArrayIf(
+                            input,
+                            eventid = 'cloudsentinel.command.input'
+                            AND input != ''
+                            AND positionCaseInsensitive(input, 'cloudsentinel.') = 0
+                            AND positionCaseInsensitive(input, '[redacted]') = 0
+                        )
+                    ),
+                    1,
+                    10
+                ) AS sample_cmds
+            FROM {tbl}
+            WHERE {base_where}
+            GROUP BY src_ip
+            ORDER BY max_risk DESC, events DESC
+            LIMIT 25
+            """
+        ).result_rows
+
+        hassh_db = HASSHDNA()
+        dossiers: list[dict[str, Any]] = []
+        for row in dossier_rows:
+            ip = str(row[0] or "")
+            cc = str(row[1] or "")
+            cname = str(row[2] or "")
+            enriched = _enrichment_for_ip(ip, cc, cname)
+            raw_hasshes = [str(v) for v in (row[16] or []) if _is_valid_hassh(str(v))]
+            raw_versions = [str(v) for v in (row[17] or []) if str(v).strip()][:5]
+            raw_mitres = [str(v) for v in (row[18] or []) if str(v).strip()]
+            raw_users = [str(v) for v in (row[19] or []) if str(v).strip()]
+            raw_cmds = [str(v) for v in (row[20] or []) if str(v).strip() and not _is_noise_text(str(v))]
+            last_soar = str(row[14] or "none")
+            raw_max_risk = int(row[12] or 0)
+            clamped_max_risk = min(100, max(0, raw_max_risk))
+            clamped_avg_risk = round(min(100.0, max(0.0, float(row[13] or 0.0))), 1)
+            dossiers.append(
+                {
+                    "ip": ip,
+                    "countryCode": cc or enriched.get("country_code", "XX"),
+                    "countryName": _display_country(enriched),
+                    "city": str(row[3] or ""),
+                    "timezone": str(row[4] or ""),
+                    "totalEvents": int(row[5] or 0),
+                    "sessionCount": int(row[6] or 0),
+                    "failedLogins": int(row[7] or 0),
+                    "successfulLogins": int(row[8] or 0),
+                    "commandCount": int(row[9] or 0),
+                    "firstSeen": _format_ts_iso(row[10]),
+                    "lastSeen": _format_ts_iso(row[11]),
+                    "maxRisk": clamped_max_risk,
+                    "avgRisk": clamped_avg_risk,
+                    "lastSoarAction": last_soar,
+                    "maxMttbMs": round(float(row[15] or 0.0), 2),
+                    "blocked": last_soar.lower() in ENFORCED_BLOCK_ACTIONS,
+                    "hasshHashes": raw_hasshes[:5],
+                    "clientVersions": raw_versions,
+                    "mitreTechniques": raw_mitres,
+                    "topUsernames": raw_users,
+                    "sampleCommands": raw_cmds,
+                }
+            )
+
+        # 4. Top 20 Countries
+        country_rows = client.query(
+            f"""
+            SELECT
+                country_code,
+                anyIf(country_name, country_name != '') AS cname,
+                count() AS events,
+                uniqExact(src_ip) AS ips,
+                max(cloudsentinel_risk_score) AS max_risk,
+                countIf({_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS blocks
+            FROM {tbl}
+            WHERE {base_where}
+            GROUP BY country_code
+            ORDER BY events DESC
+            LIMIT 20
+            """
+        ).result_rows
+        countries = [
+            {
+                "countryCode": str(r[0] or "XX"),
+                "countryName": str(r[1] or r[0] or "Unknown"),
+                "events": int(r[2] or 0),
+                "uniqueIps": int(r[3] or 0),
+                "maxRisk": min(100, int(r[4] or 0)),
+                "blocks": int(r[5] or 0),
+            }
+            for r in country_rows
+        ]
+
+        # 5. MITRE ATT&CK Matrix
+        mitre_rows = client.query(
+            f"""
+            SELECT
+                tech,
+                count() AS events,
+                uniqExact(src_ip) AS ips
+            FROM {tbl}
+            ARRAY JOIN cloudsentinel_mitre_techniques AS tech
+            WHERE {base_where} AND tech != ''
+            GROUP BY tech
+            ORDER BY events DESC
+            LIMIT 30
+            """
+        ).result_rows
+        mitre_matrix = [
+            {"techniqueId": str(r[0]), "events": int(r[1] or 0), "uniqueIps": int(r[2] or 0)}
+            for r in mitre_rows
+        ]
+
+        # 6. Top 25 Commands
+        cmd_rows = client.query(
+            f"""
+            SELECT
+                input,
+                count() AS cnt,
+                uniqExact(src_ip) AS ips,
+                max(cloudsentinel_risk_score) AS max_risk
+            FROM {tbl}
+            WHERE {base_where}
+              AND eventid = 'cloudsentinel.command.input'
+              AND input != ''
+              AND positionCaseInsensitive(input, 'cloudsentinel.') = 0
+              AND positionCaseInsensitive(input, '[redacted]') = 0
+            GROUP BY input
+            ORDER BY cnt DESC
+            LIMIT 25
+            """
+        ).result_rows
+        top_commands = [
+            {
+                "command": str(r[0]),
+                "count": int(r[1] or 0),
+                "uniqueIps": int(r[2] or 0),
+                "maxRisk": min(100, int(r[3] or 0)),
+            }
+            for r in cmd_rows
+            if not _is_noise_text(str(r[0]))
+        ]
+
+        # 7. Top 20 Credentials
+        cred_rows = client.query(
+            f"""
+            SELECT
+                username,
+                password,
+                count() AS cnt
+            FROM {tbl}
+            WHERE {base_where}
+              AND eventid IN ('cloudsentinel.login.failed', 'cloudsentinel.login.success')
+              AND username != ''
+            GROUP BY username, password
+            ORDER BY cnt DESC
+            LIMIT 20
+            """
+        ).result_rows
+        top_credentials = [
+            {"username": str(r[0]), "password": str(r[1] or ""), "count": int(r[2] or 0)}
+            for r in cred_rows
+        ]
+
+        # 8. Real HASSH Fingerprints
+        hassh_rows = client.query(
+            f"""
+            SELECT
+                hassh_md5,
+                anyIf(version, version != '') AS client_ver,
+                count() AS events,
+                uniqExact(src_ip) AS ips
+            FROM {tbl}
+            WHERE {base_where} AND hassh_md5 != ''
+            GROUP BY hassh_md5
+            ORDER BY events DESC
+            LIMIT 25
+            """
+        ).result_rows
+        hassh_fingerprints = []
+        for r in hassh_rows:
+            hval = str(r[0] or "")
+            if not _is_valid_hassh(hval):
+                continue
+            profile = hassh_db.lookup(hval)
+            hassh_fingerprints.append(
+                {
+                    "hash": hval,
+                    "clientVersion": str(r[1] or "unknown"),
+                    "events": int(r[2] or 0),
+                    "uniqueIps": int(r[3] or 0),
+                    "knownProfile": profile.get("name", "") if isinstance(profile, dict) else "",
+                }
+            )
+            if len(hassh_fingerprints) >= 15:
+                break
+
+        # 9. Daily Activity (last 14 active days)
+        daily_rows = client.query(
+            f"""
+            SELECT
+                toString(toDate(timestamp)) AS day,
+                count() AS events,
+                uniqExact(src_ip) AS ips,
+                countIf(eventid = 'cloudsentinel.command.input') AS commands,
+                countIf({_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS blocks
+            FROM {tbl}
+            WHERE {base_where}
+            GROUP BY day
+            ORDER BY day DESC
+            LIMIT 14
+            """
+        ).result_rows
+        daily_activity = [
+            {
+                "day": str(r[0]),
+                "events": int(r[1] or 0),
+                "uniqueIps": int(r[2] or 0),
+                "commands": int(r[3] or 0),
+                "blocks": int(r[4] or 0),
+            }
+            for r in reversed(daily_rows)
+        ]
+
+        # 10. SOAR Actions Breakdown
+        soar_rows = client.query(
+            f"""
+            SELECT
+                if(cloudsentinel_soar_action = '', 'none', cloudsentinel_soar_action) AS act,
+                count() AS cnt
+            FROM {tbl}
+            WHERE {base_where}
+            GROUP BY act
+            ORDER BY cnt DESC
+            """
+        ).result_rows
+        soar_breakdown = [{"action": str(r[0]), "count": int(r[1] or 0)} for r in soar_rows]
+
+        # 11. Recent High-Risk / Command / Block Forensic Events
+        forensic_rows = client.query(
+            f"""
+            SELECT
+                timestamp,
+                src_ip,
+                country_code,
+                eventid,
+                cloudsentinel_risk_score,
+                cloudsentinel_soar_action,
+                mttb_ms,
+                cloudsentinel_mitre_techniques,
+                input
+            FROM {tbl}
+            WHERE {base_where}
+              AND (
+                  cloudsentinel_risk_score >= 30
+                  OR eventid = 'cloudsentinel.command.input'
+                  OR {_action_in("cloudsentinel_soar_action", ENFORCED_BLOCK_ACTIONS)}
+              )
+            ORDER BY timestamp DESC
+            LIMIT 30
+            """
+        ).result_rows
+        recent_forensic = [
+            {
+                "timestamp": _format_ts_iso(r[0]),
+                "srcIp": str(r[1] or ""),
+                "countryCode": str(r[2] or "XX"),
+                "eventid": str(r[3] or ""),
+                "riskScore": min(100, int(r[4] or 0)),
+                "soarAction": str(r[5] or "none"),
+                "mttbMs": round(float(r[6] or 0.0), 2),
+                "mitreTechniques": [str(v) for v in (r[7] or []) if str(v).strip()],
+                "input": str(r[8] or "")[:240],
+            }
+            for r in forensic_rows
+        ]
+
+        return {
+            "firstEventAt": _format_ts_iso(sr[0]),
+            "lastEventAt": _format_ts_iso(sr[1]),
+            "totalSessions": int(sr[2] or 0),
+            "totalAuthSuccesses": int(sr[3] or 0),
+            "protocolCounts": {
+                "http": int(sr[4] or 0),
+                "dns": int(sr[5] or 0),
+                "soar": int(sr[6] or 0),
+            },
+            "riskDistribution": {
+                "low": int(sr[7] or 0),
+                "medium": int(sr[8] or 0),
+                "high": int(sr[9] or 0),
+                "critical": int(sr[10] or 0),
+            },
+            "storage": {
+                "totalStoredRows": storage_rows,
+                "tableBytes": storage_bytes,
+            },
+            "attackerDossiers": dossiers,
+            "countries": countries,
+            "mitreMatrix": mitre_matrix,
+            "topCommands": top_commands,
+            "topCredentials": top_credentials,
+            "hasshFingerprints": hassh_fingerprints,
+            "dailyActivity": daily_activity,
+            "soarActionsBreakdown": soar_breakdown,
+            "recentHighRiskEvents": recent_forensic,
+        }
+    except Exception:
+        return None
+
+
+async def load_intelligence_report_async(settings: Settings) -> dict[str, Any] | None:
+    return await asyncio.to_thread(_load_intelligence_report_from_clickhouse, settings)
 
 
 async def load_war_room_evidence_async(settings: Settings) -> dict[str, Any]:

@@ -42,6 +42,9 @@ class HoneypotSettings(BaseModel):
     http_enabled: bool = False
     dns_enabled: bool = False
     dns_port: int = Field(default=53, ge=1, le=65535)
+    max_connections_per_ip: int = Field(default=30, ge=1)
+    max_connections_total: int = Field(default=500, ge=1)
+    connection_window_seconds: float = Field(default=60.0, gt=0)
     tls_cert_file: str = ""
     tls_key_file: str = ""
 
@@ -294,6 +297,9 @@ class EnvOverrides(BaseSettings):
     cloudsentinel_http_port: int | None = None
     cloudsentinel_dns_enabled: bool | None = None
     cloudsentinel_dns_port: int | None = None
+    cloudsentinel_max_connections_per_ip: int | None = None
+    cloudsentinel_max_connections_total: int | None = None
+    cloudsentinel_connection_window_seconds: float | None = None
     cloudsentinel_tls_enabled: bool | None = None
     cloudsentinel_tls_cert_file: str | None = None
     cloudsentinel_tls_key_file: str | None = None
@@ -440,6 +446,9 @@ def load_settings(
     _set_if_present(settings.honeypot, "http_port", env.cloudsentinel_http_port)
     _set_if_present(settings.honeypot, "dns_enabled", env.cloudsentinel_dns_enabled)
     _set_if_present(settings.honeypot, "dns_port", env.cloudsentinel_dns_port)
+    _set_if_present(settings.honeypot, "max_connections_per_ip", env.cloudsentinel_max_connections_per_ip)
+    _set_if_present(settings.honeypot, "max_connections_total", env.cloudsentinel_max_connections_total)
+    _set_if_present(settings.honeypot, "connection_window_seconds", env.cloudsentinel_connection_window_seconds)
     _set_if_present(settings.tls, "enabled", env.cloudsentinel_tls_enabled)
     _set_if_present(settings.tls, "cert_file", env.cloudsentinel_tls_cert_file)
     _set_if_present(settings.tls, "key_file", env.cloudsentinel_tls_key_file)

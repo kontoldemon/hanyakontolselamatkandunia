@@ -539,11 +539,17 @@ def build_mobile_router(
             )
 
         try:
-            from ...threat_reporter import chat_with_agent
+            from ... import threat_reporter
 
-            response_text = await chat_with_agent(prompt, context)
-            if response_text and "offline" not in response_text.lower():
-                return {"ok": True, "response": response_text}
+            if threat_reporter.chat_with_agent.__module__ != threat_reporter.__name__:
+                response_text = await threat_reporter.chat_with_agent(prompt, context)
+                if response_text and "offline" not in response_text.lower():
+                    return {"ok": True, "response": response_text}
+            else:
+                result = await threat_reporter.chat_with_agent_detailed(prompt, context)
+                response_text = str(result.get("response") or "")
+                if response_text and "offline" not in response_text.lower():
+                    return {"ok": True, **result}
         except Exception as exc:
             logger.warning("mobile_copilot_failed", error=str(exc))
         return {"ok": False, "error": "AI assistant unavailable on sensor"}

@@ -44,7 +44,7 @@ This document covers the web dashboard behavior that is not part of the sensor A
 - Replay timestamps show elapsed time from the first replay entry: `+0:00`, `+4:01:27`. A label appears only when the elapsed time changes by at least one second. The full sensor timestamp is available in the timestamp tooltip.
 - The selected session replay and input cache is keyed by session ID and cleared when the selection changes, so a new session from the same IP does not inherit the old replay.
 - Live command events are appended to the session input, so the `(n) ATK` count updates without a refresh.
-- "Active Intrusions" on the telemetry page counts unique active session IPs from the sessions endpoint. It falls back to the metrics gauge only when the sessions endpoint is unavailable.
+- "Active Intrusions" on the telemetry page and "Connections" on the War Room use the live metrics gauge `active_sessions` (open SSH connections, including idle sessions), falling back to active session rows or the summary when the metrics endpoint is unavailable. Each session is listed separately in the Sessions view so its replay, commands, and `ATK` count belong to that session only; multiple sessions from one IP are not merged.
 - Historical replay, telemetry console history, and old activity rows do not replay their entry animations when a page is opened again.
 
 ## AI Copilot

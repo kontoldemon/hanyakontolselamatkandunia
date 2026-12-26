@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     "Threat Intelligence",
     "HASSH",
     "MITRE ATT&CK",
-    "SOAR",
+    "Automated Containment",
     "ClickHouse",
   ],
 };

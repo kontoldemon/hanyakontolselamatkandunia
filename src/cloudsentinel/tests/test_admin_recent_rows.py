@@ -294,3 +294,36 @@ def test_recent_events_slices_to_requested_limit(
     events = _load_recent_events_from_clickhouse(settings, limit=2)
     assert len(events) == 2
     assert "LIMIT 200" in client.last_query
+
+
+def test_recent_events_include_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = datetime.now(UTC)
+    row = (
+        "cloudsentinel.command.input",
+        "10.1.1.9",
+        "US",
+        "United States",
+        "Test City",
+        "1.5",
+        "2.5",
+        "UTC",
+        "whoami",
+        "root",
+        "toor",
+        "a" * 32,
+        "kex;enc",
+        "SSH-2.0-test",
+        "",
+        "",
+        "",
+        ["T1082"],
+        "none",
+        10,
+        0.0,
+        now,
+        "sess-live-123",
+    )
+    settings, _client = _settings_with_rows(monkeypatch, [row])
+    events = _load_recent_events_from_clickhouse(settings)
+    assert len(events) == 1
+    assert events[0]["session"] == "sess-live-123"

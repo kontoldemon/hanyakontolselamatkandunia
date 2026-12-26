@@ -1,5 +1,10 @@
 package com.cloudsentinel.mobile.ui.copilot
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,9 +29,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.draw.rotate
+import kotlinx.coroutines.delay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -289,43 +298,171 @@ private fun ChatBubble(message: CopilotMessage) {
         bottomStart = if (isUser) 18.dp else 4.dp,
         bottomEnd = if (isUser) 4.dp else 18.dp
     )
+    var showReasoning by remember(message.id) { mutableStateOf(false) }
+    var showTokenDetails by remember(message.id) { mutableStateOf(false) }
+    val hasThinking = !isUser && message.thinking.isNotBlank()
+    val hasMeta = !isUser && (message.thinkingMs > 0L || message.totalMs > 0L || (message.usage?.total_tokens ?: 0) > 0)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
-        Box(
-            modifier = Modifier
-                .widthIn(min = 44.dp, max = 285.dp)
-                .clip(bubbleShape)
-                .background(if (isUser) ElectricBlue else ObsidianCard)
-                .border(
-                    width = if (isUser) 0.dp else 1.dp,
-                    color = if (isUser) Color.Transparent else ObsidianBorder,
-                    shape = bubbleShape
-                )
-                .padding(horizontal = 15.dp, vertical = 11.dp)
+        Column(
+            modifier = Modifier.widthIn(min = 44.dp, max = 295.dp),
+            horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
         ) {
-            Text(
-                text = remember(message.text) { markdownText(message.text) },
-                style = if (isUser) {
-                    MaterialTheme.typography.bodyMedium.copy(
-                        color = Color.White,
-                        lineHeight = 20.sp
+            if (!isUser && (hasThinking || message.thinkingMs > 0L)) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = hasThinking) { showReasoning = !showReasoning }
+                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Thought for ${formatDurationMs(message.thinkingMs)}",
+                        color = TextMutedDark,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium
                     )
-                } else {
-                    MaterialTheme.typography.bodyMedium.copy(
-                        color = TextPrimaryDark,
-                        lineHeight = 21.sp
+                    if (hasThinking) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = if (showReasoning) "Hide reasoning" else "Show reasoning",
+                            tint = TextMutedDark,
+                            modifier = Modifier
+                                .size(14.dp)
+                                .rotate(if (showReasoning) 90f else 0f)
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showReasoning && hasThinking,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(start = 6.dp, bottom = 6.dp, top = 2.dp)
+                            .fillMaxWidth()
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .heightIn(min = 18.dp)
+                                .background(ObsidianBorder)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = message.thinking.trim(),
+                            color = TextMutedDark,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .clip(bubbleShape)
+                    .background(if (isUser) ElectricBlue else ObsidianCard)
+                    .border(
+                        width = if (isUser) 0.dp else 1.dp,
+                        color = if (isUser) Color.Transparent else ObsidianBorder,
+                        shape = bubbleShape
+                    )
+                    .padding(horizontal = 15.dp, vertical = 11.dp)
+            ) {
+                Text(
+                    text = remember(message.text) { markdownText(message.text) },
+                    style = if (isUser) {
+                        MaterialTheme.typography.bodyMedium.copy(
+                            color = Color.White,
+                            lineHeight = 20.sp
+                        )
+                    } else {
+                        MaterialTheme.typography.bodyMedium.copy(
+                            color = TextPrimaryDark,
+                            lineHeight = 21.sp
+                        )
+                    }
+                )
+            }
+
+            if (hasMeta) {
+                val usage = message.usage
+                val outTokens = usage?.output_tokens ?: 0
+                val estPrefix = if (usage?.estimated == true) "~" else ""
+                Row(
+                    modifier = Modifier
+                        .padding(start = 4.dp, top = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(enabled = usage != null) { showTokenDetails = !showTokenDetails }
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (message.thinkingMs > 0L) {
+                        Text(
+                            text = "Thought ${formatDurationMs(message.thinkingMs)}",
+                            color = TextMutedDark,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                    if (message.totalMs > 0L) {
+                        Text(
+                            text = "Total ${formatDurationMs(message.totalMs)}",
+                            color = TextMutedDark,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                    if (outTokens > 0) {
+                        Text(
+                            text = "$estPrefix${formatTokenCount(outTokens)} tok",
+                            color = ElectricBlueSoft,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    if (message.tokensPerSec > 0.0) {
+                        Text(
+                            text = "${message.tokensPerSec.toInt()} tok/s",
+                            color = TextMutedDark,
+                            fontSize = 10.5.sp
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showTokenDetails && usage != null,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    val pureOut = (usage!!.output_tokens - usage.thinking_tokens).coerceAtLeast(0)
+                    Text(
+                        text = "In ${usage.input_tokens}  •  Think ${usage.thinking_tokens}  •  Out $pureOut${if (usage.estimated) " (est.)" else ""}",
+                        color = TextMutedDark,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(start = 6.dp, top = 2.dp)
                     )
                 }
-            )
+            }
         }
     }
 }
 
 @Composable
 private fun ThinkingBubble() {
+    var elapsedMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        val start = System.currentTimeMillis()
+        while (true) {
+            elapsedMs = System.currentTimeMillis() - start
+            delay(100)
+        }
+    }
     val bubbleShape = RoundedCornerShape(
         topStart = 18.dp,
         topEnd = 18.dp,
@@ -352,13 +489,29 @@ private fun ThinkingBubble() {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "CloudSentinel is thinking…",
+                    text = "Thinking ${formatDurationMs(elapsedMs)}",
                     color = TextMutedDark,
-                    fontSize = 13.sp
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
     }
+}
+
+private fun formatDurationMs(ms: Long): String {
+    if (ms <= 0L) return "0.0s"
+    val secs = ms / 1000.0
+    if (secs < 60.0) return String.format(java.util.Locale.US, "%.1fs", secs)
+    val mins = (secs / 60.0).toInt()
+    val rem = (secs % 60.0).toInt()
+    return "${mins}m ${rem}s"
+}
+
+private fun formatTokenCount(count: Int): String {
+    if (count <= 0) return "0"
+    if (count >= 1000) return String.format(java.util.Locale.US, "%.1fk", count / 1000.0)
+    return count.toString()
 }
 
 private fun markdownText(text: String): AnnotatedString {

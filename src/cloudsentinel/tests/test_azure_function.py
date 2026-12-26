@@ -96,8 +96,9 @@ class FakeFunctionApp:
 
 
 class FakeEventGridEvent:
-    def __init__(self, data: dict) -> None:
+    def __init__(self, data: dict, event_time: object | None = None) -> None:
         self.data = data
+        self.event_time = event_time
 
     def get_json(self) -> dict:
         return self.data
@@ -274,3 +275,23 @@ def test_cleanup_expired_deletes_old_rule(monkeypatch) -> None:
     module.cleanup_expired(FakeTimerRequest())
     client = FakeNetworkClient.instances[-1]
     assert client.deleted == ["cs-block-old"]
+
+
+def test_block_ip_records_arm_and_e2e_latency(monkeypatch) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    _set_env(monkeypatch)
+    module = _load_function_app(monkeypatch)
+    FakeNetworkClient.instances.clear()
+    FakeNetworkClient.rules = []
+    FakeQueueClient.instances.clear()
+    ev_time = datetime.now(UTC) - timedelta(milliseconds=50)
+    module.block_ip(
+        FakeEventGridEvent({"ip": "8.8.8.8", "ttl": 120, "reason": "high_risk"}, event_time=ev_time)
+    )
+    q = FakeQueueClient.instances[-1]
+    payload = json.loads(q.messages[0][0])
+    assert payload["ip"] == "8.8.8.8"
+    assert isinstance(payload["arm_ms"], float) and payload["arm_ms"] >= 0.0
+    assert isinstance(payload["e2e_ms"], float) and payload["e2e_ms"] >= 40.0
+    assert "completed_at" in payload

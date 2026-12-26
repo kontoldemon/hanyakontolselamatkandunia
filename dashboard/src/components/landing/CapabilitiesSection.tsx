@@ -88,7 +88,7 @@ export default function CapabilitiesSection() {
                     <ShieldBan size={14} />
                   </div>
                   <h3 className="font-display text-xs sm:text-[13px] font-bold text-text-primary truncate">
-                    Autonomous SOAR Mitigation
+                    Automated Containment
                   </h3>
                 </div>
                 <span className="shrink-0 inline-flex items-center rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-600 dark:text-rose-400 border border-rose-500/20">

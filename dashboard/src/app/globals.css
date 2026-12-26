@@ -436,3 +436,58 @@ input[type="range"]::-moz-range-thumb {
     background-clip: content-box;
   }
 }
+
+/* Shimmering "Thinking" label and smooth collapsible reasoning panel (Copilot). */
+.cs-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(100 116 139) 0%,
+    rgb(100 116 139) 40%,
+    rgb(15 23 42) 50%,
+    rgb(100 116 139) 60%,
+    rgb(100 116 139) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cs-shimmer-slide 1.8s linear infinite;
+}
+
+.dark .cs-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(148 163 184) 0%,
+    rgb(148 163 184) 40%,
+    rgb(248 250 252) 50%,
+    rgb(148 163 184) 60%,
+    rgb(148 163 184) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes cs-shimmer-slide {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.cs-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cs-collapsible[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.cs-collapsible > * {
+  overflow: hidden;
+}

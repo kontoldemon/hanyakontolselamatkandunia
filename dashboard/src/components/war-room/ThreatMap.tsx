@@ -6,6 +6,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { geoEqualEarth, geoGraticule, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import { ThreatLog, useLiveThreatLogs } from "@/lib/liveEvents";
+import LiquidGlassFilter from "@/components/agent/LiquidGlassFilter";
 import { COUNTRY_COORDS, getCountryCode } from "./countryGeoData";
 
 const TARGET = {
@@ -548,18 +549,19 @@ export default function ThreatMap({ onRegionClick, selectedRegion, underAttack =
                         );
                     })()}
 
-                    {/* Custom Glassmorphic Country & Node Tooltip */}
+                    {/* Custom Liquid Glass Country & Node Tooltip */}
+                    <LiquidGlassFilter id="cs-liquid-glass-tooltip" shape="rounded-rect" scale={14} />
                     {tooltipContent && clampedTooltipStyle && (
                         <div
-                            className={`fixed z-[120] pointer-events-none -translate-x-1/2 ${clampedTooltipStyle.isNearTop ? "mt-3" : "-translate-y-full -mt-3"} min-w-[195px] max-w-[275px] rounded-2xl border border-slate-900/15 dark:border-white/20 bg-slate-900/[0.06] dark:bg-black/[0.30] px-3.5 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_16px_36px_rgba(0,0,0,0.35),0_4px_12px_rgba(0,0,0,0.1),inset_0_1px_1px_rgba(255,255,255,0.15)] transition-all duration-150 overflow-hidden`}
+                            className={`fixed z-[120] pointer-events-none -translate-x-1/2 ${clampedTooltipStyle.isNearTop ? "mt-3" : "-translate-y-full -mt-3"} min-w-[195px] max-w-[275px] rounded-2xl border border-white/55 dark:border-white/15 bg-slate-900/[0.06] dark:bg-black/[0.34] px-3.5 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.55),inset_2px_0_5px_rgba(244,63,94,0.06),inset_-2px_0_5px_rgba(6,182,212,0.09)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] transition-all duration-150 overflow-hidden`}
                             style={{
                                 ...clampedTooltipStyle,
-                                backdropFilter: "blur(1.5px)",
-                                WebkitBackdropFilter: "blur(1.5px)",
+                                backdropFilter: "url(#cs-liquid-glass-tooltip) blur(1px) saturate(140%)",
+                                WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
                             }}
                         >
                             {/* Subtle light specular shine on top rim */}
-                            <div className="absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-white/12 dark:from-white/8 to-transparent pointer-events-none rounded-t-2xl" />
+                            <div className="absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-white/12 dark:from-white/[0.04] to-transparent pointer-events-none rounded-t-2xl" />
 
                             <div className="relative flex items-center justify-between gap-2">
                                 <span className="font-display text-xs font-bold tracking-tight text-slate-900 dark:text-white truncate">

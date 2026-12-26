@@ -63,11 +63,11 @@ const FLOW_PHASES: FlowPhase[] = [
   {
     id: "phase-soar",
     step: "03",
-    shortLabel: "SOAR Block",
+    shortLabel: "Auto-Block",
     title: "Automated Firewall Containment",
     subtitle: "Event Grid -> Azure Function -> NSG",
     description:
-      "When risk crosses the SOAR threshold or a known botnet signature matches, the sensor publishes a CloudEvent to Azure Event Grid. An Azure Function inserts a priority 100-199 NSG deny rule with auto-expiry TTL (with local iptables fallback).",
+      "When risk crosses the containment threshold or a known botnet signature matches, the sensor publishes a CloudEvent to Azure Event Grid. An Azure Function inserts a priority 100-199 NSG deny rule with auto-expiry TTL (with local iptables fallback).",
     protocol: "CloudSentinel.BlockRequested -> NSG Priority 100",
     components: ["Event Grid", "Azure Function", "Azure NSG TTL"],
     accentText: "text-rose-600 dark:text-rose-400",

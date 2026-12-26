@@ -5,6 +5,7 @@ export type ThreatLog = {
   timestamp: string;
   epochMs: number;
   ip: string;
+  sessionId?: string;
   country: string;
   countryName?: string;
   asn?: string;
@@ -201,6 +202,7 @@ export type CloudSentinelEvent = {
   eventid?: string;
   timestamp?: string;
   id?: string;
+  session?: string;
   src_ip?: string;
   country_code?: string;
   country?: string;

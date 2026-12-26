@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Sparkles, Send, X, Loader2 } from "lucide-react";
+import { Sparkles, Send, X, Loader2, Mic, MicOff, Trash2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useCapturedSessions, useDashboardStats, useLiveThreatLogs, useSensorOperations } from "@/lib/liveEvents";
@@ -15,21 +15,31 @@ import {
     computeIntelligenceSnapshot,
 } from "./buildAgentPromptContext";
 import AgentMessageList, { buildOfflineFallbackMessage } from "./AgentMessageList";
+import LiquidGlassFilter from "./LiquidGlassFilter";
+import VoiceSpectrumBars from "./VoiceSpectrumBars";
+
+const CHAT_CACHE_KEY = "cs_copilot_history_v1";
+const MAX_CACHED_MESSAGES = 40;
+const INITIAL_AI_MESSAGE: AgentMessage = {
+    role: "ai",
+    content: "Hi! I'm CloudSentinel AI. I can explain threats, navigate to attackers, block IPs, and control the dashboard for you. What would you like to do?",
+};
 
 export default function AIChatAgent() {
     const [isOpen, setIsOpen] = useState(false);
     const [hasUnread, setHasUnread] = useState(false);
-    const [messages, setMessages] = useState<AgentMessage[]>([
-        {
-            role: "ai",
-            content: "Hi! I'm CloudSentinel AI. I can explain threats, navigate to attackers, block IPs, and control the dashboard for you. What would you like to do?",
-        },
-    ]);
+    const [messages, setMessages] = useState<AgentMessage[]>([INITIAL_AI_MESSAGE]);
+    const cacheLoadedRef = useRef(false);
     const [input, setInput] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [isListening, setIsListening] = useState(false);
+    const [isMultiLine, setIsMultiLine] = useState(false);
+    const [voiceError, setVoiceError] = useState<string | null>(null);
+    const [loadingStartedAt, setLoadingStartedAt] = useState(0);
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
+    const recognitionRef = useRef<{ stop: () => void } | null>(null);
     const messagesRef = useRef<AgentMessage[]>(messages);
     const pathname = usePathname();
     const { executeAction, isExecuting } = useAgent();
@@ -98,7 +108,56 @@ export default function AIChatAgent() {
 
     useEffect(() => {
         messagesRef.current = messages;
+        if (!cacheLoadedRef.current) return;
+        const persistable = messages
+            .filter((m) => !m.streaming)
+            .slice(-MAX_CACHED_MESSAGES);
+        try {
+            window.localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(persistable));
+        } catch {
+            // ignore storage quota errors
+        }
     }, [messages]);
+
+    useEffect(() => {
+        const rafId = window.requestAnimationFrame(() => {
+            try {
+                const raw = window.localStorage.getItem(CHAT_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw) as unknown;
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        const valid = parsed.filter(
+                            (m): m is AgentMessage =>
+                                Boolean(m) &&
+                                typeof m === "object" &&
+                                ((m as AgentMessage).role === "user" || (m as AgentMessage).role === "ai") &&
+                                typeof (m as AgentMessage).content === "string",
+                        );
+                        if (valid.length > 0) {
+                            const restored = valid.map((m) => ({ ...m, streaming: false }));
+                            lastAiMsgCountRef.current = restored.filter((m) => m.role === "ai").length;
+                            setMessages(restored);
+                        }
+                    }
+                }
+            } catch {
+                // ignore invalid cached JSON
+            } finally {
+                cacheLoadedRef.current = true;
+            }
+        });
+        return () => window.cancelAnimationFrame(rafId);
+    }, []);
+
+    const handleClearChat = useCallback(() => {
+        setMessages([INITIAL_AI_MESSAGE]);
+        lastAiMsgCountRef.current = 1;
+        try {
+            window.localStorage.removeItem(CHAT_CACHE_KEY);
+        } catch {
+            // ignore
+        }
+    }, []);
 
     const focusedSessionContext = focusedSession
         ? `\nCurrently Viewing Attacker Detail: IP=${focusedSession.ip}, Country=${focusedSession.countryName ?? focusedSession.country}, Client=${focusedSession.client}, HASSH=${focusedSession.fingerprint || "unknown"}, Status=${focusedSession.status}, ISP=${focusedSession.isp ?? "unknown"}, Events=${focusedSession.input?.length ?? 0}, Risk=${focusedSession.riskScore ?? 0}, SOAR=${focusedSession.soarAction ?? "none"}, MITRE=${(focusedSession.mitreTechniques ?? []).join(",") || "none"}`
@@ -188,13 +247,153 @@ export default function AIChatAgent() {
         ]);
     }, []);
 
+    const toggleVoiceInput = useCallback(() => {
+        setVoiceError(null);
+        if (isListening && recognitionRef.current) {
+            recognitionRef.current.stop();
+            setIsListening(false);
+            return;
+        }
+        const win = window as unknown as {
+            SpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                continuous: boolean;
+                onresult: ((e: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null;
+                onerror: ((e: { error?: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+            };
+            webkitSpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                continuous: boolean;
+                onresult: ((e: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null;
+                onerror: ((e: { error?: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+            };
+        };
+        const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+        if (!SpeechRec) {
+            setVoiceError("Voice not supported in this browser");
+            window.setTimeout(() => setVoiceError(null), 3500);
+            return;
+        }
+
+        const baseInput = input.trim();
+        const recognition = new SpeechRec();
+        recognition.lang = "en-US";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        recognition.onresult = (event) => {
+            let finalText = "";
+            let interimText = "";
+            for (let i = 0; i < event.results.length; i++) {
+                const res = event.results[i];
+                const transcript = res[0]?.transcript ?? "";
+                if (res.isFinal) {
+                    finalText += transcript;
+                } else {
+                    interimText += transcript;
+                }
+            }
+            const spoken = (finalText || interimText).trim();
+            const nextVal = baseInput ? `${baseInput} ${spoken}` : spoken;
+            setInput(nextVal);
+            if (inputRef.current) {
+                inputRef.current.style.height = "32px";
+                const nextH = inputRef.current.scrollHeight <= 38 ? 32 : Math.min(inputRef.current.scrollHeight, 108);
+                inputRef.current.style.height = `${nextH}px`;
+                setIsMultiLine(nextH > 32);
+            }
+        };
+        recognition.onerror = (event) => {
+            const code = event?.error ?? "unknown";
+            const msg =
+                code === "not-allowed" || code === "service-not-allowed"
+                    ? "Mic permission denied"
+                    : code === "no-speech"
+                        ? "No speech detected"
+                        : code === "audio-capture"
+                            ? "No microphone found"
+                            : code === "network"
+                                ? "Voice service unavailable"
+                                : `Voice error: ${code}`;
+            setVoiceError(msg);
+            setIsListening(false);
+            window.setTimeout(() => setVoiceError(null), 4000);
+        };
+        recognition.onend = () => {
+            setIsListening(false);
+            recognitionRef.current = null;
+        };
+
+        recognitionRef.current = recognition;
+        setIsListening(true);
+        try {
+            recognition.start();
+        } catch {
+            setVoiceError("Could not start microphone");
+            setIsListening(false);
+            recognitionRef.current = null;
+            window.setTimeout(() => setVoiceError(null), 3500);
+        }
+    }, [isListening, input]);
+
+    useEffect(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        if (!input.trim()) {
+            el.style.height = "32px";
+            return;
+        }
+        el.style.height = "auto";
+        const nextH = el.scrollHeight <= 38 ? 32 : Math.min(el.scrollHeight, 108);
+        el.style.height = `${nextH}px`;
+    }, [input, isMultiLine]);
+
+    useEffect(() => {
+        return () => {
+            recognitionRef.current?.stop();
+        };
+    }, []);
+
     async function handleSend() {
         if (!input.trim() || isLoading || isExecuting) return;
 
         const userMsg = input.trim();
+        const startedAt = Date.now();
+        const prevMessages = messagesRef.current;
         setInput("");
-        setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
+        setIsMultiLine(false);
+        if (inputRef.current) inputRef.current.style.height = "32px";
+        setLoadingStartedAt(startedAt);
         setIsLoading(true);
+
+        const streamingPlaceholder: AgentMessage = {
+            role: "ai",
+            content: "",
+            thinking: "",
+            streaming: true,
+            startedAt,
+        };
+        setMessages((prev) => [...prev, { role: "user", content: userMsg }, streamingPlaceholder]);
+
+        const updateLastAi = (updater: (msg: AgentMessage) => AgentMessage) => {
+            setMessages((prev) => {
+                if (prev.length === 0) return prev;
+                const lastIdx = prev.length - 1;
+                const last = prev[lastIdx];
+                if (last.role !== "ai") return prev;
+                const next = [...prev];
+                next[lastIdx] = updater(last);
+                return next;
+            });
+        };
 
         const contextStr = buildAgentPromptContext({
             pathname,
@@ -205,45 +404,124 @@ export default function AIChatAgent() {
             focusedSessionContext,
             intelligenceSnapshot,
             intelligenceFactsJson,
-            messages,
+            messages: prevMessages,
             userMsg,
         });
 
-        try {
-            const res = await fetch("/api/cloudsentinel/ai-chat", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ prompt: userMsg, context: contextStr }),
-            });
-            const data = await res.json();
-            const isOfflineResponse = data.response === "I am currently offline or cannot reach the LLM provider.";
-            if (data.ok && data.response && !isOfflineResponse) {
-                const { cleanText, postActionContent, actions: parsedActions } = parseActionsFromResponse(data.response);
+        const finalizeMessage = (data: Record<string, unknown>) => {
+            const rawResponse = String(data.response ?? "");
+            const isOfflineResponse = rawResponse === "I am currently offline or cannot reach the LLM provider.";
+            if (data.ok && rawResponse && !isOfflineResponse) {
+                const { cleanText, postActionContent, actions: parsedActions } = parseActionsFromResponse(rawResponse);
                 const isCasual = /^\s*(hi|hello|hey|yo|sup|what'?s?\s*up|good\s*(morning|afternoon|evening|night)|thanks|thank\s*you|ok|okay|cool|nice|great)\b/i.test(userMsg);
                 const finalActions =
-                    parsedActions.length > 0 ? parsedActions : (isCasual ? [] : detectIntentActions(userMsg, data.response, messages));
+                    parsedActions.length > 0 ? parsedActions : (isCasual ? [] : detectIntentActions(userMsg, rawResponse, prevMessages));
 
-                const aiMessage: AgentMessage = {
+                const rawUsage = data.usage as Record<string, unknown> | undefined;
+                updateLastAi((prev) => ({
                     role: "ai",
                     content: cleanText,
                     postActionContent,
                     actions: finalActions.length > 0 ? finalActions : undefined,
                     actionState: finalActions.length > 0 ? "pending" : undefined,
-                };
-                setMessages((prev) => [...prev, aiMessage]);
+                    thinking: typeof data.thinking === "string" ? data.thinking : prev.thinking,
+                    model: typeof data.model === "string" ? data.model : prev.model,
+                    thinkingMs: typeof data.thinking_ms === "number" ? data.thinking_ms : prev.thinkingMs,
+                    totalMs: typeof data.total_ms === "number" ? data.total_ms : Math.max(1, Date.now() - startedAt),
+                    tokensPerSec: typeof data.tokens_per_sec === "number" ? data.tokens_per_sec : undefined,
+                    usage: rawUsage
+                        ? {
+                              inputTokens: Number(rawUsage.input_tokens ?? 0),
+                              outputTokens: Number(rawUsage.output_tokens ?? 0),
+                              thinkingTokens: Number(rawUsage.thinking_tokens ?? 0),
+                              totalTokens: Number(rawUsage.total_tokens ?? 0),
+                              estimated: Boolean(rawUsage.estimated),
+                          }
+                        : undefined,
+                    streaming: false,
+                    startedAt,
+                }));
             } else if (data.error === "auth_failed") {
-                setMessages((prev) => [
-                    ...prev,
-                    {
-                        role: "ai",
-                        content: "Authentication failed. The configured CLOUDSENTINEL_ADMIN_TOKEN is invalid or mismatched. Please verify your admin token configuration.",
-                    },
-                ]);
+                updateLastAi(() => ({
+                    role: "ai",
+                    content: "Authentication failed. The configured CLOUDSENTINEL_ADMIN_TOKEN is invalid or mismatched. Please verify your admin token configuration.",
+                    streaming: false,
+                }));
             } else {
-                setMessages((prev) => [...prev, buildOfflineFallbackMessage(userMsg, messages)]);
+                updateLastAi(() => ({ ...buildOfflineFallbackMessage(userMsg, prevMessages), streaming: false }));
+            }
+        };
+
+        try {
+            const res = await fetch("/api/cloudsentinel/ai-chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ prompt: userMsg, context: contextStr, stream: true }),
+            });
+
+            const contentType = res.headers.get("content-type") ?? "";
+            if (contentType.includes("application/x-ndjson") && res.body) {
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+                let sawDone = false;
+                let accumulatedThinking = "";
+                let accumulatedText = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    let nlIdx = buffer.indexOf("\n");
+                    while (nlIdx !== -1) {
+                        const line = buffer.slice(0, nlIdx).trim();
+                        buffer = buffer.slice(nlIdx + 1);
+                        if (line) {
+                            try {
+                                const evt = JSON.parse(line) as Record<string, unknown>;
+                                if (evt.type === "thinking" && typeof evt.delta === "string") {
+                                    accumulatedThinking += evt.delta;
+                                    const nextThink = accumulatedThinking;
+                                    updateLastAi((prev) => ({ ...prev, thinking: nextThink }));
+                                } else if (evt.type === "text" && typeof evt.delta === "string") {
+                                    accumulatedText += evt.delta;
+                                    const nextText = accumulatedText
+                                        .replace(/\[ACTION:[\s\S]*$/i, "")
+                                        .replace(/<\/?post_action_explanation>/gi, "")
+                                        .trimEnd();
+                                    updateLastAi((prev) => ({
+                                        ...prev,
+                                        content: nextText,
+                                        thinkingMs: prev.thinkingMs ?? Math.max(1, Date.now() - startedAt),
+                                    }));
+                                } else if (evt.type === "done") {
+                                    sawDone = true;
+                                    finalizeMessage(evt);
+                                } else if (evt.type === "error") {
+                                    sawDone = true;
+                                    finalizeMessage({ ok: false, error: evt.error });
+                                }
+                            } catch {
+                                // Ignore malformed partial NDJSON line
+                            }
+                        }
+                        nlIdx = buffer.indexOf("\n");
+                    }
+                }
+                if (!sawDone) {
+                    finalizeMessage({
+                        ok: Boolean(accumulatedText.trim()),
+                        response: accumulatedText,
+                        thinking: accumulatedThinking,
+                        total_ms: Math.max(1, Date.now() - startedAt),
+                    });
+                }
+            } else {
+                const data = (await res.json()) as Record<string, unknown>;
+                finalizeMessage(data);
             }
         } catch {
-            setMessages((prev) => [...prev, buildOfflineFallbackMessage(userMsg, messages)]);
+            updateLastAi(() => ({ ...buildOfflineFallbackMessage(userMsg, prevMessages), streaming: false }));
         } finally {
             setIsLoading(false);
         }
@@ -251,23 +529,33 @@ export default function AIChatAgent() {
 
     return (
         <>
-            {/* Floating Launcher Button with Smooth Scale & Fade */}
+            <LiquidGlassFilter id="cs-liquid-glass-lens" shape="circle" scale={20} />
+            <LiquidGlassFilter id="cs-liquid-glass-panel" shape="rounded-rect" scale={16} />
+
+            {/* Floating Launcher Button with Optical Edge Refraction (Liquid Glass) */}
             <button
                 onClick={() => setIsOpen(true)}
                 aria-label={hasUnread ? "Open CloudSentinel Copilot, new reply" : "Open CloudSentinel Copilot"}
                 className={cn(
-                    "fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-[75] w-12 h-12 md:w-13 md:h-13 rounded-full bg-transparent border border-white/40 dark:border-white/30 shadow-[0_4px_16px_rgba(0,0,0,0.25),inset_0_1px_1px_rgba(255,255,255,0.35)] flex items-center justify-center text-slate-800 dark:text-white group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                    "fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-[75] w-12 h-12 md:w-13 md:h-13 rounded-full bg-white/[0.12] dark:bg-black/[0.22] border border-white/60 dark:border-white/18 shadow-[0_8px_24px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.75),inset_0_-2px_4px_rgba(59,130,246,0.14),inset_2px_0_4px_rgba(244,63,94,0.08),inset_-2px_0_4px_rgba(6,182,212,0.12)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.48),inset_0_1px_1px_rgba(255,255,255,0.2),inset_0_-1.5px_3px_rgba(59,130,246,0.08)] flex items-center justify-center text-slate-800 dark:text-white group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-visible",
                     isOpen
                         ? "opacity-0 scale-75 translate-y-2 pointer-events-none"
-                        : "opacity-100 scale-100 translate-y-0 pointer-events-auto hover:scale-105 active:scale-95 hover:border-blue-400/60"
+                        : "opacity-100 scale-100 translate-y-0 pointer-events-auto hover:scale-105 active:scale-95 hover:border-white/80 dark:hover:border-white/30"
                 )}
-                style={{ backdropFilter: "blur(0.8px)", WebkitBackdropFilter: "blur(0.8px)" }}
+                style={{
+                    backdropFilter: "url(#cs-liquid-glass-lens) blur(0.6px) saturate(140%)",
+                    WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
+                }}
             >
-                {/* Clear curved glass specular shine on top half */}
-                <div className="absolute inset-0 rounded-full bg-gradient-to-b from-white/20 via-transparent to-transparent pointer-events-none" />
-                <Sparkles size={20} className="text-blue-500 dark:text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+                {/* Curved specular highlight arc */}
+                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.08)_38%,transparent_65%)] dark:bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.16)_0%,rgba(255,255,255,0.03)_36%,transparent_62%)] pointer-events-none" />
+                {/* Bottom caustic bounce glint */}
+                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_70%_84%,rgba(59,130,246,0.22)_0%,transparent_48%)] dark:bg-[radial-gradient(circle_at_70%_84%,rgba(59,130,246,0.12)_0%,transparent_48%)] pointer-events-none" />
+                {/* Crisp hairline glass rim */}
+                <div className="absolute inset-[1px] rounded-full border border-white/40 dark:border-white/10 pointer-events-none" />
+                <Sparkles size={20} className="relative z-10 text-blue-500 dark:text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.55)]" />
                 {hasUnread && (
-                    <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-rose-500 ring-2 ring-white/90 dark:ring-[#0a0a0a] shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse" />
+                    <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-rose-500 ring-2 ring-white/90 dark:ring-[#0a0a0a] shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse z-20" />
                 )}
             </button>
 
@@ -275,12 +563,15 @@ export default function AIChatAgent() {
             <div
                 ref={panelRef}
                 className={cn(
-                    "fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-[75] bg-slate-900/[0.06] dark:bg-black/[0.38] max-md:bg-white/95 max-md:dark:bg-[#0a0a0a]/95 border border-slate-900/15 dark:border-white/20 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.2)] rounded-2xl flex flex-col overflow-hidden origin-bottom transition-all duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] w-[calc(100vw-32px)] md:w-96 h-[500px] max-h-[75dvh]",
+                    "fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-[75] bg-slate-900/[0.06] dark:bg-black/[0.34] max-md:bg-white/95 max-md:dark:bg-[#0a0a0a]/95 border border-white/55 dark:border-white/15 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.55),inset_2px_0_5px_rgba(244,63,94,0.06),inset_-2px_0_5px_rgba(6,182,212,0.09)] dark:shadow-[0_24px_50px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.14)] rounded-2xl flex flex-col overflow-hidden origin-bottom transition-all duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] w-[calc(100vw-32px)] md:w-96 h-[500px] max-h-[75dvh]",
                     isOpen
                         ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
                         : "opacity-0 scale-95 translate-y-14 pointer-events-none"
                 )}
-                style={{ backdropFilter: "blur(1.5px)", WebkitBackdropFilter: "blur(1.5px)" }}
+                style={{
+                    backdropFilter: "url(#cs-liquid-glass-panel) blur(1px) saturate(140%)",
+                    WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
+                }}
             >
             {/* Subtle light specular shine on top rim */}
             <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-white/12 dark:from-white/8 to-transparent pointer-events-none rounded-t-2xl" />
@@ -305,6 +596,18 @@ export default function AIChatAgent() {
                     )}
                 </div>
                 <div className="flex items-center gap-0.5">
+                    {messages.length > 1 && (
+                        <button
+                            type="button"
+                            onClick={handleClearChat}
+                            disabled={isLoading || isExecuting}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center hover:bg-rose-500/10 text-slate-400 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg transition-colors cursor-pointer disabled:opacity-40"
+                            aria-label="Clear chat history"
+                            title="Clear cached chat history"
+                        >
+                            <Trash2 size={13.5} />
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={closeChat}
@@ -320,43 +623,100 @@ export default function AIChatAgent() {
                 scrollRef={scrollRef}
                 messages={messages}
                 isLoading={isLoading}
+                loadingStartedAt={loadingStartedAt}
                 isExecuting={isExecuting}
                 onApprove={handleActionApprove}
                 onDeny={handleActionDeny}
             />
 
                     <div className="relative p-2.5 bg-white/[0.06] dark:bg-black/[0.15] border-t border-white/30 dark:border-white/15 shrink-0">
-                        <div className="flex items-end gap-2">
+                        <div
+                            className={cn(
+                                "flex rounded-2xl border bg-white/45 dark:bg-black/30 pl-3.5 pr-1.5 py-1 transition-[border-color,box-shadow,background-color] shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)] backdrop-blur-sm",
+                                isMultiLine ? "flex-col items-stretch gap-1 pt-2 pb-1.5" : "flex-row items-center gap-1.5",
+                                isListening
+                                    ? "border-rose-400/60 ring-1 ring-rose-400/30"
+                                    : voiceError
+                                        ? "border-rose-400/70"
+                                        : "border-white/45 dark:border-white/20 focus-within:border-blue-500/60",
+                            )}
+                        >
                             <textarea
                                 ref={inputRef}
                                 rows={1}
                                 value={input}
                                 onChange={(e) => {
-                                    setInput(e.target.value);
-                                    e.target.style.height = "auto";
-                                    e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+                                    const val = e.target.value;
+                                    setInput(val);
+                                    if (!val.trim()) {
+                                        e.target.style.height = "32px";
+                                        setIsMultiLine(false);
+                                        return;
+                                    }
+                                    e.target.style.height = "32px";
+                                    const nextH = e.target.scrollHeight <= 38 ? 32 : Math.min(e.target.scrollHeight, 108);
+                                    e.target.style.height = `${nextH}px`;
+                                    // Hysteresis: switch to bottom-right buttons once wrapped, stay there until clearly short
+                                    if (!isMultiLine && (val.includes("\n") || nextH > 32)) {
+                                        setIsMultiLine(true);
+                                    } else if (isMultiLine && !val.includes("\n") && val.length < 28) {
+                                        setIsMultiLine(false);
+                                    }
                                 }}
                                 onKeyDown={(e) => {
                                     if (e.key === "Enter" && !e.shiftKey) {
                                         e.preventDefault();
                                         handleSend();
-                                        e.currentTarget.style.height = "auto";
+                                        e.currentTarget.style.height = "32px";
+                                        setIsMultiLine(false);
                                     }
                                 }}
-                                placeholder={isExecuting ? "Agent is working..." : "Ask or command the agent..."}
+                                placeholder={voiceError ?? (isListening ? "Listening..." : isExecuting ? "Agent is working..." : "Ask or command the agent...")}
                                 disabled={isExecuting}
-                                className="w-full flex-1 min-w-0 bg-white/40 dark:bg-black/30 border border-white/40 dark:border-white/20 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-blue-500/60 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 disabled:opacity-50 resize-none overflow-hidden block transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.1)] text-left backdrop-blur-sm"
-                                style={{ minHeight: "40px" }}
+                                className={cn(
+                                    "w-full min-w-0 bg-transparent border-0 text-xs leading-[20px] outline-none text-slate-900 dark:text-white disabled:opacity-50 resize-none overflow-hidden block text-left",
+                                    isMultiLine ? "py-1 pr-2" : "flex-1 py-[6px]",
+                                    voiceError
+                                        ? "placeholder:text-rose-500 dark:placeholder:text-rose-400"
+                                        : "placeholder:text-slate-500 dark:placeholder:text-slate-400",
+                                )}
+                                style={{ height: "32px", minHeight: "32px", maxHeight: "108px" }}
                             />
-                            <button
-                                type="button"
-                                onClick={handleSend}
-                                disabled={!input.trim() || isLoading || isExecuting}
-                                aria-label="Send message"
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition-all active:scale-95 bg-blue-600 hover:bg-blue-500 shadow-[0_0_10px_rgba(37,99,235,0.4)] disabled:bg-blue-600/20 disabled:text-blue-500/50 disabled:shadow-none dark:disabled:bg-blue-500/20 dark:disabled:text-blue-200/50"
-                            >
-                                <Send size={16} />
-                            </button>
+                            <div className={cn("flex items-center gap-1.5 shrink-0", isMultiLine && "justify-end")}>
+                                {isListening && (
+                                    <VoiceSpectrumBars active={isListening} barCount={10} />
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={toggleVoiceInput}
+                                    disabled={isExecuting || isLoading}
+                                    aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                                    title={isListening ? "Stop listening" : "Voice input"}
+                                    className={cn(
+                                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-40 cursor-pointer",
+                                        isListening
+                                            ? "bg-rose-500 text-white shadow-[0_0_10px_rgba(244,63,94,0.45)] animate-pulse"
+                                            : "text-slate-500 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-white/10 hover:text-blue-600 dark:hover:text-blue-400",
+                                    )}
+                                >
+                                    {isListening ? <MicOff size={15} /> : <Mic size={15} />}
+                                </button>
+                                {input.trim().length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            void handleSend();
+                                            setIsMultiLine(false);
+                                            if (inputRef.current) inputRef.current.style.height = "32px";
+                                        }}
+                                        disabled={isLoading || isExecuting}
+                                        aria-label="Send message"
+                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white transition-all active:scale-95 bg-blue-600 hover:bg-blue-500 shadow-[0_0_10px_rgba(37,99,235,0.4)] disabled:opacity-50 animate-in zoom-in-75 fade-in duration-150 cursor-pointer"
+                                    >
+                                        <Send size={14} className="translate-y-[0.5px]" />
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
         </div>

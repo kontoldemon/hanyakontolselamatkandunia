@@ -24,12 +24,28 @@ export interface AgentAction {
   params: Record<string, string>;
 }
 
+export interface AgentTokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  thinkingTokens: number;
+  totalTokens: number;
+  estimated?: boolean;
+}
+
 export interface AgentMessage {
   role: "user" | "ai";
   content: string;
   postActionContent?: string;
   actions?: AgentAction[];
   actionState?: "pending" | "approved" | "executing" | "done" | "denied";
+  thinking?: string;
+  model?: string;
+  thinkingMs?: number;
+  totalMs?: number;
+  tokensPerSec?: number;
+  usage?: AgentTokenUsage;
+  streaming?: boolean;
+  startedAt?: number;
 }
 
 export const UI_TARGETS: Record<string, { page: string; label: string }> = {
@@ -42,8 +58,8 @@ export const UI_TARGETS: Record<string, { page: string; label: string }> = {
   "settings.deception_level": { page: "/settings", label: "Deception level" },
   "settings.hassh_action":    { page: "/settings", label: "HASSH action" },
   "settings.hassh_threshold": { page: "/settings", label: "HASSH confidence threshold" },
-  "settings.soar_trigger":    { page: "/settings", label: "SOAR trigger condition" },
-  "settings.soar_execution":  { page: "/settings", label: "SOAR execution path" },
+  "settings.soar_trigger":    { page: "/settings", label: "Auto-response trigger condition" },
+  "settings.soar_execution":  { page: "/settings", label: "Auto-response execution path" },
   "settings.fake_keys":       { page: "/settings", label: "Fake AWS keys injection" },
   "socket.fullscreen":        { page: "/settings", label: "Socket telemetry fullscreen" },
   "replay.fullscreen":        { page: "/sessions", label: "Replay fullscreen" },
@@ -65,7 +81,7 @@ function labelForAction(type: AgentActionType, param: string): { label: string; 
     case "navigate_session":
       return { label: `View attacker ${param}`, description: "Navigate to Sessions and show full details" };
     case "block_ip":
-      return { label: `Block IP ${param}`, description: "Apply a SOAR firewall block at the sensor" };
+      return { label: `Block IP ${param}`, description: "Apply an automated firewall block at the sensor" };
     case "navigate_page": {
       const names: Record<string, string> = {
         "/dashboard": "War Room",
@@ -130,7 +146,16 @@ export function parseActionsFromResponse(aiText: string): { cleanText: string; p
     return "";
   }).replace(/\n{3,}/g, "\n\n").trim();
 
-  return { cleanText, postActionContent, actions };
+  const finalClean =
+    actions.length === 0 && postActionContent
+      ? [cleanText, postActionContent].filter(Boolean).join("\n\n")
+      : cleanText;
+
+  return {
+    cleanText: finalClean,
+    postActionContent: actions.length > 0 ? postActionContent : undefined,
+    actions,
+  };
 }
 
 export { detectIntentActions } from "./agentIntentDetector";

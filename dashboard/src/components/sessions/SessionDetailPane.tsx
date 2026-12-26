@@ -5,6 +5,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import type { CapturedSession } from "@/lib/liveEvents";
 import TerminalReplay from "@/components/sessions/TerminalReplay";
+import MitreHoverCard from "@/components/sessions/MitreHoverCard";
+import LiquidGlassFilter from "@/components/agent/LiquidGlassFilter";
 import ScrollDownHint from "@/components/ui/ScrollDownHint";
 import {
     blockStateText,
@@ -12,33 +14,6 @@ import {
     formatSoarAction,
     isBlockEffective,
 } from "@/components/sessions/SessionListRow";
-
-const MITRE_NAMES: Record<string, string> = {
-    "T1059": "Command & Scripting",
-    "T1059.004": "Unix Shell",
-    "T1087": "Account Discovery",
-    "T1087.001": "Local Accounts",
-    "T1078": "Valid Accounts",
-    "T1110": "Brute Force",
-    "T1105": "Ingress Tool Transfer",
-    "T1222": "Permissions Modification",
-    "T1222.002": "Linux Permissions",
-    "T1496": "Resource Hijacking",
-    "T1046": "Network Scanning",
-    "T1552": "Unsecured Credentials",
-    "T1552.004": "Private Keys",
-    "T1098": "Account Manipulation",
-    "T1098.004": "SSH Authorized Keys",
-    "T1057": "Process Discovery",
-    "T1082": "System Info Discovery",
-    "T1053": "Scheduled Task/Job",
-    "T1053.003": "Cron Job",
-    "T1033": "System Owner Discovery",
-    "T1016": "Network Config Discovery",
-    "T1049": "System Network Discovery",
-    "T1571": "Non-Standard Port",
-    "T1562": "Impair Defenses",
-};
 
 interface SessionDetailPaneProps {
     selectedSessionId: string | null;
@@ -121,12 +96,12 @@ export default function SessionDetailPane({
             ? "Azure NSG Deny Rule"
             : rawSoarAction.includes("iptables")
                 ? "Linux Netfilter / iptables"
-                : "SOAR Block Rule"
+                : "Automated Block Rule"
         : rawSoarAction.includes("dry_run")
             ? "Dry-run (not enforced)"
             : "Monitor only";
     const responsePipeline = selectedBlocked
-        ? "Automated SOAR Trigger"
+        ? "Automated Containment Trigger"
         : rawSoarAction.includes("dry_run")
             ? "Dry-run Policy"
             : "Detection only";
@@ -235,8 +210,8 @@ export default function SessionDetailPane({
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab("soar")}
-                                        title="SOAR Response & Defense"
-                                        aria-label="SOAR Response & Defense"
+                                        title="Automated Response & Containment"
+                                        aria-label="Automated Response & Containment"
                                         className={cn(
                                             "flex items-center justify-center py-2.5 px-2 rounded-md transition-all",
                                             activeTab === "soar"
@@ -259,7 +234,7 @@ export default function SessionDetailPane({
                                     <div
                                         ref={scrollRef}
                                         onScroll={handleScroll}
-                                        className="flex-1 min-h-0 overflow-y-auto terminal-scrollbar pr-0.5 space-y-3 pb-8"
+                                        className="flex-1 min-h-0 overflow-y-auto terminal-scrollbar px-0.5 space-y-3 pb-8"
                                     >
                                         {activeTab === "forensics" && (
                                             <div className="flex flex-col gap-2.5">
@@ -398,23 +373,9 @@ export default function SessionDetailPane({
 
                                                 {selectedView.mitreTechniques && selectedView.mitreTechniques.length > 0 ? (
                                                     <div className="flex flex-col gap-1.5 font-mono">
+                                                        <LiquidGlassFilter id="cs-liquid-glass-mitre" shape="rounded-rect" scale={14} />
                                                         {selectedView.mitreTechniques.map((technique) => (
-                                                            <div
-                                                                key={technique}
-                                                                className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-500/[0.06] border border-red-500/15 text-xs hover:bg-red-500/10 transition-colors gap-2"
-                                                            >
-                                                                <div className="flex flex-col min-w-0">
-                                                                    <span className="text-red-600 dark:text-red-300 font-semibold tracking-tight">{technique}</span>
-                                                                    {MITRE_NAMES[technique] && (
-                                                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans truncate">
-                                                                            {MITRE_NAMES[technique]}
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <span className="text-[9.5px] font-mono text-red-500 font-bold px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20 shrink-0">
-                                                                    HIT
-                                                                </span>
-                                                            </div>
+                                                            <MitreHoverCard key={technique} techniqueId={technique} />
                                                         ))}
                                                     </div>
                                                 ) : (
@@ -450,7 +411,7 @@ export default function SessionDetailPane({
                                                         title="Click to copy full action name"
                                                     >
                                                         <div className="flex items-center justify-between mb-0.5">
-                                                            <span className="text-[10px] text-slate-400 font-sans">SOAR Action</span>
+                                                            <span className="text-[10px] text-slate-400 font-sans">Containment Action</span>
                                                             {copiedField === "action" ? (
                                                                 <span className="text-[9px] text-emerald-500 font-semibold flex items-center gap-0.5"><Check size={10} /> Copied!</span>
                                                             ) : (
@@ -486,7 +447,7 @@ export default function SessionDetailPane({
 
                                                 <div className="p-2.5 rounded-lg bg-blue-500/5 border border-blue-500/15 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
                                                     <p className="font-semibold text-blue-600 dark:text-blue-400 mb-0.5">
-                                                        SOAR Security Response
+                                                        Automated Containment Response
                                                     </p>
                                                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
                                                         {selectedBlocked

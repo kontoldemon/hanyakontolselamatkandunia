@@ -587,3 +587,16 @@ def test_hassh_known_table_has_no_duplicate_or_nested_entries() -> None:
         assert duplicates == [], duplicates
         assert all(isinstance(value, ast.Dict) for value in node.values)
     assert checked
+
+
+def test_runtime_config_soar_dry_run_applies_to_engine(tmp_path) -> None:
+    from cloudsentinel.runtime_config import RuntimeConfigStore
+    from cloudsentinel.soar import SOAREngine
+
+    settings = Settings()
+    soar = SOAREngine()
+    store = RuntimeConfigStore(settings, path=tmp_path / "runtime.json", soar=soar)
+    updated = store.update({"soar": {"dry_run": True}})
+    assert updated["soar"]["dry_run"] is True
+    assert settings.soar.firewall_dry_run is True
+    assert soar.firewall_dry_run is True

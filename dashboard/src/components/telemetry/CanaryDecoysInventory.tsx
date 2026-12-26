@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Shield } from "lucide-react";
+import StatusDotHover from "@/components/ui/StatusDotHover";
 
 type Decoy = {
     path: string;
@@ -54,14 +55,22 @@ export default function CanaryDecoysInventory() {
                 <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
                     <Shield size={14} className="text-emerald-500" /> Canary Decoys &amp; Honey-Tokens
                 </h3>
-                <div
-                    className="flex items-center gap-2 shrink-0"
-                    title={status === "offline" ? "Sensor unreachable" : `${decoys.length} Decoys Armed`}
-                >
+                <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                         {status === "offline" ? "0" : decoys.length}
                     </span>
-                    <span className={`w-2 h-2 rounded-full ${status === "live" ? "bg-emerald-500" : status === "loading" ? "bg-amber-500" : "bg-rose-500"}`} />
+                    <StatusDotHover
+                        tone={status === "live" ? "green" : status === "loading" ? "yellow" : "red"}
+                        title="Decoy Inventory"
+                        statusLabel={status === "live" ? "Armed" : status === "loading" ? "Loading" : "Offline"}
+                        description={
+                            status === "live"
+                                ? `${decoys.length} decoy and canary files are loaded inside the virtual filesystem.`
+                                : status === "loading"
+                                    ? "Fetching active decoy inventory from the sensor."
+                                    : "Sensor decoy endpoint is currently unreachable."
+                        }
+                    />
                 </div>
             </div>
             <div className="p-4 sm:p-5">
@@ -80,10 +89,15 @@ export default function CanaryDecoysInventory() {
                                     <span className="text-xs font-semibold text-slate-900 dark:text-white truncate" title={decoy.label}>
                                         {decoy.label}
                                     </span>
-                                    <span
-                                        title={decoy.canary ? `Canary (${decoy.type})` : `Armed (${decoy.type})`}
-                                        aria-label={decoy.canary ? "Canary" : "Armed"}
-                                        className={`w-2 h-2 rounded-full shrink-0 ${decoy.canary ? "bg-emerald-500" : "bg-amber-500"}`}
+                                    <StatusDotHover
+                                        tone={decoy.canary ? "green" : "yellow"}
+                                        title={decoy.label}
+                                        statusLabel={decoy.canary ? "Canary" : "Decoy"}
+                                        description={
+                                            decoy.canary
+                                                ? `High-signal ${decoy.type} honey-token that raises risk immediately when accessed.`
+                                                : `Standard ${decoy.type} lure file planted inside the sandbox (${decoy.size_bytes} bytes).`
+                                        }
                                     />
                                 </div>
                                 <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-slate-500 dark:text-slate-400 min-w-0">

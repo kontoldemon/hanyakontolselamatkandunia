@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import time
 from typing import Any, Callable
 
 from fastapi import APIRouter, Depends
 
-from ...config import Settings
+from ...config import Settings, secret_to_str
 from ...pipeline import EventPipeline
+from ...vfs import VirtualFileSystem
 from .. import queries
 from ..block_state import count_active_blocks
 
@@ -164,5 +166,222 @@ def build_analytics_router(
         if not isinstance(stats, dict):
             return {"available": False}
         return {"available": True, **stats}
+
+    @router.get("/intelligence/report", dependencies=[Depends(require_auth)])
+    async def intelligence_report() -> dict[str, Any]:
+        generated_at = datetime.now(timezone.utc).isoformat()
+        truth = await queries.load_truth_summary_async(settings)
+        ch_report = await queries.load_intelligence_report_async(settings)
+
+        # Runtime metrics snapshot
+        runtime_metrics: dict[str, Any] = {}
+        uptime_seconds = 0.0
+        active_block_count = 0
+        try:
+            from ...metrics import get_metrics
+
+            metrics = get_metrics()
+            uptime_seconds = max(0.0, time.time() - metrics.start_time)
+            active_block_count = await count_active_blocks(
+                settings.redis.url,
+                len(metrics.blocked_ips),
+            )
+            mttb_value = metrics.mttb_ms or await queries.load_latest_mttb_async(settings)
+            runtime_metrics = {
+                "activeSessions": int(metrics.active_sessions),
+                "totalConnections": int(metrics.total_connections),
+                "totalAuthFailures": int(metrics.total_auth_failures),
+                "totalAuthSuccesses": int(metrics.total_auth_successes),
+                "totalCommands": int(metrics.total_commands),
+                "totalBlocks": int(metrics.total_blocks),
+                "totalBlocksIptables": int(metrics.total_blocks_iptables),
+                "blockedIpsCurrent": int(active_block_count),
+                "mttbMs": round(float(mttb_value or 0.0), 2),
+                "uptimeSeconds": round(uptime_seconds, 1),
+            }
+        except Exception:
+            pass
+
+        # Decoy inventory snapshot
+        decoy_items: list[dict[str, Any]] = []
+        try:
+            from .runtime_config import DECOY_META
+
+            vfs = VirtualFileSystem.for_deception(
+                settings.deception.level,
+                settings.deception.seed_canary_keys,
+            )
+            for path, (label, kind, canary) in DECOY_META.items():
+                entry = vfs.stat(path)
+                if entry is None or entry.get("type") != "file":
+                    continue
+                decoy_items.append(
+                    {
+                        "path": path,
+                        "label": label,
+                        "type": kind,
+                        "canary": canary,
+                        "size_bytes": int(entry.get("size") or 0),
+                    }
+                )
+        except Exception:
+            pass
+
+        # Anomaly engine snapshot
+        raw_anomaly = getattr(anomaly, "stats", None)
+        anomaly_diag = (
+            {"available": True, **raw_anomaly}
+            if isinstance(raw_anomaly, dict)
+            else {"available": False}
+        )
+
+        # SOAR runtime diagnostics
+        soar_diag = {
+            "activeProfile": settings.soar.active_profile,
+            "trigger": settings.soar.trigger,
+            "riskThreshold": settings.soar.risk_threshold,
+            "blockTtlSeconds": settings.soar.block_ttl,
+            "firewallEnabled": settings.soar.firewall_enabled,
+            "firewallDryRun": settings.soar.firewall_dry_run,
+            "eventGridEnabled": settings.soar.eventgrid_enabled,
+            "eventGridConfigured": bool(settings.soar.eventgrid_topic_endpoint),
+            "mttbTargetMs": settings.soar.mttb_target_ms,
+            "activeBlockedIpsCount": active_block_count,
+            "allowlistCount": len(settings.soar.allowlist),
+        }
+
+        # ClickHouse storage diagnostics
+        ch_storage = (ch_report or {}).get("storage") or {}
+        table_bytes = int(ch_storage.get("tableBytes", 0) or 0)
+        clickhouse_diag = {
+            "enabled": bool(settings.clickhouse.enabled),
+            "healthy": ch_report is not None or truth is not None,
+            "host": settings.clickhouse.host,
+            "port": settings.clickhouse.port,
+            "database": settings.clickhouse.database,
+            "table": settings.clickhouse.table,
+            "batchSize": settings.clickhouse.batch_size,
+            "flushIntervalSeconds": settings.clickhouse.flush_interval_seconds,
+            "totalStoredRows": int(ch_storage.get("totalStoredRows", 0) or 0),
+            "tableBytes": table_bytes,
+            "tableSizeMb": round(table_bytes / (1024 * 1024), 2) if table_bytes > 0 else 0.0,
+        }
+
+        # Executive summary combining authoritative ClickHouse + runtime fallback
+        t = truth or {}
+        c = ch_report or {}
+        total_events = int(t.get("total_events", 0) or 0)
+        protocol_counts = c.get("protocolCounts") or {"http": 0, "dns": 0, "soar": 0}
+        ssh_events = max(
+            0,
+            total_events
+            - int(protocol_counts.get("http", 0))
+            - int(protocol_counts.get("dns", 0))
+            - int(protocol_counts.get("soar", 0)),
+        )
+
+        executive_summary = {
+            "totalEvents": total_events,
+            "uniqueIps": int(t.get("unique_ips", 0) or 0),
+            "uniqueCountries": int(t.get("unique_countries", 0) or 0),
+            "totalSessions": int(c.get("totalSessions", 0) or 0),
+            "activeSessions": int(t.get("active_sessions", runtime_metrics.get("activeSessions", 0)) or 0),
+            "totalConnections": int(t.get("total_connections", runtime_metrics.get("totalConnections", 0)) or 0),
+            "totalAuthFailures": int(t.get("total_auth_failures", runtime_metrics.get("totalAuthFailures", 0)) or 0),
+            "totalAuthSuccesses": int(c.get("totalAuthSuccesses", runtime_metrics.get("totalAuthSuccesses", 0)) or 0),
+            "totalCommands": int(t.get("total_commands", runtime_metrics.get("totalCommands", 0)) or 0),
+            "uniqueCommands": int(t.get("unique_commands", 0) or 0),
+            "totalBlocks": int(t.get("total_blocks", runtime_metrics.get("totalBlocks", 0)) or 0),
+            "blockedIpsCurrent": int(t.get("blocked_ips_current", active_block_count) or 0),
+            "avgRisk": round(float(t.get("avg_risk", 0.0) or 0.0), 1),
+            "blockRate": round(float(t.get("block_rate", 0.0) or 0.0), 2),
+            "mttbMs": round(float(t.get("mttb_ms", runtime_metrics.get("mttbMs", 0.0)) or 0.0), 2),
+            "firstEventAt": c.get("firstEventAt", ""),
+            "lastEventAt": c.get("lastEventAt", ""),
+            "protocolBreakdown": {
+                "ssh": ssh_events,
+                "http": int(protocol_counts.get("http", 0)),
+                "dns": int(protocol_counts.get("dns", 0)),
+                "soar": int(protocol_counts.get("soar", 0)),
+            },
+        }
+
+        backend_diagnostics = {
+            "sensor": {
+                "hostname": settings.honeypot.hostname,
+                "osVersion": settings.honeypot.os_version,
+                "serverVersion": settings.honeypot.server_version,
+                "uptimeSeconds": round(uptime_seconds, 1),
+                "sshPort": settings.honeypot.ssh_port,
+                "httpEnabled": settings.honeypot.http_enabled,
+                "httpPort": settings.honeypot.http_port,
+                "dnsEnabled": settings.honeypot.dns_enabled,
+                "dnsPort": settings.honeypot.dns_port,
+                "maxConnectionsPerIp": settings.honeypot.max_connections_per_ip,
+                "maxConnectionsTotal": settings.honeypot.max_connections_total,
+                "connectionWindowSeconds": settings.honeypot.connection_window_seconds,
+                "deceptionLevel": settings.deception.level,
+                "deceptionMode": settings.llm.deception_mode,
+                "seedCanaryKeys": settings.deception.seed_canary_keys,
+                "hasshAction": settings.deception.hassh_action,
+                "hasshThreshold": settings.deception.hassh_threshold,
+            },
+            "clickhouse": clickhouse_diag,
+            "redis": {
+                "connected": bool(pipeline.connected),
+                "stream": settings.redis.stream,
+                "maxlen": settings.redis.maxlen,
+                "pendingEvents": int(pipeline.pending_count),
+                "activeBlockKeys": active_block_count,
+            },
+            "stream": {
+                "enabled": bool(settings.stream.enabled),
+                "port": settings.stream.port if settings.stream.enabled else 0,
+            },
+            "anomalyEngine": anomaly_diag,
+            "soarEngine": soar_diag,
+            "llmEngine": {
+                "provider": settings.llm.provider,
+                "model": settings.llm.model,
+                "deceptionMode": settings.llm.deception_mode,
+                "timeoutSeconds": settings.llm.timeout_seconds,
+                "sessionCallLimit": settings.llm.session_call_limit,
+                "globalHourlyLimit": settings.llm.global_hourly_limit,
+                "apiKeyConfigured": bool(secret_to_str(settings.llm.api_key)),
+            },
+            "decoys": {
+                "count": len(decoy_items),
+                "items": decoy_items,
+            },
+            "runtimeMetrics": runtime_metrics,
+        }
+
+        return {
+            "ok": True,
+            "meta": {
+                "generatedAt": generated_at,
+                "reportVersion": "2.0",
+                "sensorHostname": settings.honeypot.hostname,
+                "windowHours": queries._truth_window_hours(),
+                "dataSource": "clickhouse+runtime" if ch_report is not None else "runtime",
+            },
+            "executiveSummary": executive_summary,
+            "backendDiagnostics": backend_diagnostics,
+            "attackerDossiers": c.get("attackerDossiers", []),
+            "threatIntelligence": {
+                "countries": c.get("countries", []),
+                "mitreMatrix": c.get("mitreMatrix", []),
+                "topCommands": c.get("topCommands", []),
+                "topCredentials": c.get("topCredentials", []),
+                "hasshFingerprints": c.get("hasshFingerprints", []),
+                "riskDistribution": c.get(
+                    "riskDistribution",
+                    {"low": 0, "medium": 0, "high": 0, "critical": 0},
+                ),
+                "dailyActivity": c.get("dailyActivity", []),
+                "soarActionsBreakdown": c.get("soarActionsBreakdown", []),
+            },
+            "recentHighRiskEvents": c.get("recentHighRiskEvents", []),
+        }
 
     return router

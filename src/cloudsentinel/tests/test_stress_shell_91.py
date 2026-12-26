@@ -41,12 +41,28 @@ def test_stress_connection_paths(monkeypatch) -> None:
         def create_process(self) -> FakeProcess:
             return FakeProcess()
 
+    captured: dict[str, object] = {}
+
+    class FakeSSHClient:
+        pass
+
+    def fake_connect(*_args: object, **kwargs: object) -> FakeConnection:
+        captured.update(kwargs)
+        return FakeConnection()
+
     fake_asyncssh = types.ModuleType("asyncssh")
-    fake_asyncssh.connect = lambda *_args, **_kwargs: FakeConnection()
+    fake_asyncssh.SSHClient = FakeSSHClient
+    fake_asyncssh.connect = fake_connect
     monkeypatch.setitem(sys.modules, "asyncssh", fake_asyncssh)
     stress = stress_module.StressTest("127.0.0.1", 22, 1)
     report = asyncio.run(stress.run())
     assert report["total_attempted"] == 1
+    client_factory = captured["client_factory"]
+    assert callable(client_factory)
+    client = client_factory()
+    first = client.password_auth_requested()
+    assert first == "password_0"
+    assert client.password_auth_requested() == first
 
     def fail_connect(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("ssh down")

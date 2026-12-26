@@ -29,7 +29,12 @@ export function useWarRoomDashboardState() {
   const operations = useSensorOperations();
   const sessions = useCapturedSessions();
   const warRoom = useWarRoomState();
-  const liveConnectionCount = stats.activeSessions;
+  const gaugeActiveRaw = operations?.sensor?.metrics?.data?.active_sessions;
+  const gaugeActive = typeof gaugeActiveRaw === "number" ? gaugeActiveRaw : null;
+  const activeSessionCount = sessions.filter(
+    (session) => (session.status || "").toLowerCase() === "active",
+  ).length;
+  const liveConnectionCount = gaugeActive ?? (activeSessionCount || stats.activeSessions);
 
   useEffect(() => {
     const t = setTimeout(() => setNow(Date.now()), 0);
@@ -85,34 +90,51 @@ export function useWarRoomDashboardState() {
     const existingIps = new Set(combined.map((log) => log.ip));
 
     for (const s of sessions) {
-      if (s.status === "Active" && !existingIps.has(s.ip)) {
-        const sessionEpochMs = s.startedAtEpochMs || s.firstSeenEpochMs || 0;
-        combined.push({
-          id: s.id,
-          timestamp: formatLocalTime(sessionEpochMs),
-          epochMs: sessionEpochMs,
-          ip: s.ip,
-          country: s.country,
-          countryName: s.countryName,
-          asn: s.asn,
-          isp: s.isp,
-          org: s.org,
-          services: s.services,
-          region: s.region,
-          city: s.city,
-          latitude: s.latitude ? parseFloat(s.latitude) : undefined,
-          longitude: s.longitude ? parseFloat(s.longitude) : undefined,
-          timezone: s.timezone,
-          type: "SENSOR_EVENT",
-          payload: "Active Connection",
-          mitreId: s.mitreTechniques?.[0] ?? "",
-          action: "Active",
-          timeToBlock: null,
-          hassh: s.fingerprint,
-          client: s.client,
-          mitreTechniques: s.mitreTechniques,
+      if (s.status !== "Active" || existingIps.has(s.ip)) continue;
+      const lastSeen = s.lastSeenEpochMs ?? s.firstSeenEpochMs ?? s.startedAtEpochMs ?? 0;
+      if (lastSeen < windowFloor) continue;
+      const inputs = s.input ?? [];
+      const isStatelessOnly =
+        inputs.length > 0 &&
+        inputs.every((cmd) => {
+          const lower = cmd.trim().toLowerCase();
+          return (
+            lower.startsWith("dns ") ||
+            lower.startsWith("get http") ||
+            lower.startsWith("post http") ||
+            lower.startsWith("put http") ||
+            lower.startsWith("head http")
+          );
         });
-      }
+      if (isStatelessOnly) continue;
+
+      existingIps.add(s.ip);
+      const sessionEpochMs = s.startedAtEpochMs || s.firstSeenEpochMs || lastSeen;
+      combined.push({
+        id: s.id,
+        timestamp: formatLocalTime(sessionEpochMs),
+        epochMs: sessionEpochMs,
+        ip: s.ip,
+        country: s.country,
+        countryName: s.countryName,
+        asn: s.asn,
+        isp: s.isp,
+        org: s.org,
+        services: s.services,
+        region: s.region,
+        city: s.city,
+        latitude: s.latitude ? parseFloat(s.latitude) : undefined,
+        longitude: s.longitude ? parseFloat(s.longitude) : undefined,
+        timezone: s.timezone,
+        type: "SENSOR_EVENT",
+        payload: "Active Connection",
+        mitreId: s.mitreTechniques?.[0] ?? "",
+        action: "Active",
+        timeToBlock: null,
+        hassh: s.fingerprint,
+        client: s.client,
+        mitreTechniques: s.mitreTechniques,
+      });
     }
     return combined.sort((a, b) => b.epochMs - a.epochMs);
   }, [threatLogs, sessions, now]);

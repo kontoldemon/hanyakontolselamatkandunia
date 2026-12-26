@@ -172,8 +172,23 @@ data class MobileCopilotRequest(
 )
 
 @Serializable
+data class MobileCopilotUsage(
+    val input_tokens: Int = 0,
+    val output_tokens: Int = 0,
+    val thinking_tokens: Int = 0,
+    val total_tokens: Int = 0,
+    val estimated: Boolean = false
+)
+
+@Serializable
 data class MobileCopilotResponse(
     val ok: Boolean = false,
     val response: String = "",
-    val error: String? = null
+    val error: String? = null,
+    val thinking: String = "",
+    val model: String = "",
+    val thinking_ms: Long = 0L,
+    val total_ms: Long = 0L,
+    val tokens_per_sec: Double = 0.0,
+    val usage: MobileCopilotUsage? = null
 )

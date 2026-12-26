@@ -1,8 +1,9 @@
 "use client";
 
-import type { RefObject } from "react";
-import { Loader2, ShieldCheck, ShieldX, Zap } from "lucide-react";
+import { useState, type RefObject } from "react";
+import { Check, Copy, Loader2, ShieldCheck, ShieldX, Zap } from "lucide-react";
 import { detectIntentActions, type AgentMessage } from "@/lib/agentActions";
+import ThinkingBlock, { formatDuration, formatTokens } from "./ThinkingBlock";
 
 export function buildOfflineFallbackMessage(userMsg: string, history: AgentMessage[]): AgentMessage {
     const offlineActions = detectIntentActions(userMsg, "", history);
@@ -46,10 +47,73 @@ function formatAiText(text: string) {
     });
 }
 
+function MessageMetaBar({ msg }: { msg: AgentMessage }) {
+    const [copied, setCopied] = useState(false);
+    const hasMeta = Boolean(msg.totalMs || msg.thinkingMs || (msg.usage && msg.usage.totalTokens > 0));
+    if (!hasMeta) return null;
+
+    const usage = msg.usage;
+    const totalTokens = usage?.totalTokens ?? 0;
+    const outTokens = usage?.outputTokens ?? 0;
+    const thinkTokens = usage?.thinkingTokens ?? 0;
+    const inTokens = usage?.inputTokens ?? 0;
+    const pureOut = Math.max(0, outTokens - thinkTokens);
+    const usageTitle = usage?.estimated
+        ? `Estimated tokens (in ~${inTokens}, think ~${thinkTokens}, out ~${pureOut})`
+        : `Input ${inTokens} | Thinking ${thinkTokens} | Output ${pureOut} | Total ${totalTokens}`;
+
+    const handleCopy = async () => {
+        try {
+            await navigator.clipboard.writeText(msg.content);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+        } catch {
+            // Clipboard unavailable
+        }
+    };
+
+    return (
+        <div className="flex flex-nowrap items-center gap-x-2.5 px-1 pt-0.5 text-[10px] tabular-nums whitespace-nowrap text-slate-500 dark:text-slate-400">
+            <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Copy response"
+                title="Copy"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200 transition-colors"
+            >
+                {copied ? <Check size={11} /> : <Copy size={11} />}
+            </button>
+            {msg.totalMs && msg.totalMs > 0 ? (
+                <span title={msg.thinkingMs ? `Thought ${formatDuration(msg.thinkingMs)} | Total ${formatDuration(msg.totalMs)}` : "Total response time"}>
+                    <strong className="font-medium text-slate-700 dark:text-slate-300">{formatDuration(msg.totalMs)}</strong>
+                </span>
+            ) : null}
+            {usage && totalTokens > 0 ? (
+                <span title={usageTitle} className="cursor-help">
+                    <strong className="font-medium text-slate-700 dark:text-slate-300">
+                        {usage.estimated ? "~" : ""}
+                        {formatTokens(totalTokens)}
+                    </strong>{" "}
+                    tok
+                </span>
+            ) : null}
+            {msg.tokensPerSec && msg.tokensPerSec > 0 ? (
+                <span title="Output throughput">
+                    <strong className="font-medium text-slate-700 dark:text-slate-300">
+                        {Math.round(msg.tokensPerSec)}
+                    </strong>{" "}
+                    tok/s
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
 interface AgentMessageListProps {
     scrollRef: RefObject<HTMLDivElement | null>;
     messages: AgentMessage[];
     isLoading: boolean;
+    loadingStartedAt?: number;
     isExecuting: boolean;
     onApprove: (msgIndex: number) => void;
     onDeny: (msgIndex: number) => void;
@@ -59,24 +123,42 @@ export default function AgentMessageList({
     scrollRef,
     messages,
     isLoading,
+    loadingStartedAt = 0,
     isExecuting,
     onApprove,
     onDeny,
 }: AgentMessageListProps) {
+    const hasStreamingAi = messages.some((m) => m.role === "ai" && m.streaming);
+
     return (
         <div ref={scrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-transparent terminal-scrollbar">
             {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                    <div className="max-w-[90%] flex flex-col gap-2">
-                        <div
-                            className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed text-left ${
-                                msg.role === "user"
-                                    ? "bg-blue-600 dark:bg-blue-600 text-white rounded-br-xs shadow-[0_4px_16px_rgba(37,99,235,0.35),inset_0_1px_1px_rgba(255,255,255,0.3)] font-medium"
-                                    : "bg-white/95 dark:bg-black/50 border border-slate-300/80 dark:border-white/20 text-slate-900 dark:text-slate-100 rounded-bl-xs shadow-[0_4px_12px_rgba(15,23,42,0.08)] backdrop-blur-md"
-                            }`}
-                        >
-                            {formatAiText(msg.content)}
-                        </div>
+                    <div className="max-w-[90%] flex flex-col gap-1.5">
+                        {msg.role === "ai" && (msg.streaming || msg.thinking || msg.thinkingMs) ? (
+                            <div className="px-1">
+                                <ThinkingBlock
+                                    thinkingText={msg.thinking}
+                                    active={Boolean(msg.streaming && !msg.content.trim())}
+                                    startedAt={msg.startedAt ?? loadingStartedAt}
+                                    thinkingMs={msg.thinkingMs}
+                                />
+                            </div>
+                        ) : null}
+
+                        {(msg.role === "user" || msg.content.trim().length > 0 || !msg.streaming) && (
+                            <div
+                                className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed text-left ${
+                                    msg.role === "user"
+                                        ? "bg-blue-600 dark:bg-blue-600 text-white rounded-br-xs shadow-[0_4px_16px_rgba(37,99,235,0.35),inset_0_1px_1px_rgba(255,255,255,0.3)] font-medium"
+                                        : "bg-white/95 dark:bg-black/50 border border-slate-300/80 dark:border-white/20 text-slate-900 dark:text-slate-100 rounded-bl-xs shadow-[0_4px_12px_rgba(15,23,42,0.08)] backdrop-blur-md"
+                                }`}
+                            >
+                                {formatAiText(msg.content)}
+                            </div>
+                        )}
+
+                        {msg.role === "ai" && !msg.streaming && <MessageMetaBar msg={msg} />}
 
                         {msg.actions && msg.actions.length > 0 && (
                             <div className="space-y-2 mt-1">
@@ -143,10 +225,10 @@ export default function AgentMessageList({
                     </div>
                 </div>
             ))}
-            {isLoading && (
+            {isLoading && !hasStreamingAi && (
                 <div className="flex justify-start">
-                    <div className="bg-white/40 dark:bg-white/[0.04] border border-white/40 dark:border-white/10 text-slate-800 dark:text-slate-200 rounded-2xl rounded-bl-xs px-3.5 py-2.5 shadow-xs backdrop-blur-xl">
-                        <Loader2 size={13} className="animate-spin text-blue-500" />
+                    <div className="bg-white/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/15 rounded-2xl rounded-bl-xs px-3.5 py-2 shadow-xs backdrop-blur-xl">
+                        <ThinkingBlock active={true} startedAt={loadingStartedAt} />
                     </div>
                 </div>
             )}

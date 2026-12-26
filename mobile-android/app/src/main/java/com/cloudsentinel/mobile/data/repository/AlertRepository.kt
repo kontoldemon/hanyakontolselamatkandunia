@@ -8,6 +8,7 @@ import com.cloudsentinel.mobile.core.network.ExposureToggleRequest
 import com.cloudsentinel.mobile.core.network.ExposureToggleResponse
 import com.cloudsentinel.mobile.core.network.MobileAlertPolicyInfo
 import com.cloudsentinel.mobile.core.network.MobileCopilotRequest
+import com.cloudsentinel.mobile.core.network.MobileCopilotUsage
 import com.cloudsentinel.mobile.core.network.MobileSessionItem
 import com.cloudsentinel.mobile.core.network.PairDeviceRequest
 import com.cloudsentinel.mobile.core.network.RefreshFcmTokenRequest
@@ -37,7 +38,13 @@ data class CopilotMessage(
     val id: String = UUID.randomUUID().toString(),
     val sender: CopilotSender,
     val text: String,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val thinking: String = "",
+    val model: String = "",
+    val thinkingMs: Long = 0L,
+    val totalMs: Long = 0L,
+    val tokensPerSec: Double = 0.0,
+    val usage: MobileCopilotUsage? = null
 )
 
 class AlertRepository(private val sessionStore: SecureSessionStore) {
@@ -250,8 +257,10 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
             )
             return@runCatching offlineMsg
         }
+        val startedAt = System.currentTimeMillis()
         val api = ApiClient.create(session.serverUrl, session.deviceToken)
         val response = api.askAiCopilot(MobileCopilotRequest(prompt = trimmed))
+        val elapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
         _isSensorReachable.value = true
         val answer = if (response.ok && response.response.isNotBlank()) {
             response.response
@@ -260,7 +269,13 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         }
         _copilotMessages.value = _copilotMessages.value + CopilotMessage(
             sender = CopilotSender.COPILOT,
-            text = answer
+            text = answer,
+            thinking = if (response.ok) response.thinking else "",
+            model = if (response.ok) response.model else "",
+            thinkingMs = if (response.ok) response.thinking_ms else 0L,
+            totalMs = if (response.ok && response.total_ms > 0L) response.total_ms else if (response.ok) elapsedMs else 0L,
+            tokensPerSec = if (response.ok) response.tokens_per_sec else 0.0,
+            usage = if (response.ok) response.usage else null
         )
         answer
     }.onFailure {

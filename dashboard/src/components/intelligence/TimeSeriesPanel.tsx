@@ -42,7 +42,7 @@ type AnalyticsPayload = {
 
 const viewOptions = [
     { label: "Attack Volume", value: "volume" },
-    { label: "SOAR Effectiveness", value: "soar" },
+    { label: "Containment Effectiveness", value: "soar" },
     { label: "Tactics Breakdown", value: "tactics" },
     { label: "Response Speed (MTTB)", value: "mttb" },
     { label: "Unique Attackers", value: "ips" },

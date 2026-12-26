@@ -1,8 +1,16 @@
 "use client";
 
-import { Power, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Power, Volume2, VolumeX, Zap } from "lucide-react";
 import CustomDropdown from "@/components/ui/CustomDropdown";
 import { cn } from "@/lib/utils";
+import {
+    playCloseChime,
+    playConnectChime,
+    readSoundNotifyEnabled,
+    setSoundNotifyEnabled,
+    SOUND_CHANGED_EVENT,
+} from "@/components/layout/ConnectionSoundNotifier";
 
 interface SoarExposureSectionProps {
     soarTrigger: string;
@@ -33,6 +41,33 @@ export default function SoarExposureSection({
     effectiveExposureEnabled,
     openExposureConfirm,
 }: SoarExposureSectionProps) {
+    const [soundEnabled, setSoundEnabled] = useState(true);
+
+    useEffect(() => {
+        const rafId = window.requestAnimationFrame(() => {
+            setSoundEnabled(readSoundNotifyEnabled());
+        });
+        const onChanged = (event: Event) => {
+            const custom = event as CustomEvent<boolean>;
+            if (typeof custom.detail === "boolean") {
+                setSoundEnabled(custom.detail);
+            } else {
+                setSoundEnabled(readSoundNotifyEnabled());
+            }
+        };
+        window.addEventListener(SOUND_CHANGED_EVENT, onChanged);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            window.removeEventListener(SOUND_CHANGED_EVENT, onChanged);
+        };
+    }, []);
+
+    const handleToggleSound = () => {
+        const next = !soundEnabled;
+        setSoundEnabled(next);
+        setSoundNotifyEnabled(next);
+    };
+
     return (
         <section id="sec-soar" className="space-y-3.5 scroll-mt-2 animate-in fade-in duration-150">
             <div className="space-y-3.5">
@@ -96,7 +131,7 @@ export default function SoarExposureSection({
                 <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
                     <div className="px-4 py-2.5 sm:px-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.015]">
                         <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                            <Zap size={14} className="text-blue-500" /> Automated SOAR Pipeline
+                            <Zap size={14} className="text-blue-500" /> Automated Containment Pipeline
                         </h3>
                     </div>
                     <div className="divide-y divide-slate-100 dark:divide-white/5">
@@ -133,6 +168,63 @@ export default function SoarExposureSection({
                                     value={soarExecution}
                                     onChange={setSoarExecution}
                                 />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Live Audio Notifications */}
+                <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
+                    <div className="px-4 py-2.5 sm:px-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.015]">
+                        <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                            {soundEnabled ? (
+                                <Volume2 size={14} className="text-blue-500" />
+                            ) : (
+                                <VolumeX size={14} className="text-slate-400" />
+                            )}{" "}
+                            Connection Sound Alerts
+                        </h3>
+                    </div>
+                    <div className="divide-y divide-slate-100 dark:divide-white/5">
+                        <div className="px-4 py-3 sm:py-2.5 sm:px-5 flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+                            <div className="min-w-0 sm:pr-2">
+                                <label className="text-xs font-semibold text-slate-900 dark:text-white block sm:truncate">
+                                    Live Connect &amp; Close Chimes
+                                </label>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 sm:truncate">
+                                    Play subtle audio alerts when attackers connect or disconnect (1.5s cooldown).
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => playConnectChime()}
+                                    className="h-9 sm:h-7 rounded-lg px-2.5 text-[11px] font-medium border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                                    title="Preview connect chime"
+                                >
+                                    Test In
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => playCloseChime()}
+                                    className="h-9 sm:h-7 rounded-lg px-2.5 text-[11px] font-medium border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                                    title="Preview disconnect chime"
+                                >
+                                    Test Out
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleToggleSound}
+                                    className={cn(
+                                        "h-9 sm:h-7 inline-flex items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-all shadow-xs cursor-pointer border",
+                                        soundEnabled
+                                            ? "bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/25"
+                                            : "bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/10",
+                                    )}
+                                >
+                                    {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />}
+                                    <span>{soundEnabled ? "ON" : "Muted"}</span>
+                                </button>
                             </div>
                         </div>
                     </div>

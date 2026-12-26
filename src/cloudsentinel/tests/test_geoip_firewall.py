@@ -81,3 +81,58 @@ async def test_threat_report_with_analysis(monkeypatch: pytest.MonkeyPatch) -> N
     assert report.primary_objective == "Recon"
     assert report.confidence == 0.8
     assert report.model_used == "unit-model"
+
+
+def test_enrich_http_falls_back_to_ip_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    class FakeResponse:
+        def __init__(self, body: dict) -> None:
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self) -> bytes:
+            return json.dumps(self.body).encode()
+
+    def fake_urlopen(url, *_args, **_kwargs):
+        calls.append(str(url))
+        if "ipwho.is" in str(url):
+            raise RuntimeError("429 rate limited")
+        return FakeResponse({
+            "status": "success",
+            "country": "Malaysia",
+            "countryCode": "MY",
+            "regionName": "Perak",
+            "city": "Kuala Kangsar",
+            "lat": 4.7,
+            "lon": 100.9,
+            "timezone": "Asia/Kuala_Lumpur",
+            "isp": "USAS",
+            "org": "USAS",
+            "as": "AS152652 USAS",
+        })
+
+    monkeypatch.setattr(geoip.urllib.request, "urlopen", fake_urlopen)
+    geoip._geoip_http_cache.clear()
+    result = geoip._enrich_http("8.8.8.8")
+    assert result is not None
+    assert result["country_code"] == "MY"
+    assert result["country_name"] == "Malaysia"
+    assert result["asn"] == "AS152652 USAS"
+    assert any("ip-api.com" in url for url in calls)
+
+    def fake_bad_code(url, *_args, **_kwargs):
+        if "ipwho.is" in str(url):
+            raise RuntimeError("429 rate limited")
+        return FakeResponse({"status": "success", "countryCode": "USA", "country": "United States"})
+
+    monkeypatch.setattr(geoip.urllib.request, "urlopen", fake_bad_code)
+    geoip._geoip_http_cache.clear()
+    fallback = geoip._enrich_http("8.8.4.4")
+    assert fallback is not None
+    assert fallback["country_code"] == "XX"

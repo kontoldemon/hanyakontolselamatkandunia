@@ -145,6 +145,8 @@ Set `STREAM_AUTH_TOKEN` in the sensor `.env` as well; both sides must match or t
 
 Session replay is unlimited by default. Set `CLOUDSENTINEL_REPLAY_MAX_ENTRIES` in the sensor `.env` to a positive value only when a single session replay must be capped; `0` keeps it unlimited.
 
+SSH connection limits default to 30 connections per IP and 500 total per 60-second window. Override them in the sensor `.env` with `CLOUDSENTINEL_MAX_CONNECTIONS_PER_IP`, `CLOUDSENTINEL_MAX_CONNECTIONS_TOTAL`, and `CLOUDSENTINEL_CONNECTION_WINDOW_SECONDS`. For a 500-connection concurrent demo from one IP, set `CLOUDSENTINEL_MAX_CONNECTIONS_PER_IP=600` and restart `cloudsentinel`; `stress_test.py` retries the second password prompt required by `CLOUDSENTINEL_AUTH_ACCEPT_AFTER=2`.
+
 `VERCEL_DASHBOARD_ORIGIN` in the installer must match the dashboard origin so the stream CORS policy accepts it.
 
 ### Step 2: Deploy the Function and Event Grid subscription

@@ -133,7 +133,8 @@ export async function POST(request: Request) {
     const verifiedHost = String(turnstileData.hostname ?? "").toLowerCase();
     const isProd = process.env.NODE_ENV === "production";
     const isLocalHost = verifiedHost === "localhost" || verifiedHost === "127.0.0.1";
-    const hostOk = allowedHosts.size === 0 || allowedHosts.has(verifiedHost);
+    const isDevTestHost = !isProd && !configuredSecret && verifiedHost === "example.com";
+    const hostOk = allowedHosts.size === 0 || allowedHosts.has(verifiedHost) || isDevTestHost;
     const actionOk = !turnstileData.action || turnstileData.action === "login";
 
     if (!turnstileData.success || (isProd && isLocalHost) || !hostOk || !actionOk) {

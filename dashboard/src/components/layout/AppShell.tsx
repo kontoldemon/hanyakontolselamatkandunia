@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import AIChatAgent from "@/components/agent/AIChatAgent";
 import AgentOverlay from "@/components/agent/AgentOverlay";
+import ConnectionSoundNotifier from "@/components/layout/ConnectionSoundNotifier";
 import { AgentProvider } from "@/lib/AgentContext";
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <ConnectionSoundNotifier />
       <AIChatAgent />
       <AgentOverlay />
     </AgentProvider>

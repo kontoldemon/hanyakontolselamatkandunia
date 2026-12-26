@@ -28,7 +28,7 @@ function payloadFor(event: CloudSentinelEvent) {
   const pass = (event.password || "").trim();
   const hasCredential = !!user || !!pass;
   const safeUser = user || "unknown";
-  const safePass = pass || "unknown";
+  const safePass = pass || "(empty)";
 
   if (hasCredential && event.eventid?.includes("login.failed")) {
     return `[AUTH] Failed login for ${safeUser} / ${safePass}`;
@@ -178,6 +178,7 @@ export function toThreatLog(event: CloudSentinelEvent): ThreatLog {
     timestamp: time,
     epochMs: ts,
     ip: event.src_ip ?? "0.0.0.0",
+    sessionId: typeof event.session === "string" && event.session ? event.session : undefined,
     country: country.code,
     countryName: country.name,
     asn: event.asn,
