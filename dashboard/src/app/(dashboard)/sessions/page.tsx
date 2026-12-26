@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { List } from "react-window";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,39 @@ export default function SessionsPage() {
         executeBlockIp,
         clearSelection,
     } = useSessionsViewController();
+
+    const [listScrollEdges, setListScrollEdges] = useState({ top: false, bottom: false });
+
+    const updateListScrollEdges = useCallback(() => {
+        const scroller = listContainerRef.current?.querySelector<HTMLElement>(".terminal-scrollbar");
+        if (!scroller) {
+            setListScrollEdges((prev) => (prev.top || prev.bottom ? { top: false, bottom: false } : prev));
+            return;
+        }
+        const canScrollUp = scroller.scrollTop > 4;
+        const canScrollDown = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 4;
+        setListScrollEdges((prev) =>
+            prev.top === canScrollUp && prev.bottom === canScrollDown
+                ? prev
+                : { top: canScrollUp, bottom: canScrollDown },
+        );
+    }, [listContainerRef]);
+
+    useEffect(() => {
+        const container = listContainerRef.current;
+        const rafId = window.requestAnimationFrame(updateListScrollEdges);
+        if (!container) return () => window.cancelAnimationFrame(rafId);
+
+        const onScrollCapture = () => updateListScrollEdges();
+        container.addEventListener("scroll", onScrollCapture, { capture: true, passive: true });
+        const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateListScrollEdges) : null;
+        observer?.observe(container);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            container.removeEventListener("scroll", onScrollCapture, { capture: true });
+            observer?.disconnect();
+        };
+    }, [listContainerRef, pagedSessions.length, listHeight, currentPage, updateListScrollEdges]);
 
     return (
         <div className="h-full flex flex-col md:flex-row gap-4">
@@ -83,6 +117,13 @@ export default function SessionsPage() {
                 </div>
 
                 <div ref={listContainerRef} className="relative flex-1 min-h-0 overflow-hidden p-2">
+                    <div
+                        aria-hidden="true"
+                        className={cn(
+                            "pointer-events-none absolute top-0 left-0 right-0 z-10 h-6 bg-gradient-to-b from-slate-900/14 via-slate-900/[0.04] to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
+                            listScrollEdges.top ? "opacity-100" : "opacity-0",
+                        )}
+                    />
                     {displayedSessions.length === 0 ? (
                         <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                             No captured sessions.
@@ -98,6 +139,13 @@ export default function SessionsPage() {
                             className="terminal-scrollbar pr-1"
                         />
                     )}
+                    <div
+                        aria-hidden="true"
+                        className={cn(
+                            "pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-6 bg-gradient-to-t from-slate-900/14 via-slate-900/[0.04] to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
+                            listScrollEdges.bottom ? "opacity-100" : "opacity-0",
+                        )}
+                    />
                 </div>
 
                 {/* Pagination Controls */}

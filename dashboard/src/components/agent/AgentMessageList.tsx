@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import { Check, Copy, Loader2, ShieldCheck, ShieldX, Zap } from "lucide-react";
 import { detectIntentActions, type AgentMessage } from "@/lib/agentActions";
 import ThinkingBlock, { formatDuration, formatTokens } from "./ThinkingBlock";
@@ -129,9 +129,47 @@ export default function AgentMessageList({
     onDeny,
 }: AgentMessageListProps) {
     const hasStreamingAi = messages.some((m) => m.role === "ai" && m.streaming);
+    const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
+
+    const updateScrollEdges = useCallback(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        const canScrollUp = el.scrollTop > 4;
+        const canScrollDown = el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+        setScrollEdges((prev) =>
+            prev.top === canScrollUp && prev.bottom === canScrollDown
+                ? prev
+                : { top: canScrollUp, bottom: canScrollDown },
+        );
+    }, [scrollRef]);
+
+    useEffect(() => {
+        const rafId = window.requestAnimationFrame(updateScrollEdges);
+        const el = scrollRef.current;
+        if (!el || typeof ResizeObserver === "undefined") {
+            return () => window.cancelAnimationFrame(rafId);
+        }
+        const observer = new ResizeObserver(updateScrollEdges);
+        observer.observe(el);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            observer.disconnect();
+        };
+    }, [messages, isLoading, scrollRef, updateScrollEdges]);
 
     return (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-transparent terminal-scrollbar">
+        <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+            <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-0 left-0 right-0 z-10 h-6 bg-gradient-to-b from-slate-900/18 via-slate-900/[0.06] to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
+                    scrollEdges.top ? "opacity-100" : "opacity-0"
+                }`}
+            />
+            <div
+                ref={scrollRef}
+                onScroll={updateScrollEdges}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 space-y-3 bg-transparent terminal-scrollbar"
+            >
             {messages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                     <div className="max-w-[90%] flex flex-col gap-1.5">
@@ -232,6 +270,13 @@ export default function AgentMessageList({
                     </div>
                 </div>
             )}
+            </div>
+            <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-6 bg-gradient-to-t from-slate-900/18 via-slate-900/[0.06] to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
+                    scrollEdges.bottom ? "opacity-100" : "opacity-0"
+                }`}
+            />
         </div>
     );
 }

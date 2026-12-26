@@ -308,6 +308,7 @@ export default function AIChatAgent() {
                 inputRef.current.style.height = "32px";
                 const nextH = inputRef.current.scrollHeight <= 38 ? 32 : Math.min(inputRef.current.scrollHeight, 108);
                 inputRef.current.style.height = `${nextH}px`;
+                inputRef.current.style.overflowY = inputRef.current.scrollHeight > 108 ? "auto" : "hidden";
                 setIsMultiLine(nextH > 32);
             }
         };
@@ -349,11 +350,13 @@ export default function AIChatAgent() {
         if (!el) return;
         if (!input.trim()) {
             el.style.height = "32px";
+            el.style.overflowY = "hidden";
             return;
         }
         el.style.height = "auto";
         const nextH = el.scrollHeight <= 38 ? 32 : Math.min(el.scrollHeight, 108);
         el.style.height = `${nextH}px`;
+        el.style.overflowY = el.scrollHeight > 108 ? "auto" : "hidden";
     }, [input, isMultiLine]);
 
     useEffect(() => {
@@ -650,12 +653,14 @@ export default function AIChatAgent() {
                                     setInput(val);
                                     if (!val.trim()) {
                                         e.target.style.height = "32px";
+                                        e.target.style.overflowY = "hidden";
                                         setIsMultiLine(false);
                                         return;
                                     }
                                     e.target.style.height = "32px";
                                     const nextH = e.target.scrollHeight <= 38 ? 32 : Math.min(e.target.scrollHeight, 108);
                                     e.target.style.height = `${nextH}px`;
+                                    e.target.style.overflowY = e.target.scrollHeight > 108 ? "auto" : "hidden";
                                     // Hysteresis: switch to bottom-right buttons once wrapped, stay there until clearly short
                                     if (!isMultiLine && (val.includes("\n") || nextH > 32)) {
                                         setIsMultiLine(true);
@@ -668,19 +673,20 @@ export default function AIChatAgent() {
                                         e.preventDefault();
                                         handleSend();
                                         e.currentTarget.style.height = "32px";
+                                        e.currentTarget.style.overflowY = "hidden";
                                         setIsMultiLine(false);
                                     }
                                 }}
                                 placeholder={voiceError ?? (isListening ? "Listening..." : isExecuting ? "Agent is working..." : "Ask or command the agent...")}
                                 disabled={isExecuting}
                                 className={cn(
-                                    "w-full min-w-0 bg-transparent border-0 text-xs leading-[20px] outline-none text-slate-900 dark:text-white disabled:opacity-50 resize-none overflow-hidden block text-left",
+                                    "w-full min-w-0 bg-transparent border-0 text-xs leading-[20px] outline-none text-slate-900 dark:text-white disabled:opacity-50 resize-none overscroll-contain terminal-scrollbar block text-left",
                                     isMultiLine ? "py-1 pr-2" : "flex-1 py-[6px]",
                                     voiceError
                                         ? "placeholder:text-rose-500 dark:placeholder:text-rose-400"
                                         : "placeholder:text-slate-500 dark:placeholder:text-slate-400",
                                 )}
-                                style={{ height: "32px", minHeight: "32px", maxHeight: "108px" }}
+                                style={{ height: "32px", minHeight: "32px", maxHeight: "108px", overflowY: "hidden" }}
                             />
                             <div className={cn("flex items-center gap-1.5 shrink-0", isMultiLine && "justify-end")}>
                                 {isListening && (
@@ -707,7 +713,10 @@ export default function AIChatAgent() {
                                         onClick={() => {
                                             void handleSend();
                                             setIsMultiLine(false);
-                                            if (inputRef.current) inputRef.current.style.height = "32px";
+                                            if (inputRef.current) {
+                                                inputRef.current.style.height = "32px";
+                                                inputRef.current.style.overflowY = "hidden";
+                                            }
                                         }}
                                         disabled={isLoading || isExecuting}
                                         aria-label="Send message"

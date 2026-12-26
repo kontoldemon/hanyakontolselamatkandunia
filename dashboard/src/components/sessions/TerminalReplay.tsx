@@ -82,14 +82,71 @@ export default function TerminalReplay({ lines, replay, mode = "both", onModeCha
 
     const entries = useMemo(() => {
         if (replay && replay.length > 0) {
-            const valid = replay.filter((item) => item.role === "attacker" || item.role === "honeypot");
-            return valid.sort((a, b) => {
-                if (!a.timestamp || !b.timestamp) return 0;
-                if (a.timestamp === b.timestamp) {
-                    return a.role === "attacker" ? -1 : 1;
+            const valid = replay
+                .filter((item) => item.role === "attacker" || item.role === "honeypot")
+                .sort((a, b) => {
+                    if (!a.timestamp || !b.timestamp) return 0;
+                    if (a.timestamp === b.timestamp) {
+                        return a.role === "attacker" ? -1 : 1;
+                    }
+                    return a.timestamp.localeCompare(b.timestamp);
+                });
+
+            const cleaned: ReplayEntry[] = [];
+            const seenKeys = new Set<string>();
+            for (const item of valid) {
+                const text = (item.text || "").trim();
+                const lower = text.toLowerCase();
+
+                if (lower.startsWith("[open]")) {
+                    if (seenKeys.has("[open]")) continue;
+                    seenKeys.add("[open]");
+                    cleaned.push(item);
+                    continue;
                 }
-                return a.timestamp.localeCompare(b.timestamp);
-            });
+                if (lower.startsWith("[close]")) {
+                    const existingIdx = cleaned.findIndex((c) => c.text.toLowerCase().startsWith("[close]"));
+                    if (existingIdx !== -1) {
+                        // Prefer the richer ClickHouse copy containing duration e.g. "(7.1s)"
+                        if (text.includes("(") && !cleaned[existingIdx].text.includes("(")) {
+                            cleaned[existingIdx] = item;
+                        }
+                        continue;
+                    }
+                    cleaned.push(item);
+                    continue;
+                }
+                if (lower.startsWith("[auth]")) {
+                    const isSuccess = lower.includes("login success");
+                    const isEmpty = lower.includes("(empty)");
+                    const hasAttempt = lower.includes("attempt ");
+                    const baseAuth = text.replace(/\s+attempt\s+\d+$/i, "").toLowerCase();
+                    const existingIdx = cleaned.findIndex((c) => {
+                        const cl = c.text.toLowerCase();
+                        if (!cl.startsWith("[auth]")) return false;
+                        if (cl.includes("login success") !== isSuccess) return false;
+                        const cBase = c.text.replace(/\s+attempt\s+\d+$/i, "").toLowerCase();
+                        return cBase === baseAuth || isEmpty || cl.includes("(empty)");
+                    });
+                    if (existingIdx !== -1) {
+                        const existingLower = cleaned[existingIdx].text.toLowerCase();
+                        const better =
+                            (!isEmpty && existingLower.includes("(empty)")) ||
+                            (hasAttempt && !existingLower.includes("attempt "));
+                        if (better) {
+                            cleaned[existingIdx] = item;
+                        }
+                        continue;
+                    }
+                    cleaned.push(item);
+                    continue;
+                }
+                const key = `${item.role}|${text}|${item.timestamp ?? ""}`;
+                if (seenKeys.has(key)) continue;
+                seenKeys.add(key);
+                cleaned.push(item);
+            }
+            return cleaned;
         }
         return lines.map((line) => ({ role: "attacker" as const, text: line, timestamp: undefined }));
     }, [lines, replay]);
