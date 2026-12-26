@@ -64,6 +64,30 @@ function normalizeReplay(session: CapturedSession): void {
     }
     const isOpen = text.startsWith("[OPEN]");
     const isClose = text.startsWith("[CLOSE]");
+    const isAuth = text.startsWith("[AUTH]");
+    if (isAuth) {
+      const lowerAuth = text.toLowerCase();
+      const isSuccess = lowerAuth.includes("login success");
+      const isRedacted = lowerAuth.includes("(empty)");
+      const authBucket = `auth|${isSuccess ? "ok" : "fail"}`;
+      const existingIdx = cleaned.findIndex(
+        (c) =>
+          c.text.startsWith("[AUTH]") &&
+          (c.text.toLowerCase().includes("login success") === isSuccess) &&
+          (isRedacted || c.text.toLowerCase().includes("(empty)") || c.text === text),
+      );
+      if (existingIdx !== -1) {
+        // Prefer the non-redacted entry (with real password/detail) over the redacted live stream copy
+        if (!isRedacted && cleaned[existingIdx].text.toLowerCase().includes("(empty)")) {
+          cleaned[existingIdx] = { role: entry.role, text, timestamp: entry.timestamp };
+        }
+        seen.add(authBucket);
+        continue;
+      }
+      seen.add(authBucket);
+      cleaned.push({ role: entry.role, text, timestamp: entry.timestamp });
+      continue;
+    }
     const dedupText = isOpen ? "[OPEN]" : isClose ? "[CLOSE]" : text;
     const key = isOpen || isClose ? `${entry.role}|${dedupText}` : `${entry.role}|${text}|${entry.timestamp ?? ""}`;
     if (seen.has(key)) {

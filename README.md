@@ -6,7 +6,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 
-**SSH honeypot and event-driven SOAR for Microsoft Azure.** CloudSentinel records attacker sessions, fingerprints SSH clients with HASSH, maps commands to MITRE ATT&CK, scores risk, and blocks high-risk sources through Azure NSG rules or a local host firewall.
+**SSH honeypot and event-driven automated containment for Microsoft Azure.** CloudSentinel records attacker sessions, fingerprints SSH clients with HASSH, maps commands to MITRE ATT&CK, scores risk, and blocks high-risk sources through Azure NSG rules or a local host firewall.
 
 > CloudSentinel is a defensive honeypot. Use it only on systems and networks you own or are authorized to test. See [SECURITY.md](SECURITY.md).
 
@@ -81,7 +81,7 @@ Internet
   -> sensor VM
        -> SSH honeypot :2222, HTTP honeypot :8081, DNS honeypot :53 -> :5353
        -> HASSH + GeoIP + MITRE + risk score
-       -> SOAR decision
+       -> Automated containment decision
             -> Event Grid -> Azure Function -> NSG deny rule with TTL
             -> Redis Stream -> private ClickHouse VM
             -> Socket.io -> Vercel dashboard
@@ -101,7 +101,7 @@ Detailed trust boundaries, control planes, and known gaps: [docs/ARCHITECTURE.md
 .\scripts\run_local.ps1
 ```
 
-The local demo binds to `127.0.0.1` and runs SOAR in dry-run mode.
+The local demo binds to `127.0.0.1` and runs automated containment in dry-run mode.
 
 | Service | URL |
 |---|---|
@@ -133,7 +133,7 @@ The Python gate enforces 99% coverage. CI runs 612 tests with Redis; the local s
 ## Repository layout
 
 ```text
-src/cloudsentinel/     Sensor, SSH/VFS, detection, SOAR, pipeline, admin API, mobile backend
+src/cloudsentinel/     Sensor, SSH/VFS, detection, containment, pipeline, admin API, mobile backend
 dashboard/             Next.js war room, settings, telemetry, auth, API proxies
 mobile-android/        Kotlin/Compose SOC companion, pairing, FCM, forensics
 azure/function/        NSG block/unblock Function

