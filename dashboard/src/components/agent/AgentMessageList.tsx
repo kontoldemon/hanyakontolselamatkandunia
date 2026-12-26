@@ -161,7 +161,7 @@ export default function AgentMessageList({
         <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
             <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-0 left-0 right-0 z-10 h-6 bg-gradient-to-b from-slate-900/18 via-slate-900/[0.06] to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
+                className={`pointer-events-none absolute top-0 left-0 right-0 z-10 h-7 bg-gradient-to-b from-white/85 via-white/40 to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
                     scrollEdges.top ? "opacity-100" : "opacity-0"
                 }`}
             />
@@ -273,7 +273,7 @@ export default function AgentMessageList({
             </div>
             <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-6 bg-gradient-to-t from-slate-900/18 via-slate-900/[0.06] to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
+                className={`pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-7 bg-gradient-to-t from-white/85 via-white/40 to-transparent dark:from-black/55 dark:via-black/20 dark:to-transparent transition-opacity duration-200 ${
                     scrollEdges.bottom ? "opacity-100" : "opacity-0"
                 }`}
             />

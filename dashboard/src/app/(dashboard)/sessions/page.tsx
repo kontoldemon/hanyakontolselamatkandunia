@@ -120,7 +120,7 @@ export default function SessionsPage() {
                     <div
                         aria-hidden="true"
                         className={cn(
-                            "pointer-events-none absolute top-0 left-0 right-0 z-10 h-6 bg-gradient-to-b from-slate-900/14 via-slate-900/[0.04] to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
+                            "pointer-events-none absolute top-0 left-0 right-0 z-10 h-7 bg-gradient-to-b from-white via-white/70 to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
                             listScrollEdges.top ? "opacity-100" : "opacity-0",
                         )}
                     />
@@ -142,7 +142,7 @@ export default function SessionsPage() {
                     <div
                         aria-hidden="true"
                         className={cn(
-                            "pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-6 bg-gradient-to-t from-slate-900/14 via-slate-900/[0.04] to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
+                            "pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-7 bg-gradient-to-t from-white via-white/70 to-transparent dark:from-black/75 dark:via-black/28 dark:to-transparent transition-opacity duration-200",
                             listScrollEdges.bottom ? "opacity-100" : "opacity-0",
                         )}
                     />

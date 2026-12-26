@@ -38,6 +38,7 @@ export default function AIChatAgent() {
     const [loadingStartedAt, setLoadingStartedAt] = useState(0);
     const scrollRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const measureRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const recognitionRef = useRef<{ stop: () => void } | null>(null);
     const messagesRef = useRef<AgentMessage[]>(messages);
@@ -304,13 +305,6 @@ export default function AIChatAgent() {
             const spoken = (finalText || interimText).trim();
             const nextVal = baseInput ? `${baseInput} ${spoken}` : spoken;
             setInput(nextVal);
-            if (inputRef.current) {
-                inputRef.current.style.height = "32px";
-                const nextH = inputRef.current.scrollHeight <= 38 ? 32 : Math.min(inputRef.current.scrollHeight, 108);
-                inputRef.current.style.height = `${nextH}px`;
-                inputRef.current.style.overflowY = inputRef.current.scrollHeight > 108 ? "auto" : "hidden";
-                setIsMultiLine(nextH > 32);
-            }
         };
         recognition.onerror = (event) => {
             const code = event?.error ?? "unknown";
@@ -347,16 +341,26 @@ export default function AIChatAgent() {
 
     useEffect(() => {
         const el = inputRef.current;
-        if (!el) return;
+        const mirror = measureRef.current;
+        if (!el || !mirror) return;
         if (!input.trim()) {
             el.style.height = "32px";
             el.style.overflowY = "hidden";
             return;
         }
-        el.style.height = "auto";
-        const nextH = el.scrollHeight <= 38 ? 32 : Math.min(el.scrollHeight, 108);
+        const rawH = mirror.scrollHeight;
+        const nextH = rawH <= 38 ? 32 : Math.min(rawH, 108);
         el.style.height = `${nextH}px`;
-        el.style.overflowY = el.scrollHeight > 108 ? "auto" : "hidden";
+        el.style.overflowY = rawH > 108 ? "auto" : "hidden";
+
+        const rafId = window.requestAnimationFrame(() => {
+            if (!isMultiLine && (input.includes("\n") || rawH > 38)) {
+                setIsMultiLine(true);
+            } else if (isMultiLine && !input.includes("\n") && input.length < 28 && rawH <= 38) {
+                setIsMultiLine(false);
+            }
+        });
+        return () => window.cancelAnimationFrame(rafId);
     }, [input, isMultiLine]);
 
     useEffect(() => {
@@ -635,8 +639,8 @@ export default function AIChatAgent() {
                     <div className="relative p-2.5 bg-white/[0.06] dark:bg-black/[0.15] border-t border-white/30 dark:border-white/15 shrink-0">
                         <div
                             className={cn(
-                                "flex rounded-2xl border bg-white/45 dark:bg-black/30 pl-3.5 pr-1.5 py-1 transition-[border-color,box-shadow,background-color] shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)] backdrop-blur-sm",
-                                isMultiLine ? "flex-col items-stretch gap-1 pt-2 pb-1.5" : "flex-row items-center gap-1.5",
+                                "flex rounded-2xl border bg-white/45 dark:bg-black/30 pl-3.5 pr-1.5 transition-[border-color,box-shadow,background-color,padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)] backdrop-blur-sm",
+                                isMultiLine ? "flex-col items-stretch gap-1 pt-2 pb-1.5" : "flex-row items-center gap-1.5 py-1",
                                 isListening
                                     ? "border-rose-400/60 ring-1 ring-rose-400/30"
                                     : voiceError
@@ -644,50 +648,47 @@ export default function AIChatAgent() {
                                         : "border-white/45 dark:border-white/20 focus-within:border-blue-500/60",
                             )}
                         >
-                            <textarea
-                                ref={inputRef}
-                                rows={1}
-                                value={input}
-                                onChange={(e) => {
-                                    const val = e.target.value;
-                                    setInput(val);
-                                    if (!val.trim()) {
-                                        e.target.style.height = "32px";
-                                        e.target.style.overflowY = "hidden";
-                                        setIsMultiLine(false);
-                                        return;
-                                    }
-                                    e.target.style.height = "32px";
-                                    const nextH = e.target.scrollHeight <= 38 ? 32 : Math.min(e.target.scrollHeight, 108);
-                                    e.target.style.height = `${nextH}px`;
-                                    e.target.style.overflowY = e.target.scrollHeight > 108 ? "auto" : "hidden";
-                                    // Hysteresis: switch to bottom-right buttons once wrapped, stay there until clearly short
-                                    if (!isMultiLine && (val.includes("\n") || nextH > 32)) {
-                                        setIsMultiLine(true);
-                                    } else if (isMultiLine && !val.includes("\n") && val.length < 28) {
-                                        setIsMultiLine(false);
-                                    }
-                                }}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter" && !e.shiftKey) {
-                                        e.preventDefault();
-                                        handleSend();
-                                        e.currentTarget.style.height = "32px";
-                                        e.currentTarget.style.overflowY = "hidden";
-                                        setIsMultiLine(false);
-                                    }
-                                }}
-                                placeholder={voiceError ?? (isListening ? "Listening..." : isExecuting ? "Agent is working..." : "Ask or command the agent...")}
-                                disabled={isExecuting}
-                                className={cn(
-                                    "w-full min-w-0 bg-transparent border-0 text-xs leading-[20px] outline-none text-slate-900 dark:text-white disabled:opacity-50 resize-none overscroll-contain terminal-scrollbar block text-left",
-                                    isMultiLine ? "py-1 pr-2" : "flex-1 py-[6px]",
-                                    voiceError
-                                        ? "placeholder:text-rose-500 dark:placeholder:text-rose-400"
-                                        : "placeholder:text-slate-500 dark:placeholder:text-slate-400",
-                                )}
-                                style={{ height: "32px", minHeight: "32px", maxHeight: "108px", overflowY: "hidden" }}
-                            />
+                            <div className={cn("relative min-w-0", isMultiLine ? "w-full" : "flex-1")}>
+                                <div
+                                    ref={measureRef}
+                                    aria-hidden="true"
+                                    className={cn(
+                                        "invisible pointer-events-none absolute left-0 right-0 top-0 -z-10 whitespace-pre-wrap break-words text-xs leading-[20px] min-h-[32px]",
+                                        isMultiLine ? "py-1 pr-2" : "py-[6px]",
+                                    )}
+                                >
+                                    {input ? (input.endsWith("\n") ? `${input}\u200b` : input) : "\u200b"}
+                                </div>
+                                <textarea
+                                    ref={inputRef}
+                                    rows={1}
+                                    value={input}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setInput(val);
+                                        if (!val.trim()) {
+                                            setIsMultiLine(false);
+                                        }
+                                    }}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" && !e.shiftKey) {
+                                            e.preventDefault();
+                                            handleSend();
+                                            setIsMultiLine(false);
+                                        }
+                                    }}
+                                    placeholder={voiceError ?? (isListening ? "Listening..." : isExecuting ? "Agent is working..." : "Ask or command the agent...")}
+                                    disabled={isExecuting}
+                                    className={cn(
+                                        "w-full min-w-0 bg-transparent border-0 text-xs leading-[20px] outline-none text-slate-900 dark:text-white disabled:opacity-50 resize-none overscroll-contain terminal-scrollbar block text-left transition-[height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                        isMultiLine ? "py-1 pr-2" : "py-[6px]",
+                                        voiceError
+                                            ? "placeholder:text-rose-500 dark:placeholder:text-rose-400"
+                                            : "placeholder:text-slate-500 dark:placeholder:text-slate-400",
+                                    )}
+                                    style={{ height: "32px", minHeight: "32px", maxHeight: "108px", overflowY: "hidden" }}
+                                />
+                            </div>
                             <div className={cn("flex items-center gap-1.5 shrink-0", isMultiLine && "justify-end")}>
                                 {isListening && (
                                     <VoiceSpectrumBars active={isListening} barCount={10} />
