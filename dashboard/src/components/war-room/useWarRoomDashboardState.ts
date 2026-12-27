@@ -10,6 +10,7 @@ import {
 } from "@/lib/liveEvents";
 
 const LIVE_ACTIVITY_WINDOW_MS = 90 * 1000;
+const RECENT_CLOSED_WINDOW_MS = 20 * 1000;
 const ONLINE_GRACE_MS = 25 * 1000;
 const UNDER_ATTACK_COOLDOWN_MS = 90 * 1000;
 const REALTIME_ATTACK_HINT_MS = 20 * 1000;
@@ -90,9 +91,9 @@ export function useWarRoomDashboardState() {
     const existingIps = new Set(combined.map((log) => log.ip));
 
     for (const s of sessions) {
-      if (s.status !== "Active" || existingIps.has(s.ip)) continue;
+      if (existingIps.has(s.ip)) continue;
       const lastSeen = s.lastSeenEpochMs ?? s.firstSeenEpochMs ?? s.startedAtEpochMs ?? 0;
-      if (lastSeen < windowFloor) continue;
+      const isActive = s.status === "Active";
       const inputs = s.input ?? [];
       const isStatelessOnly =
         inputs.length > 0 &&
@@ -106,10 +107,19 @@ export function useWarRoomDashboardState() {
             lower.startsWith("head http")
           );
         });
-      if (isStatelessOnly) continue;
+
+      // Keep active SSH sessions visible for 90s; show just-closed sessions and HTTP/DNS probes briefly (20s) then expire
+      const cutoff = isActive && !isStatelessOnly ? windowFloor : now - RECENT_CLOSED_WINDOW_MS;
+      if (lastSeen < cutoff) continue;
 
       existingIps.add(s.ip);
-      const sessionEpochMs = s.startedAtEpochMs || s.firstSeenEpochMs || lastSeen;
+      const sessionEpochMs = isActive && !isStatelessOnly
+        ? (s.startedAtEpochMs || s.firstSeenEpochMs || lastSeen)
+        : lastSeen;
+      const latestInput = inputs.length > 0 ? inputs[inputs.length - 1] : "";
+      const payload = isActive && !isStatelessOnly
+        ? "Active Connection"
+        : (latestInput || "Recent Probe");
       combined.push({
         id: s.id,
         timestamp: formatLocalTime(sessionEpochMs),
@@ -127,9 +137,9 @@ export function useWarRoomDashboardState() {
         longitude: s.longitude ? parseFloat(s.longitude) : undefined,
         timezone: s.timezone,
         type: "SENSOR_EVENT",
-        payload: "Active Connection",
+        payload,
         mitreId: s.mitreTechniques?.[0] ?? "",
-        action: "Active",
+        action: isActive && !isStatelessOnly ? "Active" : "Closed",
         timeToBlock: null,
         hassh: s.fingerprint,
         client: s.client,
