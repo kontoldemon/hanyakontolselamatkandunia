@@ -431,12 +431,16 @@ export default function MitreHoverCard({ techniqueId }: MitreHoverCardProps) {
                             top: pos.top,
                             left: pos.left,
                             width: 280,
-                            backdropFilter: "url(#cs-liquid-glass-mitre) blur(1px) saturate(140%)",
-                            WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
+                            backdropFilter: "url(#cs-liquid-glass-mitre) blur(2px) saturate(145%)",
+                            WebkitBackdropFilter: "blur(3px) saturate(145%)",
                         }}
-                        className="fixed z-[500] rounded-2xl border border-white/55 dark:border-white/15 bg-slate-900/[0.06] dark:bg-black/[0.34] p-3.5 text-slate-900 dark:text-slate-100 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.55),inset_2px_0_5px_rgba(244,63,94,0.06),inset_-2px_0_5px_rgba(6,182,212,0.09)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] animate-in fade-in zoom-in-95 duration-150"
+                        className="fixed z-[500] overflow-hidden rounded-2xl border border-slate-900/[0.11] dark:border-white/[0.18] bg-white/[0.38] dark:bg-black/[0.36] p-3.5 text-slate-900 dark:text-slate-100 shadow-[0_14px_34px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.92),inset_0_-1px_0_rgba(15,23,42,0.06),inset_1px_0_0_rgba(255,255,255,0.65)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-1px_0_rgba(255,255,255,0.04)] animate-in fade-in zoom-in-95 duration-150"
                     >
-                        <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(135deg,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.14)_30%,transparent_54%,rgba(56,189,248,0.07)_100%)] dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.12)_0%,transparent_34%,rgba(56,189,248,0.05)_100%)]"
+                        />
+                        <div className="relative flex items-start justify-between gap-2 pb-2 border-b border-slate-900/10 dark:border-white/10">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
                                     <ShieldAlert size={13} className="text-red-500 shrink-0" />
@@ -458,7 +462,7 @@ export default function MitreHoverCard({ techniqueId }: MitreHoverCardProps) {
                             </span>
                         </div>
 
-                        <div className="mt-2 space-y-2 text-[11px] leading-relaxed">
+                        <div className="relative mt-2 space-y-2 text-[11px] leading-relaxed">
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[10px] font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                     Tactic

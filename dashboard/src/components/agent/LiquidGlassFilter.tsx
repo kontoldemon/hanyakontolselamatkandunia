@@ -49,10 +49,10 @@ function buildLensDisplacementDataUrl(shape: LensShape, size = 128): string {
                 const inside = Math.min(Math.max(qx, qy), 0);
                 const sdf = outside + inside - radius; // negative inside, 0 at border
 
-                const rimWidth = 0.06;
+                const rimWidth = 0.045;
                 if (sdf > -rimWidth && sdf <= 0.0) {
                     const t = (sdf + rimWidth) / rimWidth; // 0 inner edge -> 1 outer rim
-                    const strength = Math.pow(Math.sin(t * Math.PI * 0.5), 2.2);
+                    const strength = Math.pow(Math.sin(t * Math.PI * 0.5), 2.4);
                     let nx = 0;
                     let ny = 0;
                     if (outside > 0.0001) {
@@ -106,8 +106,8 @@ export default function LiquidGlassFilter({
     if (!mapUrl) return null;
 
     const scaleR = scale;
-    const scaleG = Math.max(1, scale - 1);
-    const scaleB = Math.max(1, scale - 2);
+    const scaleG = Math.max(0.5, scale - 0.5);
+    const scaleB = Math.max(0.5, scale - 1.0);
 
     return (
         <svg

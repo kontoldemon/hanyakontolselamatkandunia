@@ -109,12 +109,16 @@ export default function StatusDotHover({
                             top: pos.top,
                             left: pos.left,
                             width: 230,
-                            backdropFilter: "url(#cs-liquid-glass-status) blur(1px) saturate(140%)",
-                            WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
+                            backdropFilter: "url(#cs-liquid-glass-status) blur(2px) saturate(145%)",
+                            WebkitBackdropFilter: "blur(3px) saturate(145%)",
                         }}
-                        className="fixed z-[500] rounded-2xl border border-white/55 dark:border-white/15 bg-slate-900/[0.06] dark:bg-black/[0.34] px-3 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.55),inset_2px_0_5px_rgba(244,63,94,0.06),inset_-2px_0_5px_rgba(6,182,212,0.09)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] animate-in fade-in zoom-in-95 duration-150"
+                        className="fixed z-[500] overflow-hidden rounded-2xl border border-slate-900/[0.11] dark:border-white/[0.18] bg-white/[0.38] dark:bg-black/[0.36] px-3 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_14px_34px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.92),inset_0_-1px_0_rgba(15,23,42,0.06),inset_1px_0_0_rgba(255,255,255,0.65)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-1px_0_rgba(255,255,255,0.04)] animate-in fade-in zoom-in-95 duration-150"
                     >
-                        <div className="flex items-center justify-between gap-2">
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(135deg,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.14)_30%,transparent_54%,rgba(56,189,248,0.07)_100%)] dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.12)_0%,transparent_34%,rgba(56,189,248,0.05)_100%)]"
+                        />
+                        <div className="relative flex items-center justify-between gap-2">
                             <span className="text-[11px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
                                 {title}
                             </span>
@@ -128,7 +132,7 @@ export default function StatusDotHover({
                                 {statusLabel}
                             </span>
                         </div>
-                        <p className="mt-1 text-[10.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+                        <p className="relative mt-1 text-[10.5px] leading-relaxed text-slate-700 dark:text-slate-300">
                             {description}
                         </p>
                     </div>,

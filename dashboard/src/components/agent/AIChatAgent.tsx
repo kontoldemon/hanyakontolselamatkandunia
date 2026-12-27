@@ -536,8 +536,8 @@ export default function AIChatAgent() {
 
     return (
         <>
-            <LiquidGlassFilter id="cs-liquid-glass-lens" shape="circle" scale={20} />
-            <LiquidGlassFilter id="cs-liquid-glass-panel" shape="rounded-rect" scale={16} />
+            <LiquidGlassFilter id="cs-liquid-glass-lens" shape="circle" scale={14} />
+            <LiquidGlassFilter id="cs-liquid-glass-panel" shape="rounded-rect" scale={9} />
 
             {/* Floating Launcher Button with Optical Edge Refraction (Liquid Glass) */}
             <button

@@ -550,18 +550,21 @@ export default function ThreatMap({ onRegionClick, selectedRegion, underAttack =
                     })()}
 
                     {/* Custom Liquid Glass Country & Node Tooltip */}
-                    <LiquidGlassFilter id="cs-liquid-glass-tooltip" shape="rounded-rect" scale={14} />
+                    <LiquidGlassFilter id="cs-liquid-glass-tooltip" shape="rounded-rect" scale={6} />
                     {tooltipContent && clampedTooltipStyle && (
                         <div
-                            className={`fixed z-[120] pointer-events-none -translate-x-1/2 ${clampedTooltipStyle.isNearTop ? "mt-3" : "-translate-y-full -mt-3"} min-w-[195px] max-w-[275px] rounded-2xl border border-white/55 dark:border-white/15 bg-slate-900/[0.06] dark:bg-black/[0.34] px-3.5 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_24px_50px_rgba(15,23,42,0.16),0_4px_12px_rgba(15,23,42,0.08),inset_0_1.5px_1.5px_rgba(255,255,255,0.55),inset_2px_0_5px_rgba(244,63,94,0.06),inset_-2px_0_5px_rgba(6,182,212,0.09)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.14)] transition-all duration-150 overflow-hidden`}
+                            className={`fixed z-[120] pointer-events-none -translate-x-1/2 ${clampedTooltipStyle.isNearTop ? "mt-3" : "-translate-y-full -mt-3"} min-w-[195px] max-w-[275px] rounded-2xl border border-slate-900/[0.11] dark:border-white/[0.18] bg-white/[0.38] dark:bg-black/[0.36] px-3.5 py-2.5 text-slate-900 dark:text-slate-100 shadow-[0_14px_34px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.92),inset_0_-1px_0_rgba(15,23,42,0.06),inset_1px_0_0_rgba(255,255,255,0.65)] dark:shadow-[0_16px_38px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-1px_0_rgba(255,255,255,0.04)] transition-all duration-150 overflow-hidden`}
                             style={{
                                 ...clampedTooltipStyle,
-                                backdropFilter: "url(#cs-liquid-glass-tooltip) blur(1px) saturate(140%)",
-                                WebkitBackdropFilter: "blur(1.5px) saturate(140%)",
+                                backdropFilter: "url(#cs-liquid-glass-tooltip) blur(2px) saturate(145%)",
+                                WebkitBackdropFilter: "blur(3px) saturate(145%)",
                             }}
                         >
-                            {/* Subtle light specular shine on top rim */}
-                            <div className="absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-white/12 dark:from-white/[0.04] to-transparent pointer-events-none rounded-t-2xl" />
+                            {/* Crisp diagonal optical glass reflection sheen */}
+                            <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(135deg,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.14)_30%,transparent_54%,rgba(56,189,248,0.07)_100%)] dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.12)_0%,transparent_34%,rgba(56,189,248,0.05)_100%)]"
+                            />
 
                             <div className="relative flex items-center justify-between gap-2">
                                 <span className="font-display text-xs font-bold tracking-tight text-slate-900 dark:text-white truncate">

@@ -373,7 +373,7 @@ export default function SessionDetailPane({
 
                                                 {selectedView.mitreTechniques && selectedView.mitreTechniques.length > 0 ? (
                                                     <div className="flex flex-col gap-1.5 font-mono">
-                                                        <LiquidGlassFilter id="cs-liquid-glass-mitre" shape="rounded-rect" scale={14} />
+                                                        <LiquidGlassFilter id="cs-liquid-glass-mitre" shape="rounded-rect" scale={6} />
                                                         {selectedView.mitreTechniques.map((technique) => (
                                                             <MitreHoverCard key={technique} techniqueId={technique} />
                                                         ))}

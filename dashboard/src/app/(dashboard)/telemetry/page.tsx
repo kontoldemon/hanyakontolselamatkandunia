@@ -58,7 +58,7 @@ export default function TelemetryPage() {
 
     return (
         <div className="h-full flex flex-col overflow-hidden relative">
-            <LiquidGlassFilter id="cs-liquid-glass-status" shape="rounded-rect" scale={14} />
+            <LiquidGlassFilter id="cs-liquid-glass-status" shape="rounded-rect" scale={6} />
             {/* Scrollable Dashboard Body */}
             <div ref={scrollRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto terminal-scrollbar pr-1 pt-1">
                 <div className="max-w-6xl mx-auto space-y-3.5 pb-1 animate-in fade-in duration-200">
