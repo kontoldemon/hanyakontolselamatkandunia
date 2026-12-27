@@ -123,11 +123,11 @@ export function AgentProvider({ children }: { children: ReactNode }) {
             let path = action.params.value || "/dashboard";
             if (path === "/") path = "/dashboard"; // Remap legacy LLM prompts
             if (!path.startsWith("/")) path = `/${path}`;
-            const allowed = new Set(["/dashboard", "/sessions", "/intelligence", "/settings"]);
+            const allowed = new Set(["/dashboard", "/sessions", "/intelligence", "/telemetry", "/settings"]);
             if (!allowed.has(path)) path = "/dashboard";
             router.push(path);
             await wait(1000);
-            const names: Record<string, string> = { "/dashboard": "War Room", "/sessions": "Sessions", "/intelligence": "Intelligence", "/settings": "Settings" };
+            const names: Record<string, string> = { "/dashboard": "War Room", "/sessions": "Sessions", "/intelligence": "Intelligence", "/telemetry": "Telemetry", "/settings": "Settings" };
             result = `Navigated to ${names[path] ?? path}. You're now viewing the latest data.`;
             break;
           }
@@ -202,14 +202,19 @@ export function AgentProvider({ children }: { children: ReactNode }) {
           }
 
           case "ui_command": {
-            const target = action.params.target ?? "";
-            const value = action.params.value ?? "toggle";
+            let target = (action.params.target ?? "").trim();
+            let value = (action.params.value ?? "toggle").trim() || "toggle";
+            if (!UI_TARGETS[target] && target.includes(":")) {
+              const colonIdx = target.indexOf(":");
+              value = target.slice(colonIdx + 1).trim() || value;
+              target = target.slice(0, colonIdx).trim();
+            }
 
             const meta = UI_TARGETS[target];
-            const targetPage = meta?.page ?? "/";
+            const targetPage = meta?.page;
 
-            // Globally mounted components like sidebar do not require route navigation
-            if (targetPage !== "*" && pathnameRef.current !== targetPage) {
+            // Only navigate for known page-scoped controls; never fall back to "/" landing page
+            if (targetPage && targetPage !== "*" && pathnameRef.current !== targetPage) {
               router.push(targetPage);
               await wait(1500); // wait for page mount and handler registration
             }

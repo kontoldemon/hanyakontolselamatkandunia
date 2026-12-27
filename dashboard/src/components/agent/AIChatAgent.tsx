@@ -135,7 +135,11 @@ export default function AIChatAgent() {
                                 typeof (m as AgentMessage).content === "string",
                         );
                         if (valid.length > 0) {
-                            const restored = valid.map((m) => ({ ...m, streaming: false }));
+                            const restored = valid.map((m) => ({
+                                ...m,
+                                streaming: false,
+                                actionState: m.actionState === "executing" ? "pending" : m.actionState,
+                            }));
                             lastAiMsgCountRef.current = restored.filter((m) => m.role === "ai").length;
                             setMessages(restored);
                         }

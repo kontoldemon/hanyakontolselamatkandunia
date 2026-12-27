@@ -61,7 +61,7 @@ export const UI_TARGETS: Record<string, { page: string; label: string }> = {
   "settings.containment_trigger":    { page: "/settings", label: "Auto-response trigger condition" },
   "settings.containment_execution":  { page: "/settings", label: "Auto-response execution path" },
   "settings.fake_keys":       { page: "/settings", label: "Fake AWS keys injection" },
-  "socket.fullscreen":        { page: "/settings", label: "Socket telemetry fullscreen" },
+  "socket.fullscreen":        { page: "/telemetry", label: "Socket telemetry fullscreen" },
   "replay.fullscreen":        { page: "/sessions", label: "Replay fullscreen" },
   "replay.mode":              { page: "/sessions", label: "Replay filter mode" },
   "replay.copy":              { page: "/sessions", label: "Copy replay" },
@@ -87,6 +87,7 @@ function labelForAction(type: AgentActionType, param: string): { label: string; 
         "/dashboard": "War Room",
         "/sessions": "Sessions",
         "/intelligence": "Intelligence",
+        "/telemetry": "Telemetry",
         "/settings": "Settings",
       };
       return { label: `Go to ${names[param] ?? capitalize(param)}`, description: `Navigate to the ${names[param] ?? param} page` };
@@ -98,10 +99,22 @@ function labelForAction(type: AgentActionType, param: string): { label: string; 
     case "toggle_exposure":
       return { label: "Toggle Honeypot Exposure", description: "Pause or resume public honeypot traffic" };
     case "ui_command": {
-      const [target, value] = param.split("=");
+      const eqIdx = param.indexOf("=");
+      let target = param;
+      let value = "toggle";
+      if (eqIdx >= 0) {
+        target = param.slice(0, eqIdx).trim();
+        value = param.slice(eqIdx + 1).trim() || "toggle";
+      } else {
+        const colonIdx = param.indexOf(":");
+        if (colonIdx >= 0) {
+          target = param.slice(0, colonIdx).trim();
+          value = param.slice(colonIdx + 1).trim() || "toggle";
+        }
+      }
       const meta = UI_TARGETS[target];
       const friendlyLabel = meta?.label ?? target;
-      return { label: `Set ${friendlyLabel}`, description: `Change ${friendlyLabel} to "${value ?? "toggle"}"` };
+      return { label: `Set ${friendlyLabel}`, description: `Change ${friendlyLabel} to "${value}"` };
     }
     default:
       return { label: String(type), description: "" };
@@ -128,15 +141,25 @@ export function parseActionsFromResponse(aiText: string): { cleanText: string; p
 
     if (type === "ui_command") {
       const eqIndex = param.indexOf("=");
-      const target = eqIndex >= 0 ? param.slice(0, eqIndex) : param;
-      const value = eqIndex >= 0 ? param.slice(eqIndex + 1) : "toggle";
+      let target = param;
+      let value = "toggle";
+      if (eqIndex >= 0) {
+        target = param.slice(0, eqIndex).trim();
+        value = param.slice(eqIndex + 1).trim() || "toggle";
+      } else {
+        const colonIndex = param.indexOf(":");
+        if (colonIndex >= 0) {
+          target = param.slice(0, colonIndex).trim();
+          value = param.slice(colonIndex + 1).trim() || "toggle";
+        }
+      }
       const { label, description } = labelForAction(type, param);
       actions.push({ type, label, description, params: { target, value } });
     } else {
       let resolvedParam = param;
       if (type === "navigate_page" && param === "/") resolvedParam = "/dashboard";
       if (type === "navigate_page") {
-        const allowed = new Set(["/dashboard", "/sessions", "/intelligence", "/settings"]);
+        const allowed = new Set(["/dashboard", "/sessions", "/intelligence", "/telemetry", "/settings"]);
         const normalized = resolvedParam.startsWith("/") ? resolvedParam : `/${resolvedParam}`;
         resolvedParam = allowed.has(normalized) ? normalized : "/dashboard";
       }
