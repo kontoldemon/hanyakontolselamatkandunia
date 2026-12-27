@@ -81,15 +81,15 @@ async def test_http_honeypot_routes() -> None:
         async def emit(self, envelope: object) -> None:
             self.events.append(envelope)
 
-    class FakeSoar:
+    class FakeContainment:
         async def process_event(self, _session: str, _event: dict) -> dict:
             return {
-                "cloudsentinel_soar_action": "blocked",
+                "cloudsentinel_containment_action": "blocked",
                 "cloudsentinel_risk_score": 80,
             }
 
     pipeline = FakePipeline()
-    app = create_http_honeypot(pipeline, FakeSoar())
+    app = create_http_honeypot(pipeline, FakeContainment())
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         assert (await client.get("/wp-login.php")).status_code == 200
@@ -103,11 +103,11 @@ async def test_http_honeypot_routes() -> None:
     await asyncio.sleep(0)
     assert pipeline.events
 
-    class BrokenSoar:
+    class BrokenContainment:
         async def process_event(self, _session: str, _event: dict) -> dict:
-            raise RuntimeError("soar down")
+            raise RuntimeError("containment down")
 
-    broken_app = create_http_honeypot(FakePipeline(), BrokenSoar())
+    broken_app = create_http_honeypot(FakePipeline(), BrokenContainment())
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=broken_app),
         base_url="http://test",

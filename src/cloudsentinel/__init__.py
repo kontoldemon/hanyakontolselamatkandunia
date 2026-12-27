@@ -1,7 +1,7 @@
 """
 CloudSentinel - Event-Driven Automation and Identity-Centric Deception
 Azure target; legacy DigitalOcean Phase 1 is retired
-Async-native SSH honeypot sensor with SOAR pipeline.
+Async-native SSH honeypot sensor with CONTAINMENT pipeline.
 
 Author: Radzi bin Zamri (I24107504)
 Supervisor: Sir Helmy Hanyff

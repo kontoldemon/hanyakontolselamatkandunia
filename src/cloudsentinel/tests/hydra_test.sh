@@ -7,7 +7,7 @@
 # Validates:
 #   - HASSH fingerprint extraction
 #   - MITRE T1110 (Brute Force) detection
-#   - SOAR auto-blocking (iptables)
+#   - CONTAINMENT auto-blocking (iptables)
 #   - MTTB measurement
 #   - ClickHouse event persistence
 #
@@ -116,7 +116,7 @@ echo ""
 echo "[*] Next: Check CloudSentinel dashboard for:"
 echo "    1. MITRE T1110 (Brute Force) events"
 echo "    2. HASSH fingerprints captured"
-echo "    3. SOAR block actions triggered"
+echo "    3. CONTAINMENT block actions triggered"
 echo "    4. MTTB < 100ms per block"
 echo ""
 echo "[*] Run validate_phase1.py to verify metrics"

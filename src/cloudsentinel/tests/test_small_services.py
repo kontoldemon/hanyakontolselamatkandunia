@@ -103,9 +103,9 @@ def test_abuseipdb(monkeypatch) -> None:
 
     failing._client = Broken(FakeResponse())
     assert asyncio.run(failing.check("8.8.8.8"))["abuse_confidence_score"] == 0
-    assert abuseipdb.AbuseIPDBClient().soar_bonus({"abuse_confidence_score": 80, "total_reports": 200}) == 30
-    assert abuseipdb.AbuseIPDBClient().soar_bonus({"abuse_confidence_score": 50, "total_reports": 20}) == 20
-    assert abuseipdb.AbuseIPDBClient().soar_bonus({"abuse_confidence_score": 10, "total_reports": 1}) == 3
+    assert abuseipdb.AbuseIPDBClient().containment_bonus({"abuse_confidence_score": 80, "total_reports": 200}) == 30
+    assert abuseipdb.AbuseIPDBClient().containment_bonus({"abuse_confidence_score": 50, "total_reports": 20}) == 20
+    assert abuseipdb.AbuseIPDBClient().containment_bonus({"abuse_confidence_score": 10, "total_reports": 1}) == 3
     monkeypatch.setattr(abuseipdb, "_abuseipdb", None)
     assert abuseipdb.get_abuseipdb() is not None
 
@@ -201,7 +201,7 @@ async def test_webhook(monkeypatch) -> None:
     event = {
         "src_ip": "8.8.8.8",
         "cloudsentinel_risk_score": 95,
-        "cloudsentinel_soar_action": "iptables_block",
+        "cloudsentinel_containment_action": "iptables_block",
         "cloudsentinel_mitre_techniques": ["T1110"],
         "username": "root",
         "password": "toor",

@@ -155,7 +155,7 @@ def test_recent_sessions_row_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert 99 <= elapsed <= 101
     assert session["riskScore"] == 80
     assert session["commands"] if "commands" in session else session["input"] == ["whoami"]
-    assert session["soarAction"] == "iptables_block"
+    assert session["containmentAction"] == "iptables_block"
     assert session["replay"]
 
 

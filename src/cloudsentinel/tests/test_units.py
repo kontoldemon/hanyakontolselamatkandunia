@@ -298,7 +298,7 @@ async def test_abuseipdb_offline_behaviour() -> None:
         "total_reports": 0,
         "country_code": "",
     }
-    assert client.soar_bonus({"abuse_confidence_score": 100, "total_reports": 200}) == 30
+    assert client.containment_bonus({"abuse_confidence_score": 100, "total_reports": 200}) == 30
     assert client.stats == {"cache_size": 0}
     await client.stop()
 

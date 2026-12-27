@@ -27,7 +27,7 @@ def test_config_final_branches(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(config, "_SETTINGS_CACHE", None)
     assert config.get_settings() is not None
 
-    settings.soar.active_profile = "local"
+    settings.containment.active_profile = "local"
     settings.admin.enabled = True
     settings.admin.token = SecretStr("")
     monkeypatch.setenv("CLOUDSENTINEL_AUTH_ENABLED", "true")

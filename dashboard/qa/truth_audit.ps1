@@ -337,10 +337,10 @@ SELECT
   countIf(eventid = 'cloudsentinel.session.connect'),
   countIf(eventid = 'cloudsentinel.login.failed'),
   countIf(eventid = 'cloudsentinel.command.input'),
-  countIf(positionCaseInsensitive(cloudsentinel_soar_action, 'block') > 0),
-  uniqExactIf(src_ip, positionCaseInsensitive(cloudsentinel_soar_action, 'block') > 0),
+  countIf(positionCaseInsensitive(cloudsentinel_containment_action, 'block') > 0),
+  uniqExactIf(src_ip, positionCaseInsensitive(cloudsentinel_containment_action, 'block') > 0),
   uniqExactIf(src_ip, timestamp >= now() - INTERVAL 90 SECOND),
-  avgIf(mttb_ms, mttb_ms > 0 AND positionCaseInsensitive(cloudsentinel_soar_action, 'block') > 0),
+  avgIf(mttb_ms, mttb_ms > 0 AND positionCaseInsensitive(cloudsentinel_containment_action, 'block') > 0),
   count()
 FROM $ClickHouseDb.$ClickHouseTable
 WHERE timestamp >= now() - INTERVAL 24 HOUR

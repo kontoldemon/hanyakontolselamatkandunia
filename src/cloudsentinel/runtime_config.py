@@ -1,7 +1,7 @@
 """Persistent runtime settings edited from the dashboard.
 
 The sensor and the admin API share this store: updates apply to the live
-Settings/SOAR objects and to a JSON file so they survive a restart.
+Settings/CONTAINMENT objects and to a JSON file so they survive a restart.
 """
 
 from __future__ import annotations
@@ -18,11 +18,11 @@ from .config import Settings, secret_to_str
 
 logger = structlog.get_logger("cloudsentinel.runtime_config")
 
-SECTIONS = ("deception", "hassh", "soar", "llm")
+SECTIONS = ("deception", "hassh", "containment", "llm")
 DECEPTION_LEVELS = {"full", "restricted", "listener"}
 HASSH_ACTIONS = {"monitor", "drop"}
-SOAR_TRIGGERS = {"risk", "mitre", "auth_spike", "any_input"}
-SOAR_EXECUTIONS = {"eventgrid", "host"}
+CONTAINMENT_TRIGGERS = {"risk", "mitre", "auth_spike", "any_input"}
+CONTAINMENT_EXECUTIONS = {"eventgrid", "host"}
 LLM_PROVIDERS = {"gemini", "litellm", "openai", "groq", "anthropic"}
 LLM_PROVIDER_ALIASES = {
     "google gemini": "gemini",
@@ -42,10 +42,10 @@ class RuntimeConfigStore:
         self,
         settings: Settings,
         path: str | Path | None = None,
-        soar: Any = None,
+        containment: Any = None,
     ) -> None:
         self.settings = settings
-        self.soar = soar
+        self.containment = containment
         self.path = Path(path) if path is not None else _default_path()
         self._stored: dict[str, dict[str, Any]] = {}
         self._load()
@@ -81,7 +81,7 @@ class RuntimeConfigStore:
 
     def snapshot(self) -> dict[str, dict[str, Any]]:
         llm = self.settings.llm
-        soar = self.soar if self.soar is not None else self.settings.soar
+        containment = self.containment if self.containment is not None else self.settings.containment
         return {
             "deception": {
                 "level": self.settings.deception.level,
@@ -91,11 +91,11 @@ class RuntimeConfigStore:
                 "action": self.settings.deception.hassh_action,
                 "threshold": self.settings.deception.hassh_threshold,
             },
-            "soar": {
-                "trigger": getattr(soar, "trigger", self.settings.soar.trigger),
-                "risk_threshold": int(getattr(soar, "risk_threshold", self.settings.soar.risk_threshold)),
-                "execution": "eventgrid" if getattr(soar, "eventgrid_enabled", False) else "host",
-                "dry_run": bool(getattr(soar, "firewall_dry_run", self.settings.soar.firewall_dry_run)),
+            "containment": {
+                "trigger": getattr(containment, "trigger", self.settings.containment.trigger),
+                "risk_threshold": int(getattr(containment, "risk_threshold", self.settings.containment.risk_threshold)),
+                "execution": "eventgrid" if getattr(containment, "eventgrid_enabled", False) else "host",
+                "dry_run": bool(getattr(containment, "firewall_dry_run", self.settings.containment.firewall_dry_run)),
             },
             "llm": {
                 "provider": llm.provider,
@@ -139,7 +139,7 @@ class RuntimeConfigStore:
     def apply(self) -> None:
         deception = self._stored.get("deception", {})
         hassh = self._stored.get("hassh", {})
-        soar_cfg = self._stored.get("soar", {})
+        containment_cfg = self._stored.get("containment", {})
         llm_cfg = self._stored.get("llm", {})
 
         if "level" in deception:
@@ -151,24 +151,24 @@ class RuntimeConfigStore:
         if "threshold" in hassh:
             self.settings.deception.hassh_threshold = int(hassh["threshold"])
 
-        if "trigger" in soar_cfg:
-            self.settings.soar.trigger = str(soar_cfg["trigger"])
-        if "risk_threshold" in soar_cfg:
-            self.settings.soar.risk_threshold = int(soar_cfg["risk_threshold"])
-        if "execution" in soar_cfg:
-            self.settings.soar.eventgrid_enabled = soar_cfg["execution"] == "eventgrid"
-        if "dry_run" in soar_cfg:
-            self.settings.soar.firewall_dry_run = bool(soar_cfg["dry_run"])
+        if "trigger" in containment_cfg:
+            self.settings.containment.trigger = str(containment_cfg["trigger"])
+        if "risk_threshold" in containment_cfg:
+            self.settings.containment.risk_threshold = int(containment_cfg["risk_threshold"])
+        if "execution" in containment_cfg:
+            self.settings.containment.eventgrid_enabled = containment_cfg["execution"] == "eventgrid"
+        if "dry_run" in containment_cfg:
+            self.settings.containment.firewall_dry_run = bool(containment_cfg["dry_run"])
 
-        if self.soar is not None:
-            if "trigger" in soar_cfg:
-                self.soar.trigger = self.settings.soar.trigger
-            if "risk_threshold" in soar_cfg:
-                self.soar.risk_threshold = self.settings.soar.risk_threshold
-            if "execution" in soar_cfg:
-                self.soar.eventgrid_enabled = self.settings.soar.eventgrid_enabled
-            if "dry_run" in soar_cfg:
-                self.soar.firewall_dry_run = self.settings.soar.firewall_dry_run
+        if self.containment is not None:
+            if "trigger" in containment_cfg:
+                self.containment.trigger = self.settings.containment.trigger
+            if "risk_threshold" in containment_cfg:
+                self.containment.risk_threshold = self.settings.containment.risk_threshold
+            if "execution" in containment_cfg:
+                self.containment.eventgrid_enabled = self.settings.containment.eventgrid_enabled
+            if "dry_run" in containment_cfg:
+                self.containment.firewall_dry_run = self.settings.containment.firewall_dry_run
 
         llm = self.settings.llm
         if "provider" in llm_cfg:
@@ -205,7 +205,7 @@ class RuntimeConfigStore:
         validators = {
             "deception": self._validate_deception,
             "hassh": self._validate_hassh,
-            "soar": self._validate_soar,
+            "containment": self._validate_containment,
             "llm": self._validate_llm,
         }
         return validators[section](values)
@@ -251,21 +251,21 @@ class RuntimeConfigStore:
         self._reject_unknown("hassh", values, result)
         return result
 
-    def _validate_soar(self, values: dict[str, Any]) -> dict[str, Any]:
+    def _validate_containment(self, values: dict[str, Any]) -> dict[str, Any]:
         result: dict[str, Any] = {}
         if "trigger" in values:
-            result["trigger"] = self._choice("soar", "trigger", values["trigger"], SOAR_TRIGGERS)
+            result["trigger"] = self._choice("containment", "trigger", values["trigger"], CONTAINMENT_TRIGGERS)
         if "risk_threshold" in values:
             result["risk_threshold"] = self._integer(
-                "soar", "risk_threshold", values["risk_threshold"], 1, 100
+                "containment", "risk_threshold", values["risk_threshold"], 1, 100
             )
         if "execution" in values:
             result["execution"] = self._choice(
-                "soar", "execution", values["execution"], SOAR_EXECUTIONS
+                "containment", "execution", values["execution"], CONTAINMENT_EXECUTIONS
             )
         if "dry_run" in values:
-            result["dry_run"] = self._boolean("soar", "dry_run", values["dry_run"])
-        self._reject_unknown("soar", values, result)
+            result["dry_run"] = self._boolean("containment", "dry_run", values["dry_run"])
+        self._reject_unknown("containment", values, result)
         return result
 
     def _validate_llm(self, values: dict[str, Any]) -> dict[str, Any]:
@@ -310,5 +310,5 @@ class RuntimeConfigStore:
             raise ValueError(f"unknown {section} key: {', '.join(sorted(unknown))}")
 
 
-def build_runtime_config_store(settings: Settings, soar: Any = None) -> RuntimeConfigStore:
-    return RuntimeConfigStore(settings, soar=soar)
+def build_runtime_config_store(settings: Settings, containment: Any = None) -> RuntimeConfigStore:
+    return RuntimeConfigStore(settings, containment=containment)

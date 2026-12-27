@@ -237,15 +237,15 @@ def test_http_honeypot_emits_stream_and_pipeline() -> None:
         def emit(self, event) -> None:
             self.events.append(event)
 
-    class StubSoar:
+    class StubContainment:
         async def process_event(self, session_id, event):
             scored = dict(event)
-            scored["cloudsentinel_soar_action"] = "detect_only"
+            scored["cloudsentinel_containment_action"] = "detect_only"
             return scored
 
     pipeline = StubPipeline()
     stream = StubStream()
-    app = create_http_honeypot(pipeline, StubSoar(), stream=stream)
+    app = create_http_honeypot(pipeline, StubContainment(), stream=stream)
     response = TestClient(app).get("/.env")
     assert response.status_code == 200
     assert pipeline.envelopes
@@ -273,10 +273,10 @@ async def test_aux_honeypot_forwarding_helper() -> None:
         def emit(self, event) -> None:
             self.events.append(event)
 
-    class StubSoar:
+    class StubContainment:
         async def process_event(self, session_id, event):
             scored = dict(event)
-            scored["cloudsentinel_soar_action"] = "none"
+            scored["cloudsentinel_containment_action"] = "none"
             return scored
 
     pipeline = StubPipeline()
@@ -289,17 +289,17 @@ async def test_aux_honeypot_forwarding_helper() -> None:
         "timestamp": 1.0,
         "domain": "example.com",
     }
-    scored = await _emit_aux_honeypot_event(event, pipeline, StubSoar(), stream)
+    scored = await _emit_aux_honeypot_event(event, pipeline, StubContainment(), stream)
     assert scored["domain"] == "example.com"
     assert "country_code" in scored
     assert pipeline.envelopes[0].payload["domain"] == "example.com"
     assert stream.events[0]["src_ip"] == "1.2.3.4"
 
-    class BrokenSoar:
+    class BrokenContainment:
         async def process_event(self, _session_id, _event):
-            raise RuntimeError("soar down")
+            raise RuntimeError("containment down")
 
-    fallback = await _emit_aux_honeypot_event(event, pipeline, BrokenSoar(), None)
+    fallback = await _emit_aux_honeypot_event(event, pipeline, BrokenContainment(), None)
     assert fallback["domain"] == "example.com"
 
 def test_http_honeypot_survives_stream_failure() -> None:

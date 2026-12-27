@@ -78,7 +78,7 @@ def _spawn_manual_unblock(ip: str, reason: str, ttl: int, firewall_path: str) ->
 
 def _exposure_firewall_paths(settings: Settings) -> list[str]:
     ordered = [
-        str(settings.soar.firewall_path or "/sbin/iptables"),
+        str(settings.containment.firewall_path or "/sbin/iptables"),
         "/usr/sbin/iptables-legacy",
         "/usr/sbin/iptables",
         "/usr/sbin/iptables-nft",

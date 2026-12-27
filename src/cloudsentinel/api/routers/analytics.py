@@ -21,7 +21,7 @@ def build_analytics_router(
     require_auth: Callable[..., Any],
     hot_cache_get: Callable[..., Any],
     hot_cache_set: Callable[..., Any],
-    soar: Any,
+    containment: Any,
     attack_distribution_ttl_seconds: int,
     attack_graph_ttl_seconds: int,
     anomaly: Any = None,
@@ -112,11 +112,11 @@ def build_analytics_router(
             {"id": "honeypot", "type": "honeypot", "label": settings.honeypot.hostname}
         ]
         edges: list[dict[str, Any]] = []
-        used_soar = False
+        used_containment = False
 
-        if not strict_truth and soar is not None:
-            used_soar = True
-            for i, chain in enumerate(soar.get_attack_chains()):
+        if not strict_truth and containment is not None:
+            used_containment = True
+            for i, chain in enumerate(containment.get_attack_chains()):
                 node_id = f"ip-{i}"
                 nodes.append(
                     {
@@ -150,10 +150,10 @@ def build_analytics_router(
         payload = {
             "nodes": nodes,
             "edges": edges,
-            "source": "clickhouse" if strict_truth else ("mixed" if used_soar else "clickhouse"),
+            "source": "clickhouse" if strict_truth else ("mixed" if used_containment else "clickhouse"),
             "authoritative": strict_truth,
             "sourceBreakdown": {
-                "graph": "clickhouse" if strict_truth else ("mixed" if used_soar else "clickhouse")
+                "graph": "clickhouse" if strict_truth else ("mixed" if used_containment else "clickhouse")
             },
         }
         if strict_truth:
@@ -235,19 +235,19 @@ def build_analytics_router(
             else {"available": False}
         )
 
-        # SOAR runtime diagnostics
-        soar_diag = {
-            "activeProfile": settings.soar.active_profile,
-            "trigger": settings.soar.trigger,
-            "riskThreshold": settings.soar.risk_threshold,
-            "blockTtlSeconds": settings.soar.block_ttl,
-            "firewallEnabled": settings.soar.firewall_enabled,
-            "firewallDryRun": settings.soar.firewall_dry_run,
-            "eventGridEnabled": settings.soar.eventgrid_enabled,
-            "eventGridConfigured": bool(settings.soar.eventgrid_topic_endpoint),
-            "mttbTargetMs": settings.soar.mttb_target_ms,
+        # CONTAINMENT runtime diagnostics
+        containment_diag = {
+            "activeProfile": settings.containment.active_profile,
+            "trigger": settings.containment.trigger,
+            "riskThreshold": settings.containment.risk_threshold,
+            "blockTtlSeconds": settings.containment.block_ttl,
+            "firewallEnabled": settings.containment.firewall_enabled,
+            "firewallDryRun": settings.containment.firewall_dry_run,
+            "eventGridEnabled": settings.containment.eventgrid_enabled,
+            "eventGridConfigured": bool(settings.containment.eventgrid_topic_endpoint),
+            "mttbTargetMs": settings.containment.mttb_target_ms,
             "activeBlockedIpsCount": active_block_count,
-            "allowlistCount": len(settings.soar.allowlist),
+            "allowlistCount": len(settings.containment.allowlist),
         }
 
         # ClickHouse storage diagnostics
@@ -271,13 +271,13 @@ def build_analytics_router(
         t = truth or {}
         c = ch_report or {}
         total_events = int(t.get("total_events", 0) or 0)
-        protocol_counts = c.get("protocolCounts") or {"http": 0, "dns": 0, "soar": 0}
+        protocol_counts = c.get("protocolCounts") or {"http": 0, "dns": 0, "containment": 0}
         ssh_events = max(
             0,
             total_events
             - int(protocol_counts.get("http", 0))
             - int(protocol_counts.get("dns", 0))
-            - int(protocol_counts.get("soar", 0)),
+            - int(protocol_counts.get("containment", 0)),
         )
 
         executive_summary = {
@@ -302,7 +302,7 @@ def build_analytics_router(
                 "ssh": ssh_events,
                 "http": int(protocol_counts.get("http", 0)),
                 "dns": int(protocol_counts.get("dns", 0)),
-                "soar": int(protocol_counts.get("soar", 0)),
+                "containment": int(protocol_counts.get("containment", 0)),
             },
         }
 
@@ -339,7 +339,7 @@ def build_analytics_router(
                 "port": settings.stream.port if settings.stream.enabled else 0,
             },
             "anomalyEngine": anomaly_diag,
-            "soarEngine": soar_diag,
+            "containmentEngine": containment_diag,
             "llmEngine": {
                 "provider": settings.llm.provider,
                 "model": settings.llm.model,
@@ -379,7 +379,7 @@ def build_analytics_router(
                     {"low": 0, "medium": 0, "high": 0, "critical": 0},
                 ),
                 "dailyActivity": c.get("dailyActivity", []),
-                "soarActionsBreakdown": c.get("soarActionsBreakdown", []),
+                "containmentActionsBreakdown": c.get("containmentActionsBreakdown", []),
             },
             "recentHighRiskEvents": c.get("recentHighRiskEvents", []),
         }

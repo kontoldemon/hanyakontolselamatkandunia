@@ -6,7 +6,7 @@ import { useSensorOperations, useWarRoomState } from "@/lib/liveEvents";
 import { useAgentCommand } from "@/lib/AgentContext";
 import { useExposureControl } from "@/components/settings/useExposureControl";
 import DeceptionSection from "@/components/settings/DeceptionSection";
-import SoarExposureSection from "@/components/settings/SoarExposureSection";
+import ContainmentExposureSection from "@/components/settings/ContainmentExposureSection";
 import AiEnginesSection from "@/components/settings/AiEnginesSection";
 import MobileAlertsPanel from "@/components/settings/MobileAlertsPanel";
 import WebSessionsSection from "@/components/settings/WebSessionsSection";
@@ -32,7 +32,7 @@ const HASSH_ACTIONS: Record<string, string> = {
     monitor: "monitor",
 };
 
-const SOAR_TRIGGERS: Record<string, string> = {
+const CONTAINMENT_TRIGGERS: Record<string, string> = {
     "risk score (>= threshold)": "risk",
     "risk score": "risk",
     risk: "risk",
@@ -45,7 +45,7 @@ const SOAR_TRIGGERS: Record<string, string> = {
     any: "any_input",
 };
 
-const SOAR_EXECUTIONS: Record<string, string> = {
+const CONTAINMENT_EXECUTIONS: Record<string, string> = {
     "azure function (event grid)": "eventgrid",
     "event grid": "eventgrid",
     eventgrid: "eventgrid",
@@ -69,9 +69,9 @@ export default function SettingsPage() {
     const [hasshThreshold, setHasshThreshold] = useState(85);
     const [fakeKeys, setFakeKeys] = useState(true);
 
-    // SOAR State
-    const [soarTrigger, setSoarTrigger] = useState("risk");
-    const [soarExecution, setSoarExecution] = useState("host");
+    // CONTAINMENT State
+    const [containmentTrigger, setContainmentTrigger] = useState("risk");
+    const [containmentExecution, setContainmentExecution] = useState("host");
 
     // AI & LLM Engine State
     const [copilotProvider, setCopilotProvider] = useState("gemini");
@@ -124,8 +124,8 @@ export default function SettingsPage() {
                 if (typeof config.deception?.seed_canary_keys === "boolean") setFakeKeys(config.deception.seed_canary_keys);
                 if (config.hassh?.action) setHasshAction(config.hassh.action);
                 if (typeof config.hassh?.threshold === "number") setHasshThreshold(config.hassh.threshold);
-                if (config.soar?.trigger) setSoarTrigger(config.soar.trigger);
-                if (config.soar?.execution) setSoarExecution(config.soar.execution);
+                if (config.containment?.trigger) setContainmentTrigger(config.containment.trigger);
+                if (config.containment?.execution) setContainmentExecution(config.containment.execution);
             }
 
             if (llmPayload?.ok) {
@@ -159,7 +159,7 @@ export default function SettingsPage() {
                     body: JSON.stringify({
                         deception: { level: deceptionLevel, seed_canary_keys: fakeKeys },
                         hassh: { action: hasshAction, threshold: hasshThreshold },
-                        soar: { trigger: soarTrigger, execution: soarExecution },
+                        containment: { trigger: containmentTrigger, execution: containmentExecution },
                     }),
                 });
                 const data = await response.json().catch(() => ({}));
@@ -171,7 +171,7 @@ export default function SettingsPage() {
             }
         }, 600);
         return () => window.clearTimeout(timer);
-    }, [configLoaded, deceptionLevel, fakeKeys, hasshAction, hasshThreshold, soarTrigger, soarExecution, notify]);
+    }, [configLoaded, deceptionLevel, fakeKeys, hasshAction, hasshThreshold, containmentTrigger, containmentExecution, notify]);
 
     useEffect(() => {
         if (!configLoaded) return;
@@ -212,8 +212,8 @@ export default function SettingsPage() {
     useAgentCommand("settings.hassh_action", useCallback((v: string) => setHasshAction(normalizeChoice(HASSH_ACTIONS, v, "monitor")), []));
     useAgentCommand("settings.hassh_threshold", useCallback((v: string) => setHasshThreshold(Math.max(0, Math.min(100, parseInt(v, 10) || 85))), []));
     useAgentCommand("settings.fake_keys", useCallback((v: string) => setFakeKeys((previous) => (v === "toggle" ? !previous : v === "true" || v === "on")), []));
-    useAgentCommand("settings.soar_trigger", useCallback((v: string) => setSoarTrigger(normalizeChoice(SOAR_TRIGGERS, v, "risk")), []));
-    useAgentCommand("settings.soar_execution", useCallback((v: string) => setSoarExecution(normalizeChoice(SOAR_EXECUTIONS, v, "host")), []));
+    useAgentCommand("settings.containment_trigger", useCallback((v: string) => setContainmentTrigger(normalizeChoice(CONTAINMENT_TRIGGERS, v, "risk")), []));
+    useAgentCommand("settings.containment_execution", useCallback((v: string) => setContainmentExecution(normalizeChoice(CONTAINMENT_EXECUTIONS, v, "host")), []));
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showScrollDown, setShowScrollDown] = useState(false);
@@ -274,12 +274,12 @@ export default function SettingsPage() {
             {/* Scrollable Single Page Vertical Listing - Decoupled & Full Width */}
             <div ref={scrollRef} onScroll={handleScroll} className="flex-1 min-h-0 overflow-y-auto terminal-scrollbar pr-1 pt-1">
                 <div className="max-w-4xl mx-auto space-y-3.5 pb-1">
-                    {/* 1. SOAR & INGRESS EXPOSURE CONTROL */}
-                    <SoarExposureSection
-                        soarTrigger={soarTrigger}
-                        setSoarTrigger={setSoarTrigger}
-                        soarExecution={soarExecution}
-                        setSoarExecution={setSoarExecution}
+                    {/* 1. CONTAINMENT & INGRESS EXPOSURE CONTROL */}
+                    <ContainmentExposureSection
+                        containmentTrigger={containmentTrigger}
+                        setContainmentTrigger={setContainmentTrigger}
+                        containmentExecution={containmentExecution}
+                        setContainmentExecution={setContainmentExecution}
                         exposurePaused={exposurePaused}
                         exposureBusy={exposureBusy}
                         exposureSyncing={exposureSyncing}

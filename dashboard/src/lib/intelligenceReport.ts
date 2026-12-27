@@ -28,7 +28,7 @@ export interface IntelligenceExecutiveSummary {
     ssh: number;
     http: number;
     dns: number;
-    soar: number;
+    containment: number;
   };
 }
 
@@ -47,7 +47,7 @@ export interface AttackerDossier {
   lastSeen: string;
   maxRisk: number;
   avgRisk: number;
-  lastSoarAction: string;
+  lastContainmentAction: string;
   maxMttbMs: number;
   blocked: boolean;
   hasshHashes: string[];
@@ -68,7 +68,7 @@ export interface IntelligenceReportPayload {
     redis: Record<string, unknown>;
     stream: Record<string, unknown>;
     anomalyEngine: Record<string, unknown>;
-    soarEngine: Record<string, unknown>;
+    containmentEngine: Record<string, unknown>;
     llmEngine: Record<string, unknown>;
     decoys: {
       count: number;
@@ -122,7 +122,7 @@ export interface IntelligenceReportPayload {
       commands: number;
       blocks: number;
     }>;
-    soarActionsBreakdown: Array<{
+    containmentActionsBreakdown: Array<{
       action: string;
       count: number;
     }>;
@@ -133,7 +133,7 @@ export interface IntelligenceReportPayload {
     countryCode: string;
     eventid: string;
     riskScore: number;
-    soarAction: string;
+    containmentAction: string;
     mttbMs: number;
     mitreTechniques: string[];
     input: string;
@@ -208,7 +208,7 @@ export function buildIntelligenceReportHtml(
   const redis = diag?.redis ?? {};
   const stream = diag?.stream ?? {};
   const anomaly = diag?.anomalyEngine ?? {};
-  const soar = diag?.soarEngine ?? {};
+  const containment = diag?.containmentEngine ?? {};
   const llm = diag?.llmEngine ?? {};
   const decoys = diag?.decoys ?? { count: 0, items: [] };
 
@@ -231,7 +231,7 @@ export function buildIntelligenceReportHtml(
         <td class="num">${fmtNum(d.failedLogins)} / ${fmtNum(d.successfulLogins)}<div class="sub">${fmtNum(d.commandCount)} cmds</div></td>
         <td class="num">${riskBadge(d.maxRisk)}<div class="sub">avg ${d.avgRisk}</div></td>
         <td>
-          <span class="badge ${d.blocked ? "badge-crit" : "badge-muted"}">${esc(d.lastSoarAction)}</span>
+          <span class="badge ${d.blocked ? "badge-crit" : "badge-muted"}">${esc(d.lastContainmentAction)}</span>
           ${d.maxMttbMs > 0 ? `<div class="sub">${d.maxMttbMs} ms</div>` : ""}
         </td>
         <td class="mono small">
@@ -319,7 +319,7 @@ export function buildIntelligenceReportHtml(
     )
     .join("");
 
-  const soarRows = (intel?.soarActionsBreakdown ?? [])
+  const containmentRows = (intel?.containmentActionsBreakdown ?? [])
     .map(
       (s) => `
       <tr>
@@ -348,7 +348,7 @@ export function buildIntelligenceReportHtml(
         <td class="mono small">${esc(e.srcIp)} <span class="sub">(${esc(e.countryCode)})</span></td>
         <td class="mono small">${esc(e.eventid)}</td>
         <td class="num">${riskBadge(e.riskScore)}</td>
-        <td class="mono small">${esc(e.soarAction)}</td>
+        <td class="mono small">${esc(e.containmentAction)}</td>
         <td class="mono small"><code>${esc(e.input || (e.mitreTechniques.join(", ") || "-"))}</code></td>
       </tr>`,
     )
@@ -685,10 +685,10 @@ export function buildIntelligenceReportHtml(
 
         <div class="card">
           <h3>Containment, ML Anomaly &amp; LLM Engine</h3>
-          <div class="kv"><span class="k">Containment Profile / Trigger</span><span class="v">${esc(soar.activeProfile)} / ${esc(soar.trigger)}</span></div>
-          <div class="kv"><span class="k">Risk Threshold / TTL</span><span class="v">&ge;${esc(soar.riskThreshold)} / ${esc(soar.blockTtlSeconds)}s</span></div>
-          <div class="kv"><span class="k">Event Grid / Dry-Run</span><span class="v">${boolBadge(soar.eventGridConfigured, "Configured", "Local")} &middot; ${soar.firewallDryRun ? "Dry-Run" : "Live"}</span></div>
-          <div class="kv"><span class="k">Active Redis Block Keys</span><span class="v">${fmtNum(soar.activeBlockedIpsCount)} (Allowlist: ${fmtNum(soar.allowlistCount)})</span></div>
+          <div class="kv"><span class="k">Containment Profile / Trigger</span><span class="v">${esc(containment.activeProfile)} / ${esc(containment.trigger)}</span></div>
+          <div class="kv"><span class="k">Risk Threshold / TTL</span><span class="v">&ge;${esc(containment.riskThreshold)} / ${esc(containment.blockTtlSeconds)}s</span></div>
+          <div class="kv"><span class="k">Event Grid / Dry-Run</span><span class="v">${boolBadge(containment.eventGridConfigured, "Configured", "Local")} &middot; ${containment.firewallDryRun ? "Dry-Run" : "Live"}</span></div>
+          <div class="kv"><span class="k">Active Redis Block Keys</span><span class="v">${fmtNum(containment.activeBlockedIpsCount)} (Allowlist: ${fmtNum(containment.allowlistCount)})</span></div>
           <div class="kv"><span class="k">IsolationForest ML</span><span class="v">${boolBadge(anomaly.model_ready, "Model Ready", "Warming Up")}</span></div>
           <div class="kv"><span class="k">ML Commands / Anomalies</span><span class="v">${fmtNum(anomaly.total_commands_analyzed)} / ${fmtNum(anomaly.anomalies_detected)}</span></div>
           <div class="kv"><span class="k">LLM Provider / Model</span><span class="v mono small">${esc(llm.provider)} &rarr; ${esc(llm.model)}</span></div>
@@ -790,7 +790,7 @@ export function buildIntelligenceReportHtml(
           <h3>Automated Response Distribution</h3>
           <table>
             <thead><tr><th>Response Action</th><th class="num">Events</th></tr></thead>
-            <tbody>${soarRows || '<tr><td colspan="2" class="sub">No SOAR actions recorded.</td></tr>'}</tbody>
+            <tbody>${containmentRows || '<tr><td colspan="2" class="sub">No automated response actions recorded.</td></tr>'}</tbody>
           </table>
         </div>
       </div>

@@ -197,12 +197,12 @@ internal fun AlertPolicySheetContent(
         }
     )
     PolicyToggleRow(
-        title = "SOAR Containment",
+        title = "CONTAINMENT Containment",
         subtitle = "Automated Azure NSG or firewall blocks",
-        checked = policy.notifySoarBlock,
+        checked = policy.notifyContainmentBlock,
         onCheckedChange = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onUpdatePolicy(policy.copy(notifySoarBlock = it))
+            onUpdatePolicy(policy.copy(notifyContainmentBlock = it))
         }
     )
 }
@@ -263,7 +263,7 @@ internal fun SensorDefenseSheetContent(
     HorizontalDivider(color = ObsidianBorder, modifier = Modifier.padding(vertical = 10.dp))
 
     PolicyToggleRow(
-        title = "SOAR Live Blocking",
+        title = "CONTAINMENT Live Blocking",
         subtitle = if (currentDryRun) "Dry-Run simulation only (no firewall drop)" else "Enforcing real Azure NSG / firewall blocks",
         checked = !currentDryRun,
         onCheckedChange = { liveEnabled ->

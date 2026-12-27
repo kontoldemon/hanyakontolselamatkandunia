@@ -29,7 +29,7 @@ export type ThreatLog = {
   role?: "attacker" | "honeypot";
   responseMode?: string;
   riskScore?: number;
-  soarAction?: string;
+  containmentAction?: string;
 };
 
 export type DashboardStats = {
@@ -110,7 +110,7 @@ export type CapturedSession = {
   status: string;
   sessionCount?: number;
   riskScore?: number;
-  soarAction?: string;
+  containmentAction?: string;
   mttbMs?: number;
   blockEffective?: boolean;
   mitreTechniques?: string[];
@@ -225,7 +225,7 @@ export type CloudSentinelEvent = {
   mttb_ms?: number;
   block_command?: string;
   cloudsentinel_mitre_techniques?: string[];
-  cloudsentinel_soar_action?: string;
+  cloudsentinel_containment_action?: string;
   cloudsentinel_risk_score?: number;
   version?: string;
   client?: string;

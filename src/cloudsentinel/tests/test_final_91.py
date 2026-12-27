@@ -1,4 +1,4 @@
-"""Final branches for threat reporter, SOAR memory fallback, and OTel failures."""
+"""Final branches for threat reporter, CONTAINMENT memory fallback, and OTel failures."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import types
 import pytest
 
 import cloudsentinel.observability as observability
-import cloudsentinel.soar as soar_module
+import cloudsentinel.containment as containment_module
 import cloudsentinel.threat_reporter as reporter
 from cloudsentinel.config import ObservabilitySettings
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 
 
 @pytest.mark.asyncio
@@ -36,8 +36,8 @@ async def test_threat_report_redis_fetch(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_memory_and_enrichment_errors(monkeypatch) -> None:
-    engine = SOAREngine(risk_threshold=1000, firewall_enabled=False)
+async def test_containment_memory_and_enrichment_errors(monkeypatch) -> None:
+    engine = CONTAINMENTEngine(risk_threshold=1000, firewall_enabled=False)
     assert await engine._get_failed_auth("s") == 0
     assert await engine._incr_failed_auth("s") == 1
     await engine._clear_failed_auth("s")
@@ -45,8 +45,8 @@ async def test_soar_memory_and_enrichment_errors(monkeypatch) -> None:
     stats = engine.get_session_stats("s")
     assert stats["failed_auth_count"] == 0
 
-    monkeypatch.setattr(soar_module, "_MISP_AVAILABLE", True)
-    monkeypatch.setattr(soar_module, "_ABUSEIPDB_AVAILABLE", True)
+    monkeypatch.setattr(containment_module, "_MISP_AVAILABLE", True)
+    monkeypatch.setattr(containment_module, "_ABUSEIPDB_AVAILABLE", True)
 
     def fail_misp() -> None:
         raise RuntimeError("misp down")
@@ -54,13 +54,13 @@ async def test_soar_memory_and_enrichment_errors(monkeypatch) -> None:
     def fail_abuse() -> None:
         raise RuntimeError("abuse down")
 
-    monkeypatch.setattr(soar_module, "_get_misp", fail_misp)
-    monkeypatch.setattr(soar_module, "_get_abuseipdb", fail_abuse)
+    monkeypatch.setattr(containment_module, "_get_misp", fail_misp)
+    monkeypatch.setattr(containment_module, "_get_abuseipdb", fail_abuse)
     event = await engine.process_event(
         "s",
         {"eventid": "cloudsentinel.command.input", "src_ip": "8.8.8.8", "input": "id"},
     )
-    assert event["cloudsentinel_soar_action"] == "none"
+    assert event["cloudsentinel_containment_action"] == "none"
 
 
 def _module(name: str) -> types.ModuleType:

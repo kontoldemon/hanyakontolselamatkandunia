@@ -17,7 +17,7 @@ def build_sessions_router(
     compute_war_room_state: Callable[..., Any],
     hot_cache_get: Callable[..., Any],
     hot_cache_set: Callable[..., Any],
-    soar: Any,
+    containment: Any,
     sessions_cache_ttl_seconds: int,
 ) -> APIRouter:
     router = APIRouter()
@@ -32,12 +32,12 @@ def build_sessions_router(
                 return cached_payload
         sessions_list = await queries.load_recent_sessions_async(settings)
         existing = {str(item.get("ip", "")) for item in sessions_list}
-        if not strict_truth and soar is not None:
+        if not strict_truth and containment is not None:
             now_ts = time.time()
-            for ip, session_ids in getattr(soar, "_mem_ip_sessions", {}).items():
+            for ip, session_ids in getattr(containment, "_mem_ip_sessions", {}).items():
                 if ip in existing:
                     continue
-                profile = soar.get_ip_profile(ip) if hasattr(soar, "get_ip_profile") else {}
+                profile = containment.get_ip_profile(ip) if hasattr(containment, "get_ip_profile") else {}
                 last_seen = float(profile.get("last_seen") or profile.get("first_seen") or 0.0)
                 if last_seen <= 0 or (now_ts - last_seen) > queries.SYNTHETIC_ACTIVE_WINDOW_SECONDS:
                     continue
@@ -74,7 +74,7 @@ def build_sessions_router(
                         "status": "Active",
                         "sessionCount": len(session_ids),
                         "riskScore": profile.get("cumulative_risk", 0),
-                        "soarAction": "none",
+                        "containmentAction": "none",
                         "mttbMs": 0.0,
                         "blockEffective": False,
                         "mitreTechniques": profile.get("techniques", []),

@@ -97,8 +97,8 @@ async def fetch_session_data(session_id: str, redis_url: str = "") -> dict[str, 
         commands = await redis.lrange(f"cloudsentinel:session:{session_id}:commands", 0, -1)
         ip = await redis.get(f"cloudsentinel:session:{session_id}:ip") or ""
         risk = await redis.get(f"cloudsentinel:session:{session_id}:risk") or "0"
-        techniques = await redis.smembers(f"soar:session:{session_id}:techniques")
-        hassh = await redis.get(f"soar:session:{session_id}:hassh") or ""
+        techniques = await redis.smembers(f"containment:session:{session_id}:techniques")
+        hassh = await redis.get(f"containment:session:{session_id}:hassh") or ""
         await redis.aclose()
         return {
             "session_id": session_id,

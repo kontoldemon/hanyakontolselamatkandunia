@@ -19,7 +19,7 @@ HONEYPOT_PUBLIC_PORT=22
 DNS_PORT=5353
 MGMT_SSH_PORT=22222
 ADMIN_IP="${ADMIN_IP:-$(printf '%s' "${SSH_CONNECTION:-}" | awk '{print $1}')}"
-SOAR_ALLOWLIST="${SOAR_ALLOWLIST:-${ADMIN_IP:+${ADMIN_IP},}127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"
+CONTAINMENT_ALLOWLIST="${CONTAINMENT_ALLOWLIST:-${ADMIN_IP:+${ADMIN_IP},}127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"
 VERCEL_DASHBOARD_ORIGIN="${VERCEL_DASHBOARD_ORIGIN:?Set VERCEL_DASHBOARD_ORIGIN to the dashboard HTTPS origin}"
 ADMIN_TOKEN="${ADMIN_TOKEN:-}"
 STREAM_AUTH_TOKEN="${STREAM_AUTH_TOKEN:-}"
@@ -404,12 +404,12 @@ Environment=CLICKHOUSE_USERNAME=default
 Environment=CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD}
 Environment=NATS_ENABLED=false
 Environment=KAFKA_ENABLED=false
-Environment=SOAR_FIREWALL_ENABLED=true
-Environment=SOAR_FIREWALL_DRY_RUN=false
-Environment=SOAR_ACTIVE_PROFILE=do
-Environment=SOAR_ALLOWLIST=${SOAR_ALLOWLIST}
-Environment=SOAR_BLOCK_TTL=3600
-Environment=SOAR_MTTB_TARGET_MS=100
+Environment=CONTAINMENT_FIREWALL_ENABLED=true
+Environment=CONTAINMENT_FIREWALL_DRY_RUN=false
+Environment=CONTAINMENT_ACTIVE_PROFILE=do
+Environment=CONTAINMENT_ALLOWLIST=${CONTAINMENT_ALLOWLIST}
+Environment=CONTAINMENT_BLOCK_TTL=3600
+Environment=CONTAINMENT_MTTB_TARGET_MS=100
 Environment=STREAM_ENABLED=true
 Environment=STREAM_HOST=0.0.0.0
 Environment=STREAM_PORT=3001
@@ -447,7 +447,7 @@ SystemCallArchitectures=native
 WantedBy=multi-user.target
 SERVICE
 
-# Host agent: applies SOAR block events at the VM perimeter.
+# Host agent: applies CONTAINMENT block events at the VM perimeter.
 if [ -f "${SENSOR_HOME}/host_agent/iptables_worker.py" ]; then
     cat > /etc/systemd/system/cloudsentinel-host-agent.service << AGENT
 [Unit]
@@ -524,7 +524,7 @@ echo " Public honeypot SSH: ${HONEYPOT_PUBLIC_PORT} -> ${SSH_PORT}"
 echo " Management SSH: ssh -p ${MGMT_SSH_PORT} root@<sensor-ip>"
 echo " WebSocket stream:  port 3001"
 echo " HTTPS proxy: https://${PUBLIC_TLS_HOST}"
-echo " SOAR allowlist: ${SOAR_ALLOWLIST}"
+echo " CONTAINMENT allowlist: ${CONTAINMENT_ALLOWLIST}"
 echo " Host agent: cloudsentinel-host-agent.service"
 echo " Backup cron: /etc/cron.d/cloudsentinel-backup"
 echo " Admin token saved at: /root/cloudsentinel-admin-token"

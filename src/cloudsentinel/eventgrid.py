@@ -1,4 +1,4 @@
-"""Event Grid custom-topic publisher for SOAR block requests."""
+"""Event Grid custom-topic publisher for CONTAINMENT block requests."""
 
 from __future__ import annotations
 

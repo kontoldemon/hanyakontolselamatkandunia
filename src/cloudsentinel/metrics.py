@@ -119,7 +119,7 @@ commands_total = Counter(
 )
 blocks_total = Counter(
     "cloudsentinel_blocks_total",
-    "Total SOAR blocks triggered",
+    "Total CONTAINMENT blocks triggered",
     registry=_registry,
 )
 iptables_blocks_total = Counter(

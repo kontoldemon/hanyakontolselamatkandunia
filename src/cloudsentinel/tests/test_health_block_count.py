@@ -32,7 +32,7 @@ class FakeClient:
 
 @pytest.mark.asyncio
 async def test_count_active_blocks_prefers_live_keys(monkeypatch) -> None:
-    client = FakeClient(["soar:block:1.1.1.1", "soar:block:8.8.8.8"])
+    client = FakeClient(["containment:block:1.1.1.1", "containment:block:8.8.8.8"])
     monkeypatch.setattr("redis.asyncio.from_url", lambda *_args, **_kwargs: client)
 
     assert await count_active_blocks("redis://unit", 9) == 2
@@ -60,7 +60,7 @@ async def test_count_active_blocks_falls_back_on_client_error(monkeypatch) -> No
 
 @pytest.mark.asyncio
 async def test_count_active_blocks_ignores_close_error(monkeypatch) -> None:
-    client = FakeClient(["soar:block:1.1.1.1"], close_fail=True)
+    client = FakeClient(["containment:block:1.1.1.1"], close_fail=True)
     monkeypatch.setattr("redis.asyncio.from_url", lambda *_args, **_kwargs: client)
 
     assert await count_active_blocks("redis://unit", 9) == 1

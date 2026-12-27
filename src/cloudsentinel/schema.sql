@@ -48,10 +48,10 @@ CREATE TABLE IF NOT EXISTS cloudsentinel_events (
     input               String DEFAULT '',
     reason              String DEFAULT '',
 
-    -- CloudSentinel SOAR annotations
+    -- CloudSentinel CONTAINMENT annotations
     cloudsentinel_risk_score        UInt16 DEFAULT 0,
     cloudsentinel_mitre_techniques  Array(String) DEFAULT [],
-    cloudsentinel_soar_action       LowCardinality(String) DEFAULT 'none',
+    cloudsentinel_containment_action       LowCardinality(String) DEFAULT 'none',
     detected_at                     DateTime64(3) DEFAULT toDateTime64(0, 3),
     block_started_at                DateTime64(3) DEFAULT toDateTime64(0, 3),
     block_completed_at              DateTime64(3) DEFAULT toDateTime64(0, 3),
@@ -147,7 +147,7 @@ AS SELECT
     avg(mttb_ms) as mttb_avg_ms,
     count() as total_blocks
 FROM cloudsentinel_events
-WHERE mttb_ms > 0 AND cloudsentinel_soar_action IN ('iptables_block', 'dry_run_block', 'event_published', 'eventgrid_published')
+WHERE mttb_ms > 0 AND cloudsentinel_containment_action IN ('iptables_block', 'dry_run_block', 'event_published', 'eventgrid_published')
 GROUP BY hour;
 
 -- Materialized view: top attacker IPs (24h rolling)

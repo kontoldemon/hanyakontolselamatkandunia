@@ -127,7 +127,7 @@ function makeSyntheticSession(sessionId: string, log: ThreatLog): CapturedSessio
     status: "Active",
     sessionCount: 1,
     riskScore: log.riskScore ?? 0,
-    soarAction: log.soarAction || "none",
+    containmentAction: log.containmentAction || "none",
     mttbMs: 0,
     blockEffective: log.action === "Blocked",
     mitreTechniques: log.mitreTechniques ?? [],
@@ -207,13 +207,13 @@ function applyLiveLog(current: CapturedSession, log: ThreatLog): void {
   current.countryCode = current.countryCode || log.country;
   current.countryName = current.countryName || log.countryName || log.country;
   current.riskScore = Math.max(current.riskScore ?? 0, log.riskScore ?? 0);
-  if (log.soarAction) {
-    current.soarAction = log.soarAction;
-  } else if (!current.soarAction) {
-    current.soarAction = "none";
+  if (log.containmentAction) {
+    current.containmentAction = log.containmentAction;
+  } else if (!current.containmentAction) {
+    current.containmentAction = "none";
   }
   if (log.action === "Blocked") current.blockEffective = true;
-  if (current.blockEffective !== true && current.soarAction === "iptables_block") {
+  if (current.blockEffective !== true && current.containmentAction === "iptables_block") {
     current.blockEffective = true;
   }
   if ((current.mttbMs ?? 0) <= 0 && log.timeToBlock) {

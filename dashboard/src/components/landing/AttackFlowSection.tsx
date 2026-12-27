@@ -61,7 +61,7 @@ const FLOW_PHASES: FlowPhase[] = [
     icon: Cpu,
   },
   {
-    id: "phase-soar",
+    id: "phase-containment",
     step: "03",
     shortLabel: "Auto-Block",
     title: "Automated Firewall Containment",

@@ -344,10 +344,10 @@ fun WarRoomScreen(
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
                         val deceptionLabel = (stats?.deception_level ?: "full").replaceFirstChar { it.uppercase() }
-                        val soarLabel = if (stats?.soar_dry_run == true) "Dry Run" else "Live"
+                        val containmentLabel = if (stats?.containment_dry_run == true) "Dry Run" else "Live"
                         HealthRow(
                             label = "Defense Mode",
-                            value = "$deceptionLabel · SOAR $soarLabel"
+                            value = "$deceptionLabel · CONTAINMENT $containmentLabel"
                         )
                     }
                 }

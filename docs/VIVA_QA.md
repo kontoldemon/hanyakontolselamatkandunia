@@ -32,7 +32,7 @@ Integration memang sebahagian daripada sumbangan, tetapi bukan sekadar pasang to
 ### Q4. What is your research question?
 
 **Jawapan cadangan:**
-"Can a cloud-native SOAR pipeline reduce time-to-block for SSH honeypot events compared with an alert-only or manual workflow, at a cost suitable for a single-node deployment?" Kami jawab sebahagiannya dengan MTTB sensor-side dan live NSG verification; full end-to-end enforcement latency masih future work.
+"Can a cloud-native CONTAINMENT pipeline reduce time-to-block for SSH honeypot events compared with an alert-only or manual workflow, at a cost suitable for a single-node deployment?" Kami jawab sebahagiannya dengan MTTB sensor-side dan live NSG verification; full end-to-end enforcement latency masih future work.
 
 ### Q5. What makes your project "powerful" compared with open source?
 
@@ -46,7 +46,7 @@ Empat perkara: (1) closed-loop response, bukan alert sahaja; (2) cloud-native Az
 ### Q6. Walk me through one attack from connection to block.
 
 **Jawapan cadangan:**
-Attacker masuk melalui port 22 (redirect) atau 2222, kemudian HTTP 8081 atau DNS 53/udp untuk honeypot lain. Sensor rekod sesi, kira HASSH/GeoIP, map command ke MITRE, dan kira risk. Event masuk Redis Stream, kemudian ClickHouse, Socket.io, dashboard, dan mobile. Jika risk cukup dan IP bukan allowlist/private, SOAR publish ke Event Grid; Function cipta NSG deny rule dan queue untuk delete selepas TTL.
+Attacker masuk melalui port 22 (redirect) atau 2222, kemudian HTTP 8081 atau DNS 53/udp untuk honeypot lain. Sensor rekod sesi, kira HASSH/GeoIP, map command ke MITRE, dan kira risk. Event masuk Redis Stream, kemudian ClickHouse, Socket.io, dashboard, dan mobile. Jika risk cukup dan IP bukan allowlist/private, CONTAINMENT publish ke Event Grid; Function cipta NSG deny rule dan queue untuk delete selepas TTL.
 
 ### Q7. What is HASSH and why does it matter?
 
@@ -63,7 +63,7 @@ Command ditapis melalui rule set dan dipetakan ke teknik ATT&CK. Catalog kami ad
 ### Q9. What does the machine learning do? Does it block attackers?
 
 **Jawapan cadangan:**
-IsolationForest menganalisis 16 feature command (panjang, pipe, redirect, wget/curl, base64, reverse shell, dll.) dan memberi anomaly score sebagai **analyst signal**. Ia tidak membuat keputusan block. Block dibuat oleh rule risk/MITRE dalam SOAR. Model retrain dari 100 command terakhir dan state disimpan dalam `anomaly_model.json`.
+IsolationForest menganalisis 16 feature command (panjang, pipe, redirect, wget/curl, base64, reverse shell, dll.) dan memberi anomaly score sebagai **analyst signal**. Ia tidak membuat keputusan block. Block dibuat oleh rule risk/MITRE dalam CONTAINMENT. Model retrain dari 100 command terakhir dan state disimpan dalam `anomaly_model.json`.
 
 **Jangan cakap:** "ML yang block attacker." Itu salah dan senang dipatahkan.
 
@@ -79,12 +79,12 @@ LLM hanya digunakan sebagai fallback untuk output terminal apabila sandbox Docke
 ### Q11. How does the Azure block actually work?
 
 **Jawapan cadangan:**
-SOAR hantar CloudEvent ke Event Grid. Function sahkan IP public dan bukan allowlist, kemudian cipta NSG deny rule pada priority 100-199, dan hantar queue message untuk delete selepas TTL (3600s). Timer `cleanup_expired` setiap 5 minit menjadi backstop. Queue unblock akan skip rule yang masih aktif, jadi mesej lama tidak boleh padam block baru.
+CONTAINMENT hantar CloudEvent ke Event Grid. Function sahkan IP public dan bukan allowlist, kemudian cipta NSG deny rule pada priority 100-199, dan hantar queue message untuk delete selepas TTL (3600s). Timer `cleanup_expired` setiap 5 minit menjadi backstop. Queue unblock akan skip rule yang masih aktif, jadi mesej lama tidak boleh padam block baru.
 
 ### Q12. What is MTTB and how did you measure it?
 
 **Jawapan cadangan:**
-MTTB = mean time to block, dari detection ke block action. Kami rekod timestamp dalam SOAR dan simpan `mttb_ms`. Local dry-run median `0.962 ms`; live manual block `117.35 ms`. Untuk Azure, nilai ini ialah **sensor-side publish time**, bukan masa penuh NSG enforce.
+MTTB = mean time to block, dari detection ke block action. Kami rekod timestamp dalam CONTAINMENT dan simpan `mttb_ms`. Local dry-run median `0.962 ms`; live manual block `117.35 ms`. Untuk Azure, nilai ini ialah **sensor-side publish time**, bukan masa penuh NSG enforce.
 
 ### Q13. So is 117 ms the real time until the attacker is blocked?
 
@@ -101,7 +101,7 @@ Ada dua lapisan. Pertama, sensor juga publish ke Redis host-agent channel sebaga
 ### Q15. How do you avoid blocking legitimate users?
 
 **Jawapan cadangan:**
-SOAR hanya block IP public, bukan private/loopback/link-local, dan skip allowlist (admin IP serta range private). Risk threshold 70, score capped 100, TTL 1 jam, dan manual unblock tersedia. Contoh: `109.160.32.132` menghasilkan 17,920 event tetapi risk max 59, jadi tidak diblok; `92.118.39.56` melepasi threshold melalui shell-detector commands (historically 95-155 sebelum cap; sekarang max 100), jadi diblok.
+CONTAINMENT hanya block IP public, bukan private/loopback/link-local, dan skip allowlist (admin IP serta range private). Risk threshold 70, score capped 100, TTL 1 jam, dan manual unblock tersedia. Contoh: `109.160.32.132` menghasilkan 17,920 event tetapi risk max 59, jadi tidak diblok; `92.118.39.56` melepasi threshold melalui shell-detector commands (historically 95-155 sebelum cap; sekarang max 100), jadi diblok.
 
 ---
 
@@ -144,7 +144,7 @@ Single node dan tiada HA; MTTB sensor-side, bukan full NSG latency; HTTP/DNS hon
 ### Q22. Why Azure and not AWS or a VPS?
 
 **Jawapan cadangan:**
-Azure for Students memberi kredit dan managed services yang sesuai: NSG, Event Grid, Function dengan managed identity, Key Vault, dan private ClickHouse VM. Ia membolehkan kajian cloud-native SOAR tanpa mengurus broker atau cluster. VPS murah tetapi tidak memberi NSG/Event Grid sebagai bahagian response.
+Azure for Students memberi kredit dan managed services yang sesuai: NSG, Event Grid, Function dengan managed identity, Key Vault, dan private ClickHouse VM. Ia membolehkan kajian cloud-native CONTAINMENT tanpa mengurus broker atau cluster. VPS murah tetapi tidak memberi NSG/Event Grid sebagai bahagian response.
 
 ### Q23. What is the cost?
 
@@ -192,7 +192,7 @@ Azure NSG block tidak berlaku. Host-agent Redis fallback masih boleh block di VM
 **Jawapan cadangan:**
 Skor mengukur **kepelbagaian bukti**, bukan bilangan ulangan. Setiap teknik MITRE menyumbang sekali per session dengan berat 5-30 mengikut jenis (discovery rendah, persistence/impact tinggi). Satu event dihadkan kepada 40 mata, jadi satu command tidak boleh terus 100. Login gagal memberi floor sehingga 60, dan bonus geo/MISP/AbuseIPDB/client-version hanya sekali. Untuk capai 100, attacker perlu rantai multi-stage: contoh execution + ingress + persistence + credential access + impact. Teknik kritikal (T1098, T1486, T1003, T1496, T1505.003) masih block di bawah threshold 70, jadi tindakan serius tidak diabaikan.
 
-**Bukti:** `10× id` kekal sekitar 5-10; satu event `risk_score=100` tanpa teknik hanya 25; rantai 4 stage sampai 100. Tests: `test_soar_scoring_model.py`.
+**Bukti:** `10× id` kekal sekitar 5-10; satu event `risk_score=100` tanpa teknik hanya 25; rantai 4 stage sampai 100. Tests: `test_containment_scoring_model.py`.
 
 ---
 

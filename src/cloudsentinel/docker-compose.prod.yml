@@ -9,8 +9,8 @@ services:
     ports:
       - "22:2222"          # Expose honeypot on real SSH port
     environment:
-      SOAR_ACTIVE_PROFILE: production
-      SOAR_FIREWALL_DRY_RUN: "false"
+      CONTAINMENT_ACTIVE_PROFILE: production
+      CONTAINMENT_FIREWALL_DRY_RUN: "false"
       ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN must be set in src/cloudsentinel/.env}
       CLICKHOUSE_ENABLED: "true"
       STREAM_ENABLED: "true"

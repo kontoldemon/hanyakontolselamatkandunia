@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS cloudsentinel_events (
     input               String DEFAULT '',
     cloudsentinel_risk_score        UInt16 DEFAULT 0,
     cloudsentinel_mitre_techniques  Array(String) DEFAULT [],
-    cloudsentinel_soar_action       LowCardinality(String) DEFAULT 'none',
+    cloudsentinel_containment_action       LowCardinality(String) DEFAULT 'none',
     mttb_ms                         Float64 DEFAULT 0,
     timestamp           DateTime64(3) DEFAULT now64(3)
 )

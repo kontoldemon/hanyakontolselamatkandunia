@@ -124,7 +124,7 @@ fun MobileSettingsScreen(
 
     val policy = stats?.alert_policy ?: MobileAlertPolicyInfo()
     val currentDeception = (stats?.deception_level ?: "full").lowercase()
-    val currentDryRun = stats?.soar_dry_run ?: false
+    val currentDryRun = stats?.containment_dry_run ?: false
     val currentHassh = (stats?.hassh_action ?: "monitor").lowercase()
 
     val cooldownLabel = COOLDOWN_OPTIONS.firstOrNull { it.first == policy.cooldownSeconds }?.second
@@ -135,7 +135,7 @@ fun MobileSettingsScreen(
         "Paused · Risk >= ${policy.minRiskScore}"
     }
     val defenseSummary = "${currentDeception.replaceFirstChar { it.uppercase() }} · " +
-        "${if (currentDryRun) "SOAR Dry Run" else "SOAR Live"} · " +
+        "${if (currentDryRun) "CONTAINMENT Dry Run" else "CONTAINMENT Live"} · " +
         "HASSH ${if (currentHassh == "drop") "Drop" else "Monitor"}"
     val gatewayHost = session.serverUrl.removePrefix("https://").removePrefix("http://")
 

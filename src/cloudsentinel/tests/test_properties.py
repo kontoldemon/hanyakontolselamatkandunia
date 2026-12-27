@@ -5,7 +5,7 @@ Covers:
   - HASSH fingerprint collision resistance
   - VFS path resolution invariants
   - MITRE regex matching consistency
-  - SOAR risk score monotonicity
+  - CONTAINMENT risk score monotonicity
   - EventCodec round-trip fidelity
 """
 
@@ -223,22 +223,22 @@ class TestCodecProperties:
         assert isinstance(result, str)
 
 
-# SOAR properties
+# CONTAINMENT properties
 
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 
 
-class TestSOARProperties:
-    """SOAR engine invariants."""
+class TestCONTAINMENTProperties:
+    """CONTAINMENT engine invariants."""
 
     @given(ip=st.ip_addresses(v=4).map(str))
     @settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow])
     def test_allowlisted_ips_never_blocked(self, ip):
         """IPs in the allowlist are always recognized."""
-        soar = SOAREngine(allowlist=["127.0.0.1", "10.0.0.0/8"])
+        containment = CONTAINMENTEngine(allowlist=["127.0.0.1", "10.0.0.0/8"])
         # Localhost and private IPs should be allowlisted
         if ip.startswith("10.") or ip == "127.0.0.1":
-            assert soar.is_allowlisted(ip)
+            assert containment.is_allowlisted(ip)
 
     @given(
         score=st.integers(min_value=0, max_value=200),
@@ -247,10 +247,10 @@ class TestSOARProperties:
     @settings(max_examples=100)
     def test_threshold_respected(self, score, threshold):
         """Block logic respects the risk threshold."""
-        soar = SOAREngine(risk_threshold=threshold)
+        containment = CONTAINMENTEngine(risk_threshold=threshold)
         # Score below threshold: no block
         # Score above: should trigger
         if score >= threshold:
-            assert score >= soar.risk_threshold
+            assert score >= containment.risk_threshold
         else:
-            assert score < soar.risk_threshold
+            assert score < containment.risk_threshold

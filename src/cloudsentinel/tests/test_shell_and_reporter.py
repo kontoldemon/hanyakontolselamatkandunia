@@ -38,7 +38,7 @@ class FakeRedis:
         self.values = {
             "cloudsentinel:session:s:ip": "8.8.8.8",
             "cloudsentinel:session:s:risk": "55",
-            "soar:session:s:hassh": "h" * 32,
+            "containment:session:s:hassh": "h" * 32,
         }
 
     async def lrange(self, key: str, _start: int, _end: int) -> list[str]:

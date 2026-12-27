@@ -157,7 +157,7 @@ class ObservabilitySettings(BaseModel):
     console_exporter: bool = False
 
 
-class SOARSettings(BaseModel):
+class CONTAINMENTSettings(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     risk_threshold: int = Field(default=70, ge=1, le=100)
@@ -255,7 +255,7 @@ class Settings(BaseModel):
     fingerprinting: FingerprintSettings = Field(default_factory=FingerprintSettings)
     deception: DeceptionSettings = Field(default_factory=DeceptionSettings)
     observability: ObservabilitySettings = Field(default_factory=ObservabilitySettings)
-    soar: SOARSettings = Field(default_factory=SOARSettings)
+    containment: CONTAINMENTSettings = Field(default_factory=CONTAINMENTSettings)
     misp: MISPSettings = Field(default_factory=MISPSettings)
     abuseipdb: AbuseIPDBSettings = Field(default_factory=AbuseIPDBSettings)
     sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
@@ -268,14 +268,14 @@ class Settings(BaseModel):
     @computed_field
     @property
     def is_production(self) -> bool:
-        """True when SOAR is in production mode (not dry-run)."""
-        return self.soar.active_profile == "production" and not self.soar.firewall_dry_run
+        """True when CONTAINMENT is in production mode (not dry-run)."""
+        return self.containment.active_profile == "production" and not self.containment.firewall_dry_run
 
     @computed_field
     @property
     def is_development(self) -> bool:
-        """True when SOAR is in local/dev mode."""
-        return self.soar.active_profile in ("local", "dev")
+        """True when CONTAINMENT is in local/dev mode."""
+        return self.containment.active_profile in ("local", "dev")
 
     @computed_field
     @property
@@ -330,13 +330,13 @@ class EnvOverrides(BaseSettings):
     clickhouse_password: SecretStr | None = None
     otel_enabled: bool | None = None
     otel_exporter_otlp_endpoint: str | None = None
-    soar_firewall_enabled: bool | None = None
-    soar_firewall_dry_run: bool | None = None
-    soar_risk_threshold: int | None = None
-    soar_block_ttl: int | None = None
-    soar_allowlist: str | None = None
-    soar_active_profile: str | None = None
-    soar_mttb_target_ms: int | None = None
+    containment_firewall_enabled: bool | None = None
+    containment_firewall_dry_run: bool | None = None
+    containment_risk_threshold: int | None = None
+    containment_block_ttl: int | None = None
+    containment_allowlist: str | None = None
+    containment_active_profile: str | None = None
+    containment_mttb_target_ms: int | None = None
     eventgrid_enabled: bool | None = None
     eventgrid_topic_endpoint: str | None = None
     eventgrid_topic_key: SecretStr | None = None
@@ -388,8 +388,8 @@ def validate_settings(settings: Settings) -> Settings:
             )
 
     # Production mode checks
-    if settings.soar.active_profile == "production":
-        if settings.soar.firewall_dry_run:
+    if settings.containment.active_profile == "production":
+        if settings.containment.firewall_dry_run:
             errors.append("Production profile requires firewall_dry_run: false")
         if not settings.clickhouse.enabled:
             errors.append("Production profile requires clickhouse.enabled: true")
@@ -400,8 +400,8 @@ def validate_settings(settings: Settings) -> Settings:
             errors.append("ClickHouse requires Redis; set redis.url")
 
     # Event Grid requires both the topic endpoint and key
-    if settings.soar.eventgrid_enabled:
-        if not settings.soar.eventgrid_topic_endpoint or not settings.soar.eventgrid_topic_key.get_secret_value():
+    if settings.containment.eventgrid_enabled:
+        if not settings.containment.eventgrid_topic_endpoint or not settings.containment.eventgrid_topic_key.get_secret_value():
             errors.append("Event Grid enabled but endpoint or key is missing")
 
     # Admin API with auth requires a secret
@@ -420,8 +420,8 @@ def validate_settings(settings: Settings) -> Settings:
             errors.append("Stream port must differ from admin port")
 
     # MTTB target must be achievable
-    if settings.soar.mttb_target_ms < 1:
-        errors.append(f"MTTB target must be >= 1ms (current: {settings.soar.mttb_target_ms}ms)")
+    if settings.containment.mttb_target_ms < 1:
+        errors.append(f"MTTB target must be >= 1ms (current: {settings.containment.mttb_target_ms}ms)")
 
     if errors:
         raise ValueError(
@@ -479,16 +479,16 @@ def load_settings(
     _set_if_present(settings.clickhouse, "password", env.clickhouse_password)
     _set_if_present(settings.observability, "enabled", env.otel_enabled)
     _set_if_present(settings.observability, "otlp_endpoint", env.otel_exporter_otlp_endpoint)
-    _set_if_present(settings.soar, "firewall_enabled", env.soar_firewall_enabled)
-    _set_if_present(settings.soar, "firewall_dry_run", env.soar_firewall_dry_run)
-    _set_if_present(settings.soar, "risk_threshold", env.soar_risk_threshold)
-    _set_if_present(settings.soar, "block_ttl", env.soar_block_ttl)
-    _set_if_present(settings.soar, "allowlist", _split_csv(env.soar_allowlist))
-    _set_if_present(settings.soar, "active_profile", env.soar_active_profile)
-    _set_if_present(settings.soar, "mttb_target_ms", env.soar_mttb_target_ms)
-    _set_if_present(settings.soar, "eventgrid_enabled", env.eventgrid_enabled)
-    _set_if_present(settings.soar, "eventgrid_topic_endpoint", env.eventgrid_topic_endpoint)
-    _set_if_present(settings.soar, "eventgrid_topic_key", env.eventgrid_topic_key)
+    _set_if_present(settings.containment, "firewall_enabled", env.containment_firewall_enabled)
+    _set_if_present(settings.containment, "firewall_dry_run", env.containment_firewall_dry_run)
+    _set_if_present(settings.containment, "risk_threshold", env.containment_risk_threshold)
+    _set_if_present(settings.containment, "block_ttl", env.containment_block_ttl)
+    _set_if_present(settings.containment, "allowlist", _split_csv(env.containment_allowlist))
+    _set_if_present(settings.containment, "active_profile", env.containment_active_profile)
+    _set_if_present(settings.containment, "mttb_target_ms", env.containment_mttb_target_ms)
+    _set_if_present(settings.containment, "eventgrid_enabled", env.eventgrid_enabled)
+    _set_if_present(settings.containment, "eventgrid_topic_endpoint", env.eventgrid_topic_endpoint)
+    _set_if_present(settings.containment, "eventgrid_topic_key", env.eventgrid_topic_key)
     _set_if_present(settings.stream, "enabled", env.stream_enabled)
     _set_if_present(settings.stream, "host", env.stream_host)
     _set_if_present(settings.stream, "port", env.stream_port)

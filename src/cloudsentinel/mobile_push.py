@@ -91,7 +91,7 @@ class MobileAlertPolicy:
     cooldown_seconds: int = 60
     notify_brute_force: bool = True
     notify_command_exec: bool = True
-    notify_soar_block: bool = True
+    notify_containment_block: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -100,7 +100,7 @@ class MobileAlertPolicy:
             "cooldownSeconds": self.cooldown_seconds,
             "notifyBruteForce": self.notify_brute_force,
             "notifyCommandExec": self.notify_command_exec,
-            "notifySoarBlock": self.notify_soar_block,
+            "notifyContainmentBlock": self.notify_containment_block,
         }
 
 
@@ -169,7 +169,7 @@ class MobilePushService:
                     cooldown_seconds=max(0, min(3600, int(policy_data.get("cooldown_seconds", 60)))),
                     notify_brute_force=bool(policy_data.get("notify_brute_force", True)),
                     notify_command_exec=bool(policy_data.get("notify_command_exec", True)),
-                    notify_soar_block=bool(policy_data.get("notify_soar_block", True)),
+                    notify_containment_block=bool(policy_data.get("notify_containment_block", True)),
                 )
             for item in raw.get("devices", []):
                 if not isinstance(item, dict) or not item.get("device_id"):
@@ -265,9 +265,9 @@ class MobilePushService:
             self._policy.notify_command_exec = bool(
                 updates.get("notifyCommandExec", updates.get("notify_command_exec"))
             )
-        if "notifySoarBlock" in updates or "notify_soar_block" in updates:
-            self._policy.notify_soar_block = bool(
-                updates.get("notifySoarBlock", updates.get("notify_soar_block"))
+        if "notifyContainmentBlock" in updates or "notify_containment_block" in updates:
+            self._policy.notify_containment_block = bool(
+                updates.get("notifyContainmentBlock", updates.get("notify_containment_block"))
             )
         self._save_state()
         return self._policy
@@ -398,7 +398,7 @@ class MobilePushService:
             return False
         if "COMMAND" in normalized and not self._policy.notify_command_exec:
             return False
-        if "BLOCK" in normalized and not self._policy.notify_soar_block:
+        if "BLOCK" in normalized and not self._policy.notify_containment_block:
             return False
         if self._policy.cooldown_seconds > 0 and ip:
             now = time.monotonic()

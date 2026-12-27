@@ -92,11 +92,11 @@ export function useIntelStats(liveLogs: ThreatLog[], sessions: CapturedSession[]
     }
     const avgRisk = clampPercent(riskCount > 0 ? riskTotal / riskCount : 0);
 
-    const soarMap = new Map<string, number>();
+    const containmentMap = new Map<string, number>();
     let blockedCount = 0;
     for (const s of sessions24h) {
-      const action = (s.soarAction ?? "none").trim().toLowerCase() || "none";
-      soarMap.set(action, (soarMap.get(action) ?? 0) + 1);
+      const action = (s.containmentAction ?? "none").trim().toLowerCase() || "none";
+      containmentMap.set(action, (containmentMap.get(action) ?? 0) + 1);
       if (
         s.blockEffective ||
         action === "iptables_block" ||
@@ -105,7 +105,7 @@ export function useIntelStats(liveLogs: ThreatLog[], sessions: CapturedSession[]
         action === "event_published"
       ) blockedCount++;
     }
-    const soarData = [...soarMap.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+    const containmentData = [...containmentMap.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
     const blockRate = sessions24h.length > 0 ? clampPercent(Math.round((blockedCount / sessions24h.length) * 100)) : 0;
 
     const uniqueIps = new Set<string>();
@@ -117,7 +117,7 @@ export function useIntelStats(liveLogs: ThreatLog[], sessions: CapturedSession[]
       heatmap: { grid, max: heatmapMax, peakHour },
       isps,
       risk: { buckets: riskBuckets, avg: avgRisk },
-      soar: { data: soarData, blockRate, blockedCount },
+      containment: { data: containmentData, blockRate, blockedCount },
       uniqueIps: uniqueIps.size,
       totalCountries: countryMap.size,
     };

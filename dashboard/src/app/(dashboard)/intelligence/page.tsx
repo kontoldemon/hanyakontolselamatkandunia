@@ -15,7 +15,7 @@ import CountryStatsPanel from "@/components/intelligence/CountryStatsPanel";
 import TimingHeatmapPanel from "@/components/intelligence/TimingHeatmapPanel";
 import NetworkStatsPanel from "@/components/intelligence/NetworkStatsPanel";
 import RiskScorePanel from "@/components/intelligence/RiskScorePanel";
-import SoarBreakdownPanel from "@/components/intelligence/SoarBreakdownPanel";
+import ContainmentBreakdownPanel from "@/components/intelligence/ContainmentBreakdownPanel";
 import KpiStrip from "@/components/intelligence/KpiStrip";
 import TimeSeriesPanel from "@/components/intelligence/TimeSeriesPanel";
 import SessionDepthPanel from "@/components/intelligence/SessionDepthPanel";
@@ -41,7 +41,7 @@ const INITIAL_PANELS: Record<string, boolean> = {
     passwords: false,
     fingerprints: false,
     risk: false,
-    soar: false,
+    containment: false,
     timeSeries: false,
     sessionDepth: false,
     anomaly: false,
@@ -260,7 +260,7 @@ export default function IntelligencePage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start">
                     <RiskScorePanel expanded={panels.risk} onToggle={() => togglePanel("risk")} risk={stats.risk} />
-                    <SoarBreakdownPanel expanded={panels.soar} onToggle={() => togglePanel("soar")} soar={stats.soar} />
+                    <ContainmentBreakdownPanel expanded={panels.containment} onToggle={() => togglePanel("containment")} containment={stats.containment} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 items-start">

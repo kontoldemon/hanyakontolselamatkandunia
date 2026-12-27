@@ -1,7 +1,7 @@
 # MTTB Concurrency Threshold Probe (Local Dry-Run)
 
 Generated: 2026-06-01
-Mode: SOAR dry-run (no real iptables), synthetic high-risk SSH events
+Mode: CONTAINMENT dry-run (no real iptables), synthetic high-risk SSH events
 Environment: local dev runtime
 
 ## Results (p95 MTTB target < 1000 ms)
@@ -24,5 +24,5 @@ Environment: local dev runtime
 
 ## Caveat
 
-This is local dry-run SOAR benchmarking, not full network end-to-end live attack traffic with real firewall operations.
+This is local dry-run CONTAINMENT benchmarking, not full network end-to-end live attack traffic with real firewall operations.
 Use as engineering threshold estimate, then validate again on deployed DigitalOcean instance and AWS phase.

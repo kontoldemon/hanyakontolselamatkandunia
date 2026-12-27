@@ -67,7 +67,7 @@ export function detectIntentActions(
     actions.push({
       type: "block_ip",
       label: `Block IP ${ip}`,
-      description: "Apply a SOAR firewall block at the sensor",
+      description: "Apply an automated firewall block at the sensor",
       params: { value: ip },
     });
   }
@@ -121,13 +121,13 @@ export function detectIntentActions(
       values: { drop: "drop", monitor: "monitor" },
     },
     {
-      keywords: ["soar trigger", "trigger condition"],
-      target: "settings.soar_trigger",
+      keywords: ["containment trigger", "trigger condition"],
+      target: "settings.containment_trigger",
       values: { risk: "risk", mitre: "mitre", spike: "auth_spike", any: "any_input" },
     },
     {
-      keywords: ["execution path", "soar execution", "azure function", "function", "netfilter", "docker"],
-      target: "settings.soar_execution",
+      keywords: ["execution path", "containment execution", "azure function", "function", "netfilter", "docker"],
+      target: "settings.containment_execution",
       values: {
         "event grid": "eventgrid",
         netfilter: "host",

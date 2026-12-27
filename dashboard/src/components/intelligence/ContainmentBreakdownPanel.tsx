@@ -4,10 +4,10 @@ import { useState, useRef } from "react";
 import CollapsiblePanel from "@/components/ui/CollapsiblePanel";
 import { Shield } from "lucide-react";
 
-interface SoarBreakdownPanelProps {
+interface ContainmentBreakdownPanelProps {
   expanded: boolean;
   onToggle: () => void;
-  soar: { data: { name: string; value: number }[]; blockRate: number; blockedCount: number };
+  containment: { data: { name: string; value: number }[]; blockRate: number; blockedCount: number };
 }
 
 const COLORS = {
@@ -20,8 +20,8 @@ const COLORS = {
   none: "#64748b",
 };
 
-export default function SoarBreakdownPanel({ expanded, onToggle, soar }: SoarBreakdownPanelProps) {
-  const totalActions = soar.data.reduce((acc, item) => acc + (item.value || 0), 0);
+export default function ContainmentBreakdownPanel({ expanded, onToggle, containment }: ContainmentBreakdownPanelProps) {
+  const totalActions = containment.data.reduce((acc, item) => acc + (item.value || 0), 0);
   const [hovered, setHovered] = useState<{ name: string; count: number; x: number; y: number; alignRight: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -32,14 +32,14 @@ export default function SoarBreakdownPanel({ expanded, onToggle, soar }: SoarBre
       icon={Shield}
       iconColor="text-red-500"
       title="Automated Response Breakdown"
-      summary={`Block Rate: ${Number(soar.blockRate.toFixed(1))}%`}
+      summary={`Block Rate: ${Number(containment.blockRate.toFixed(1))}%`}
     >
       <div className="h-[200px] group-data-[fullscreen=true]/fs:h-[60dvh] w-full flex flex-col items-center justify-center gap-4 relative" ref={containerRef} onMouseLeave={() => setHovered(null)}>
         <div className="relative h-32 w-32 group-data-[fullscreen=true]/fs:h-64 group-data-[fullscreen=true]/fs:w-64 transition-all duration-300 shrink-0">
           <svg viewBox="-1 -1 2 2" className="w-full h-full" style={{ transform: "rotate(-90deg)" }}>
             {totalActions > 0 ? (() => {
               let cumulativePercent = 0;
-              return soar.data.map((item) => {
+              return containment.data.map((item) => {
                 const slicePercent = Number(item.value || 0) / totalActions;
                 if (slicePercent === 0) return null;
                 const fill = COLORS[item.name as keyof typeof COLORS] || "#64748b";
@@ -74,7 +74,7 @@ export default function SoarBreakdownPanel({ expanded, onToggle, soar }: SoarBre
           </div>
         </div>
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-          {soar.data.map((item) => (
+          {containment.data.map((item) => (
             <div key={item.name} className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: COLORS[item.name as keyof typeof COLORS] || "#64748b" }} />
               <span>{item.name}</span>

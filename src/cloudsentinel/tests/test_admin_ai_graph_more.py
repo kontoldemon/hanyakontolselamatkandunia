@@ -1,4 +1,4 @@
-"""Cover attack-graph SOAR branch and admin AI/login error responses."""
+"""Cover attack-graph CONTAINMENT branch and admin AI/login error responses."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from cloudsentinel.config import load_settings
 from cloudsentinel.pipeline import EventPipeline
 
 
-class FakeSoar:
+class FakeContainment:
     def get_attack_chains(self) -> list[dict]:
         return [
             {
@@ -26,19 +26,19 @@ class FakeSoar:
         ]
 
 
-def _client(soar=None) -> TestClient:
+def _client(containment=None) -> TestClient:
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
     )
     settings.admin.token = SecretStr("test-token")
     settings.clickhouse.enabled = False
-    return TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    return TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
 
 
-def test_attack_graph_soar_branch(monkeypatch) -> None:
+def test_attack_graph_containment_branch(monkeypatch) -> None:
     monkeypatch.setenv("CLOUDSENTINEL_STRICT_TRUTH", "0")
-    client = _client(FakeSoar())
+    client = _client(FakeContainment())
     response = client.get("/attack-graph", headers={"Authorization": "Bearer test-token"})
     assert response.status_code == 200
     payload = response.json()

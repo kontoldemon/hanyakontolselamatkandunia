@@ -20,7 +20,7 @@ async def count_active_blocks(redis_url: str, fallback: int) -> int:
             socket_timeout=2,
             socket_connect_timeout=2,
         )
-        return len([key async for key in client.scan_iter(match="soar:block:*")])
+        return len([key async for key in client.scan_iter(match="containment:block:*")])
     except Exception as exc:
         logger.warning("redis_block_scan_failed", error=str(exc))
         return fallback

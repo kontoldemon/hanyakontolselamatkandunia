@@ -17,7 +17,7 @@ class FakePipeline:
         return None
 
 
-class FakeSoar:
+class FakeContainment:
     async def process_event(self, _session: str, event: dict) -> dict:
         return event
 
@@ -44,7 +44,7 @@ async def test_connection_lost_captures_late_hassh(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )
@@ -79,7 +79,7 @@ async def test_connection_lost_survives_hassh_extraction_error(monkeypatch) -> N
     server = CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )
@@ -104,7 +104,7 @@ async def test_server_metric_exception_branches(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )
@@ -127,7 +127,7 @@ async def test_connection_lost_ignores_synthetic_hassh(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )
@@ -159,7 +159,7 @@ async def test_connection_lost_skips_hassh_when_disabled(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )

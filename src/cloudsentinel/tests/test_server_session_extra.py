@@ -32,7 +32,7 @@ class FakeStream:
         raise RuntimeError("stream failed")
 
 
-class FakeSoar:
+class FakeContainment:
     mttb_ms = 12.0
     _mem_blocked_ips = {"1.2.3.4"}
 
@@ -42,7 +42,7 @@ class FakeSoar:
     async def process_event(self, _session: str, event: dict) -> dict:
         return {
             **event,
-            "cloudsentinel_soar_action": self.action,
+            "cloudsentinel_containment_action": self.action,
             "cloudsentinel_risk_score": 90,
             "src_ip": "8.8.8.8",
         }
@@ -56,7 +56,7 @@ class FakeConn:
         self.closed = True
 
 
-def _server(pipeline=None, soar=None, stream=None):
+def _server(pipeline=None, containment=None, stream=None):
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
@@ -64,7 +64,7 @@ def _server(pipeline=None, soar=None, stream=None):
     return CloudSentinelSSHServer(
         settings,
         pipeline or FakePipeline(),  # type: ignore[arg-type]
-        soar or FakeSoar(),  # type: ignore[arg-type]
+        containment or FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=10),
         stream=stream,  # type: ignore[arg-type]

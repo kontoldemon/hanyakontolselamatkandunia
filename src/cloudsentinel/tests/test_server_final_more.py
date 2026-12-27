@@ -18,7 +18,7 @@ class FakePipeline:
         return None
 
 
-class FakeSoar:
+class FakeContainment:
     async def process_event(self, _session: str, event: dict) -> dict:
         return event
 
@@ -27,7 +27,7 @@ def _session() -> CloudSentinelSession:
     server = CloudSentinelSSHServer(
         load_settings("src/cloudsentinel/configs/usas-production.yaml", "src/cloudsentinel/.env"),
         FakePipeline(),  # type: ignore[arg-type]
-        FakeSoar(),  # type: ignore[arg-type]
+        FakeContainment(),  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=2),
     )

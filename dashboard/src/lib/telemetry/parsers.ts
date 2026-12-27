@@ -155,15 +155,15 @@ export function formatUptime(seconds: number): string {
 export function toThreatLog(event: CloudSentinelEvent): ThreatLog {
   const ts = parseEventTime(event.timestamp);
   const country = normalizeCountryCode(event.country_code, event.country_name, event.country);
-  const soarAction = event.cloudsentinel_soar_action ?? "";
+  const containmentAction = event.cloudsentinel_containment_action ?? "";
   const blocked = [
     "iptables_block",
     "already_blocked",
     "eventgrid_published",
     "event_published",
-  ].includes(soarAction);
-  const dryRun = soarAction === "dry_run_block";
-  const detected = soarAction === "detect_only";
+  ].includes(containmentAction);
+  const dryRun = containmentAction === "dry_run_block";
+  const detected = containmentAction === "detect_only";
   const dt = new Date(ts);
   const time = `${dt.toLocaleTimeString("en-GB", { hour12: false })}.${String(dt.getMilliseconds()).padStart(3, "0")}`;
   const mttb = typeof event.mttb_ms === "number" ? `${event.mttb_ms.toFixed(1)}ms` : null;
@@ -203,6 +203,6 @@ export function toThreatLog(event: CloudSentinelEvent): ThreatLog {
     responseMode: event.response_mode,
     riskScore:
       typeof event.cloudsentinel_risk_score === "number" ? event.cloudsentinel_risk_score : 0,
-    soarAction: event.cloudsentinel_soar_action ?? "",
+    containmentAction: event.cloudsentinel_containment_action ?? "",
   };
 }

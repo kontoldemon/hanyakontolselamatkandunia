@@ -17,8 +17,8 @@ def test_mttb_main_entry(monkeypatch, tmp_path) -> None:
     async def no_stop(_self: object) -> None:
         return None
 
-    monkeypatch.setattr(mttb_module.SOAREngine, "start", no_start)
-    monkeypatch.setattr(mttb_module.SOAREngine, "stop", no_stop)
+    monkeypatch.setattr(mttb_module.CONTAINMENTEngine, "start", no_start)
+    monkeypatch.setattr(mttb_module.CONTAINMENTEngine, "stop", no_stop)
     monkeypatch.setattr(
         sys,
         "argv",

@@ -9,7 +9,7 @@ import structlog
 
 from ..config import Settings
 from ..pipeline import EventPipeline
-from ..soar import SOAREngine
+from ..containment import CONTAINMENTEngine
 
 logger = structlog.get_logger("cloudsentinel.sensor.http")
 
@@ -17,7 +17,7 @@ logger = structlog.get_logger("cloudsentinel.sensor.http")
 async def start_http_honeypot(
     settings: Settings,
     pipeline: EventPipeline,
-    soar: SOAREngine,
+    containment: CONTAINMENTEngine,
     stream: Any = None,
 ) -> None:
     try:
@@ -31,7 +31,7 @@ async def start_http_honeypot(
 
     from ..http_server import create_http_honeypot
 
-    app = create_http_honeypot(pipeline, soar, stream)
+    app = create_http_honeypot(pipeline, containment, stream)
     http_port = getattr(settings.honeypot, "http_port", 8080)
 
     tls_kwargs: dict[str, Any] = {}

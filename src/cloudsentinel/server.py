@@ -3,7 +3,7 @@
 CloudSentinel Stage 1: Unified async SSH + HTTP honeypot.
 
 Merged architecture: ConnectionLimiter, fuzz detection, HASSH/JA4S
-fingerprinting, SOAR engine, command registry integration, VFS agent
+fingerprinting, CONTAINMENT engine, command registry integration, VFS agent
 fallback, TTY logging, Redis Streams pipeline, ClickHouse forwarding,
 and optional admin API + OpenTelemetry.
 """
@@ -47,7 +47,7 @@ from .sensor.session import (
 )
 from .sensor.ssh import CloudSentinelSSHServer
 from .sensor.tty import TTYLogger, detect_fuzz
-from .soar import SOAREngine
+from .containment import CONTAINMENTEngine
 from .stream import LiveStream
 from .tls import generate_self_signed_cert
 
@@ -80,7 +80,7 @@ async def _start_metrics() -> None:
 async def _emit_aux_honeypot_event(
     event: dict,
     pipeline: EventPipeline,
-    soar: SOAREngine | None = None,
+    containment: CONTAINMENTEngine | None = None,
     stream: LiveStream | None = None,
 ) -> dict:
     """Score, persist, and stream a non-SSH honeypot event (DNS, HTTP)."""
@@ -88,11 +88,11 @@ async def _emit_aux_honeypot_event(
     src_ip = str(payload.get("src_ip") or "")
     if src_ip:
         payload.update(geo_enrich(src_ip))
-    if soar is not None:
+    if containment is not None:
         try:
-            payload = await soar.process_event(str(payload.get("session") or "honeypot"), payload)
+            payload = await containment.process_event(str(payload.get("session") or "honeypot"), payload)
         except Exception as exc:
-            logger.warning("Aux honeypot SOAR failed: %s", exc)
+            logger.warning("Aux honeypot CONTAINMENT failed: %s", exc)
     envelope = EventEnvelope(
         event_type=str(payload.get("eventid") or "honeypot.event"),
         session_id=str(payload.get("session") or "honeypot"),
@@ -172,20 +172,20 @@ async def main() -> None:
     # Core infrastructure
     pipeline = EventPipeline(settings.redis, settings.nats, settings.kafka)
     forwarder = ClickHouseForwarder(settings.redis, settings.clickhouse)
-    soar = SOAREngine(
-        risk_threshold=settings.soar.risk_threshold,
-        trigger=settings.soar.trigger,
-        firewall_enabled=settings.soar.firewall_enabled,
-        firewall_dry_run=settings.soar.firewall_dry_run,
-        firewall_path=settings.soar.firewall_path,
-        block_ttl=settings.soar.block_ttl,
-        decay_rate=settings.soar.decay_rate,
-        allowlist=settings.soar.allowlist,
-        active_profile=settings.soar.active_profile,
-        mttb_target_ms=settings.soar.mttb_target_ms,
-        eventgrid_enabled=settings.soar.eventgrid_enabled,
-        eventgrid_endpoint=settings.soar.eventgrid_topic_endpoint,
-        eventgrid_key=secret_to_str(settings.soar.eventgrid_topic_key),
+    containment = CONTAINMENTEngine(
+        risk_threshold=settings.containment.risk_threshold,
+        trigger=settings.containment.trigger,
+        firewall_enabled=settings.containment.firewall_enabled,
+        firewall_dry_run=settings.containment.firewall_dry_run,
+        firewall_path=settings.containment.firewall_path,
+        block_ttl=settings.containment.block_ttl,
+        decay_rate=settings.containment.decay_rate,
+        allowlist=settings.containment.allowlist,
+        active_profile=settings.containment.active_profile,
+        mttb_target_ms=settings.containment.mttb_target_ms,
+        eventgrid_enabled=settings.containment.eventgrid_enabled,
+        eventgrid_endpoint=settings.containment.eventgrid_topic_endpoint,
+        eventgrid_key=secret_to_str(settings.containment.eventgrid_topic_key),
         redis_settings=settings.redis,
     )
     hassh_dna = HASSHDNA()
@@ -217,10 +217,10 @@ async def main() -> None:
 
     stream: LiveStream | None = None
 
-    # Start pipeline and SOAR
+    # Start pipeline and CONTAINMENT
     try:
         await pipeline.start()
-        await soar.start()
+        await containment.start()
         # Update pipeline connectivity metric
         try:
             from .metrics import get_metrics
@@ -245,7 +245,7 @@ async def main() -> None:
     admin_task: asyncio.Task[None] | None = None
     if settings.admin.enabled:
         admin_task = asyncio.create_task(
-            start_admin_api(settings, pipeline, soar, cert_path, key_path, anomaly_detector)
+            start_admin_api(settings, pipeline, containment, cert_path, key_path, anomaly_detector)
         )
 
     # Optional Socket.io live stream
@@ -261,7 +261,7 @@ async def main() -> None:
     # Optional HTTP honeypot
     http_task: asyncio.Task[None] | None = None
     if getattr(settings.honeypot, "http_enabled", False):
-        http_task = asyncio.create_task(start_http_honeypot(settings, pipeline, soar, stream))
+        http_task = asyncio.create_task(start_http_honeypot(settings, pipeline, containment, stream))
 
     # Optional DNS honeypot
     dns_task: asyncio.Task[None] | None = None
@@ -273,7 +273,7 @@ async def main() -> None:
         )
         dns_hp.set_event_callback(
             lambda event: asyncio.create_task(
-                _emit_aux_honeypot_event(event, pipeline, soar, stream)
+                _emit_aux_honeypot_event(event, pipeline, containment, stream)
             )
         )
         dns_task = asyncio.create_task(dns_hp.start())
@@ -293,7 +293,7 @@ async def main() -> None:
         return CloudSentinelSSHServer(
             settings,
             pipeline,
-            soar,
+            containment,
             hassh_dna,
             limiter,
             stream,
@@ -353,7 +353,7 @@ async def main() -> None:
             pass
 
         await pipeline.stop()
-        await soar.stop()
+        await containment.stop()
         await forwarder.stop()
         logger.info("CloudSentinel stopped")
 

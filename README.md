@@ -11,7 +11,7 @@
 > CloudSentinel is a defensive honeypot. Use it only on systems and networks you own or are authorized to test. See [SECURITY.md](SECURITY.md).
 
 <p align="center">
-  <img src="mobile-android/play-store-assets/feature-graphic-1024x500.png" alt="CloudSentinel: deception honeypot and autonomous SOAR" width="720" />
+  <img src="mobile-android/play-store-assets/feature-graphic-1024x500.png" alt="CloudSentinel: deception honeypot and autonomous CONTAINMENT" width="720" />
 </p>
 
 Last verified: 2026-12-14.
@@ -46,7 +46,7 @@ Last verified: 2026-12-14.
 
 - Captures SSH attacker sessions and command history in a deceptive VFS.
 - Fingerprints clients with HASSH and JA4S-style signals and enriches public IPs.
-- Scores events, maps commands to MITRE ATT&CK, and applies SOAR policy.
+- Scores events, maps commands to MITRE ATT&CK, and applies CONTAINMENT policy.
 - Blocks risky IPs through Azure Event Grid, Azure Functions, and NSG rules, or the local host agent.
 - Streams telemetry to a Next.js war room and a Kotlin/Compose Android companion.
 - Keeps ClickHouse analytics, Redis buffering, Blob backups, and Key Vault secrets in one Azure design.

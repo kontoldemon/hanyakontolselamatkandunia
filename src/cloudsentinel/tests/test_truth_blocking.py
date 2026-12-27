@@ -10,7 +10,7 @@ from cloudsentinel.admin_api import (
     _load_truth_summary_from_clickhouse,
 )
 from cloudsentinel.config import load_settings
-from cloudsentinel.soar import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS
+from cloudsentinel.containment import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS
 
 
 class FakeResult:

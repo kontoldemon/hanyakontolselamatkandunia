@@ -4,7 +4,7 @@ CloudSentinel Host Agent: iptables Worker
 
 This script is designed to run natively on the DigitalOcean host
 (outside of the Docker container, as root). It listens to the Redis
-Pub/Sub channel for block events emitted by the stateless SOAREngine
+Pub/Sub channel for block events emitted by the stateless CONTAINMENTEngine
 and executes the iptables rules to block attackers at the host perimeter.
 
 Usage:
@@ -84,8 +84,8 @@ class IPTablesWorker:
         logger.info("Starting CloudSentinel Host Agent on %s", self.redis_url)
         redis = aioredis.from_url(self.redis_url, encoding="utf-8", decode_responses=True)
         pubsub = redis.pubsub()
-        await pubsub.subscribe("cloudsentinel:soar:blocks")
-        logger.info("Subscribed to Redis channel: cloudsentinel:soar:blocks")
+        await pubsub.subscribe("cloudsentinel:containment:blocks")
+        logger.info("Subscribed to Redis channel: cloudsentinel:containment:blocks")
 
         try:
             async for message in pubsub.listen():
@@ -103,7 +103,7 @@ class IPTablesWorker:
         except asyncio.CancelledError:
             logger.info("Worker shutting down...")
         finally:
-            await pubsub.unsubscribe("cloudsentinel:soar:blocks")
+            await pubsub.unsubscribe("cloudsentinel:containment:blocks")
             await redis.aclose()
 
 

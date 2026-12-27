@@ -75,12 +75,12 @@ async def test_mttb_benchmark_with_fake_engine(
             self.started = True
 
         async def process_event(self, _session: str, _event: dict) -> dict:
-            return {"mttb_ms": 1.0, "cloudsentinel_soar_action": "dry_run_block"}
+            return {"mttb_ms": 1.0, "cloudsentinel_containment_action": "dry_run_block"}
 
         async def stop(self) -> None:
             self.started = False
 
-    monkeypatch.setattr(benchmark, "SOAREngine", FakeEngine)
+    monkeypatch.setattr(benchmark, "CONTAINMENTEngine", FakeEngine)
     args = argparse.Namespace(
         iterations=2,
         delay=0.0,

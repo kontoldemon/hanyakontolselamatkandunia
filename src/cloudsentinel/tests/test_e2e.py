@@ -2,7 +2,7 @@
 """
 CloudSentinel E2E Integration Test -- SSH attack simulation.
 Starts the real sensor, connects with asyncssh, sends malicious commands,
-and verifies SOAR blocking + ClickHouse persistence.
+and verifies CONTAINMENT blocking + ClickHouse persistence.
 
 Usage:
     pytest tests/test_e2e.py -v -s
@@ -68,8 +68,8 @@ class E2ETestHarness:
         "CLICKHOUSE_ENABLED": "false",
         "ADMIN_ENABLED": "false",
         "STREAM_ENABLED": "false",
-        "SOAR_FIREWALL_DRY_RUN": "true",
-        "SOAR_RISK_THRESHOLD": "30",
+        "CONTAINMENT_FIREWALL_DRY_RUN": "true",
+        "CONTAINMENT_RISK_THRESHOLD": "30",
         "REDIS_URL": REDIS_URL,
         "CLOUDSENTINEL_LOGIN_TIMEOUT": "300",
         "CLOUDSENTINEL_AUTH_ACCEPT_AFTER": "1",
@@ -177,7 +177,7 @@ async def test_malicious_command_triggers_mitre(harness: E2ETestHarness):
 
 @pytest.mark.asyncio
 async def test_failed_auth_increments_risk(harness: E2ETestHarness):
-    """Verify repeated failed auth attempts increase SOAR risk score."""
+    """Verify repeated failed auth attempts increase CONTAINMENT risk score."""
     for password in ("wrong_password_1", "wrong_password_2"):
         try:
             conn = await asyncssh.connect(
@@ -193,7 +193,7 @@ async def test_failed_auth_increments_risk(harness: E2ETestHarness):
         await conn.wait_closed()
 
     # After failed auths, risk should be non-zero
-    # (We can't directly check SOAR state without API, but no crash = pass)
+    # (We can't directly check CONTAINMENT state without API, but no crash = pass)
     assert True
 
 

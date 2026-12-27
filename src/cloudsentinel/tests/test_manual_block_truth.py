@@ -39,7 +39,7 @@ def test_record_manual_block_writes_truth_row(monkeypatch) -> None:
     assert table == "cloudsentinel_events"
     assert row["eventid"] == "cloudsentinel.block.manual"
     assert row["src_ip"] == "93.123.16.89"
-    assert row["cloudsentinel_soar_action"] == "eventgrid_published"
+    assert row["cloudsentinel_containment_action"] == "eventgrid_published"
     assert row["mttb_ms"] == pytest.approx(178.7)
     assert row["reason"] == "manual-dashboard"
     client.close.assert_called_once()

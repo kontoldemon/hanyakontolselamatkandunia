@@ -16,7 +16,7 @@ class FakePipeline:
         return None
 
 
-class FakeSoar:
+class FakeContainment:
     mttb_ms = 1.0
     _mem_blocked_ips: set[str] = set()
 
@@ -50,19 +50,19 @@ def _server(action: str = "none") -> CloudSentinelSSHServer:
     )
     settings.fingerprinting.enable_hassh = False
     settings.fingerprinting.enable_ja4s = False
-    soar = FakeSoar()
-    soar.process_event = lambda _session, event: _as_event(event, action)  # type: ignore[method-assign]
+    containment = FakeContainment()
+    containment.process_event = lambda _session, event: _as_event(event, action)  # type: ignore[method-assign]
     return CloudSentinelSSHServer(
         settings,
         FakePipeline(),  # type: ignore[arg-type]
-        soar,  # type: ignore[arg-type]
+        containment,  # type: ignore[arg-type]
         HASSHDNA(),
         ConnectionLimiter(max_total=10),
     )
 
 
 async def _as_event(event: dict, action: str) -> dict:
-    return {**event, "cloudsentinel_soar_action": action, "cloudsentinel_risk_score": 90}
+    return {**event, "cloudsentinel_containment_action": action, "cloudsentinel_risk_score": 90}
 
 
 @pytest.mark.asyncio

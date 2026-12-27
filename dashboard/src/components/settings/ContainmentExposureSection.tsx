@@ -12,11 +12,11 @@ import {
     SOUND_CHANGED_EVENT,
 } from "@/components/layout/ConnectionSoundNotifier";
 
-interface SoarExposureSectionProps {
-    soarTrigger: string;
-    setSoarTrigger: (v: string) => void;
-    soarExecution: string;
-    setSoarExecution: (v: string) => void;
+interface ContainmentExposureSectionProps {
+    containmentTrigger: string;
+    setContainmentTrigger: (v: string) => void;
+    containmentExecution: string;
+    setContainmentExecution: (v: string) => void;
     exposurePaused: boolean;
     exposureBusy: boolean;
     exposureSyncing: boolean;
@@ -27,11 +27,11 @@ interface SoarExposureSectionProps {
     openExposureConfirm: () => void;
 }
 
-export default function SoarExposureSection({
-    soarTrigger,
-    setSoarTrigger,
-    soarExecution,
-    setSoarExecution,
+export default function ContainmentExposureSection({
+    containmentTrigger,
+    setContainmentTrigger,
+    containmentExecution,
+    setContainmentExecution,
     exposurePaused,
     exposureBusy,
     exposureSyncing,
@@ -40,7 +40,7 @@ export default function SoarExposureSection({
     sensorOnline,
     effectiveExposureEnabled,
     openExposureConfirm,
-}: SoarExposureSectionProps) {
+}: ContainmentExposureSectionProps) {
     const [soundEnabled, setSoundEnabled] = useState(true);
 
     useEffect(() => {
@@ -69,7 +69,7 @@ export default function SoarExposureSection({
     };
 
     return (
-        <section id="sec-soar" className="space-y-3.5 scroll-mt-2 animate-in fade-in duration-150">
+        <section id="sec-containment" className="space-y-3.5 scroll-mt-2 animate-in fade-in duration-150">
             <div className="space-y-3.5">
                 {/* Exposure Gateway */}
                 <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
@@ -127,7 +127,7 @@ export default function SoarExposureSection({
                     </div>
                 </div>
 
-                {/* SOAR Containment Pipeline */}
+                {/* CONTAINMENT Containment Pipeline */}
                 <div className="bg-white dark:bg-[#0a0a0a] rounded-xl border border-slate-200 dark:border-white/5 shadow-xs overflow-hidden">
                     <div className="px-4 py-2.5 sm:px-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.015]">
                         <h3 className="font-display font-semibold text-xs tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
@@ -148,8 +148,8 @@ export default function SoarExposureSection({
                                         { label: "Auth Spike (>10/m)", value: "auth_spike" },
                                         { label: "Any Input", value: "any_input" },
                                     ]}
-                                    value={soarTrigger}
-                                    onChange={setSoarTrigger}
+                                    value={containmentTrigger}
+                                    onChange={setContainmentTrigger}
                                 />
                             </div>
                         </div>
@@ -165,8 +165,8 @@ export default function SoarExposureSection({
                                         { label: "Azure Function (Event Grid)", value: "eventgrid" },
                                         { label: "Host Netfilter Daemon", value: "host" },
                                     ]}
-                                    value={soarExecution}
-                                    onChange={setSoarExecution}
+                                    value={containmentExecution}
+                                    onChange={setContainmentExecution}
                                 />
                             </div>
                         </div>

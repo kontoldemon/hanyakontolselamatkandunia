@@ -400,7 +400,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        // Keystroke Forensics & SOAR Quarantine Bottom Sheet
+                        // Keystroke Forensics & CONTAINMENT Quarantine Bottom Sheet
                         inspectingSession?.let { inspected ->
                             SessionInspectorSheet(
                                 session = inspected,

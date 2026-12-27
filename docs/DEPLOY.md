@@ -28,7 +28,7 @@ Internet
        -> HTTP honeypot :8081
        -> DNS honeypot :53/udp -> :5353
        -> HASSH + GeoIP + MITRE + risk score
-       -> SOAR decision
+       -> CONTAINMENT decision
             -> Event Grid custom topic
                  -> Azure Function (managed identity)
                       -> NSG deny rule with TTL (priority 100-199)
@@ -46,7 +46,7 @@ Internet
 |---|---|---|
 | Sensor | Azure VM `Standard_B2als_v2`, Ubuntu 24.04 |
 | Event bus | Local Python call | Event Grid custom topic |
-| SOAR blocking | iptables subprocess | Azure Function + NSG deny rule with TTL |
+| CONTAINMENT blocking | iptables subprocess | Azure Function + NSG deny rule with TTL |
 | Intelligence | Python dict | Same core; optional Microsoft Defender for Cloud posture |
 | Database | Self-hosted ClickHouse | Self-hosted ClickHouse `Standard_B2als_v2` VM, private subnet |
 | Dashboard | Vercel | Vercel (existing) |
@@ -218,14 +218,14 @@ return `200` before testing. The static IP and FQDN survive deallocation.
 
 | Service | Local/Phase 1 behavior | Azure target behavior |
 |---|---|---|
-| SOAR coordinate | `soar.py` publishes to Redis | `soar.py` publishes a CloudEvent to Event Grid when enabled |
+| CONTAINMENT coordinate | `containment.py` publishes to Redis | `containment.py` publishes a CloudEvent to Event Grid when enabled |
 | Firewall adapter | iptables subprocess | Function creates/deletes NSG deny rules |
 | Redis | Docker Redis | Native Redis on the sensor VM |
 | ClickHouse | Docker ClickHouse | ClickHouse on the private data VM |
 | Dashboard | Vercel | Same Vercel project |
 | Secrets | `.env` | Key Vault through `load_secrets.sh` and the VM identity |
 
-Keep `SOAR_FIREWALL_DRY_RUN=true` until the Function, Event Grid subscription,
+Keep `CONTAINMENT_FIREWALL_DRY_RUN=true` until the Function, Event Grid subscription,
 and NSG role assignment are verified. The sensor and the Function both reject
 private, loopback, link-local, multicast, and allowlisted IPs.
 

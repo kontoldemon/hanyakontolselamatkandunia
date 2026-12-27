@@ -92,8 +92,8 @@ def test_mttb_redis_setting(monkeypatch) -> None:
     async def no_stop(_self: object) -> None:
         return None
 
-    monkeypatch.setattr(mttb_module.SOAREngine, "start", no_start)
-    monkeypatch.setattr(mttb_module.SOAREngine, "stop", no_stop)
+    monkeypatch.setattr(mttb_module.CONTAINMENTEngine, "start", no_start)
+    monkeypatch.setattr(mttb_module.CONTAINMENTEngine, "stop", no_stop)
     args = argparse.Namespace(
         allowlist="",
         redis_url="redis://127.0.0.1:6379/0",

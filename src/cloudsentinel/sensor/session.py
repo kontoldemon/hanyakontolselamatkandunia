@@ -249,7 +249,7 @@ class CloudSentinelSession(asyncssh.SSHServerSession):
         if not command:
             return ""
 
-        # Emit command input for SOAR scoring + pipeline
+        # Emit command input for CONTAINMENT scoring + pipeline
         asyncio.create_task(self.server._emit_event("cloudsentinel.command.input", {
             "input": command,
             "username": self.server.username,

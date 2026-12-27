@@ -6,7 +6,7 @@ Architecture and trust boundaries: `../../docs/ARCHITECTURE.md`.
 
 | File | Job |
 |---|---|
-| `server.py` | Unified async entrypoint: SSH sensor, session handling, event pipeline, SOAR, admin API, stream, optional HTTP and DNS honeypots |
+| `server.py` | Unified async entrypoint: SSH sensor, session handling, event pipeline, CONTAINMENT, admin API, stream, optional HTTP and DNS honeypots |
 
 The Dockerfile, systemd unit, and `deploy.sh` all start `python -m cloudsentinel.server`.
 
@@ -18,7 +18,7 @@ The Dockerfile, systemd unit, and `deploy.sh` all start `python -m cloudsentinel
 | SSH session | `server.py`, `vfs.py`, `vfs_agent.py`, `commands/` |
 | Fingerprinting | `hassh.py`, `geoip.py`, `tls.py` |
 | Detection and scoring | `mitre.py`, `anomaly.py`; attack graph in `api/queries.py` |
-| Response | `soar.py`, `eventgrid.py`, `webhook.py`; host firewall agent in `../host_agent/iptables_worker.py` |
+| Response | `containment.py`, `eventgrid.py`, `webhook.py`; host firewall agent in `../host_agent/iptables_worker.py` |
 | Azure Function | `../../azure/function/function_app.py`, `block_logic.py` |
 | Data pipeline | `pipeline.py`, `event_codec.py` |
 | Admin API | `admin_api.py`, `auth.py` |

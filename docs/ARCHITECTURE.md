@@ -27,7 +27,7 @@ The Android companion does not replace the web dashboard or open a second data p
 </p>
 
 <p align="center">
-  <img src="images/soar-flow.png" alt="Sensor detection and SOAR flow" width="900" />
+  <img src="images/containment-flow.png" alt="Sensor detection and CONTAINMENT flow" width="900" />
 </p>
 
 <p align="center">
@@ -55,7 +55,7 @@ Attacker
   -> public 8081 -> HTTP honeypot
   -> public 53/udp (redirect) -> DNS honeypot on 5353
   -> HASSH + GeoIP + MITRE + risk score
-  -> SOAR decision
+  -> CONTAINMENT decision
        -> firewall block (high risk)
        -> Redis Stream (all events)
             -> ClickHouse (batch forwarder)
@@ -103,7 +103,7 @@ Internet
        NSG: 22, 2222, 8081, 53/udp public; 80/443 admin; 22222 admin CIDR
   -> SSH / HTTP / DNS honeypots
   -> HASSH + GeoIP + MITRE + risk score
-  -> SOAR decision
+  -> CONTAINMENT decision
        -> Azure Event Grid custom topic (CloudEventSchemaV1_0)
             -> Azure Function (system-assigned managed identity)
                  -> NSG deny rule with TTL (priority 100-199)
@@ -155,7 +155,7 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 | SSH session and VFS | `sensor/session.py`, `sensor/ssh.py`, `sensor/tty.py`, `vfs.py`, `vfs_agent.py`, `commands/` |
 | Fingerprinting and limits | `sensor/fingerprint.py`, `sensor/limits.py`, `hassh.py`, `geoip.py` |
 | Detection and scoring | `mitre.py`, `anomaly.py`; attack graph queries in `api/queries.py` |
-| Response | `soar.py`, `eventgrid.py`, `webhook.py`; host firewall agent in `../host_agent/iptables_worker.py` |
+| Response | `containment.py`, `eventgrid.py`, `webhook.py`; host firewall agent in `../host_agent/iptables_worker.py` |
 | Azure Function | `../../azure/function/function_app.py`, `block_logic.py` |
 | Data pipeline | `pipeline.py`, `event_codec.py` |
 | Admin API | `admin_api.py`, `api/routers/`, `api/queries.py`, `api/firewall.py`, `auth.py` |
@@ -190,21 +190,21 @@ The dashboard never exposes the sensor admin token to the browser. Next.js route
 - `ConnectionLimiter` caps per-IP and total connections in a 60 second window.
 - Password attempts are capped at 20 per session.
 - Fuzz detection rejects oversized packets and null floods.
-- SOAR blocks only public IPs and skips the configured allowlist.
+- CONTAINMENT blocks only public IPs and skips the configured allowlist.
 - Admin API supports a static bearer token or JWT. It fails closed with `503` when neither is configured. The dashboard login and verify endpoints separately return `503` when `OTP_SECRET` is missing. `/metrics` now requires the admin token, and `/docs` plus `/openapi.json` are disabled unless `CLOUDSENTINEL_ENABLE_DOCS=1`.
 - The dashboard uses an HMAC-signed session cookie, a password step, a six-digit OTP sent by email, and Cloudflare Turnstile. OTP verification is capped at five attempts, and OTP delivery fails closed in production. Production requires a dedicated `OTP_SECRET`; there is no `DASHBOARD_PASSWORD` or default-secret fallback, and login/verify return `503` if it is missing. The post-login `next` target is origin-validated to block external and backslash redirects.
 - Dashboard responses set CSP, COOP, CORP, HSTS, frame denial, MIME sniffing protection, and a restrictive permissions policy. `X-Powered-By` is disabled.
 - The live stream removes captured passwords. `STREAM_AUTH_TOKEN` is required in this deployment; the dashboard fetches it from session-gated `/api/cloudsentinel/socket-token` instead of compiling it into public JavaScript. Full event replay remains behind the dashboard session.
 - Mobile devices pair with a 6-digit code plus a short-lived pairing token. Device tokens are scoped to `/mobile/*`, stored as hashes on the sensor, kept in Android `EncryptedSharedPreferences`, and revocable. Release Android builds disable cleartext traffic.
-- Mobile device tokens are high privilege: block, exposure, and runtime-control actions are available without the admin token. Deception level and HASSH action persist through the runtime config store; SOAR dry-run stays in-memory and reverts on restart.
+- Mobile device tokens are high privilege: block, exposure, and runtime-control actions are available without the admin token. Deception level and HASSH action persist through the runtime config store; CONTAINMENT dry-run stays in-memory and reverts on restart.
 - Mobile blocks reuse the normal block handler; they do not write NSG rules directly. Mobile exposure reuses the host iptables toggle; it is not an Azure NSG control.
-- The host agent applies SOAR blocks on the VM and auto-unblocks after the configured TTL. `deploy.sh` installs it as `cloudsentinel-host-agent.service` for non-Azure installs.
+- The host agent applies CONTAINMENT blocks on the VM and auto-unblocks after the configured TTL. `deploy.sh` installs it as `cloudsentinel-host-agent.service` for non-Azure installs.
 - On Azure, `eventgrid.py` publishes a CloudEvent to the block topic. The Function validates public/non-allowlisted IPs, rejects malformed events, creates an NSG deny rule, and queues its deletion after the TTL. Malformed unblock messages are ignored, a queued unblock skips a rule whose expiry is still in the future (so a stale message cannot delete a renewed block), and a five-minute timer trigger deletes expired `cs-block-*` rules if a queue message is lost.
 - The sensor also publishes the block to the local host-agent channel when Redis is available, so the sensor VM still blocks if Event Grid delivery or the Function fails.
 - Manual dashboard and mobile blocks use the same Event Grid path when it is enabled, then notify the host agent. They do not bypass the Azure NSG. They are persisted to ClickHouse (`cloudsentinel.block.manual`) so the truth summary and MTTB include them.
 - HASSH is captured only when the client sends a real KEX. Synthetic `client:`/`unknown-kex` hashes are filtered from sessions, events, HASSH DNA, and HASSH drops.
 - The VFS falls back to dynamic LLM output (or the deterministic mock when no key is set) when Docker/gVisor is unavailable, so complex `sh -c` commands do not leak `Sandbox error`; LLM calls time out after 8s. Session and IP risk scores are capped at 100.
-- The IsolationForest anomaly detector persists state to `var/lib/cloudsentinel/anomaly_model.json` and retrains from the recent-100 window. It is an analyst signal; MITRE/risk rules drive the SOAR block decision.
+- The IsolationForest anomaly detector persists state to `var/lib/cloudsentinel/anomaly_model.json` and retrains from the recent-100 window. It is an analyst signal; MITRE/risk rules drive the CONTAINMENT block decision.
 - Secrets come from environment variables. On Azure, Key Vault has public access disabled and a private endpoint in the VNet; `deploy/load_secrets.sh` copies secrets into the sensor `.env` through the VM managed identity and private DNS.
 - The AI response path is optional. Secrets are redacted before the prompt, and calls are limited per session (20) and globally (200 per hour). If the budget is exhausted or no API key is set, the agent falls back to deterministic output.
 - Optional integrations: Webhook alerts, AbuseIPDB, MISP, AI threat summaries.
@@ -220,7 +220,7 @@ All local benchmark numbers below are from the project artifacts. The live deplo
 | Metric | Result | Source |
 |---|---|---|
 | MTTB, local dry-run, 3 iterations | Median `0.962 ms`, p95 `1.5 ms`, target `100 ms`, PASS | `artifacts/mttb-benchmark.md` |
-| Concurrency, local dry-run SOAR | p95 MTTB below `1000 ms` up to `600` events; at `800` events p95 is `1009.892 ms` | `artifacts/mttb-concurrency-threshold.md` |
+| Concurrency, local dry-run CONTAINMENT | p95 MTTB below `1000 ms` up to `600` events; at `800` events p95 is `1009.892 ms` | `artifacts/mttb-concurrency-threshold.md` |
 | MITRE coverage | `20` catalogued, `17` mapped from commands | `artifacts/ttp-coverage.md` |
 | Phase 1 validation | SSH PASS, management SSH PASS, stream PASS, Redis connected; ClickHouse result not recorded | `artifacts/phase1-validation.md` |
 | Azure live block path | Event Grid -> Function -> NSG deny rule (priority 100) verified; the timer deleted the expired rule | live deployment, 2026-11-28 |
@@ -253,7 +253,7 @@ These are real gaps, not completed features.
 1. MTTB is recorded sensor-side. The Azure Event Grid -> Function -> NSG path is verified in the live deployment, but the recorded value is not the full NSG enforcement time; no sustained load or soak test has been run.
 2. Redis and ClickHouse use generated passwords on the deployment paths. Keep both on a private network; NATS is not part of the current pipeline.
 3. The live stream is read-only and supports `STREAM_AUTH_TOKEN`, but the stream stays open when the token is empty on either side. Events are redacted of passwords, not of other attacker commands. Set the token and keep 3001 off the public internet.
-4. In-memory SOAR IP/session maps, HASSH sightings, and the connection limiter are capped at 10,000 entries; the oldest entries are pruned, per-IP session sets are capped, and closed sessions are removed. SSH command lines are capped at 8 KiB and per-session TTY logs at 1 MB. Active entries beyond the caps can be evicted under extreme load.
+4. In-memory CONTAINMENT IP/session maps, HASSH sightings, and the connection limiter are capped at 10,000 entries; the oldest entries are pruned, per-IP session sets are capped, and closed sessions are removed. SSH command lines are capped at 8 KiB and per-session TTY logs at 1 MB. Active entries beyond the caps can be evicted under extreme load.
 5. The Azure live deployment (single-node pilot) is running, but production hardening (HA, backup restore drill, multi-region, budget alerts) is not done.
 6. No uptime percentage has been measured. Do not claim 99.9% or 99.5%.
 7. The live sensor is public but both VMs auto-shutdown at 23:00 MYT and stay off until started; the Vercel dashboard stays up and shows the sensor offline. Use `scripts/azure-vm.ps1 allocate` or the portal to start them.
@@ -267,7 +267,7 @@ These are real gaps, not completed features.
 15. FCM prefers a server-local Firebase service-account JSON (`CLOUDSENTINEL_FCM_SERVICE_ACCOUNT`) and refreshes OAuth tokens with `google-auth`. `CLOUDSENTINEL_FCM_ACCESS_TOKEN` remains a static override for tests. The key is not in the repository; a fresh sensor rebuild must restore it.
 16. Live Vercel headers were verified on 2026-11-30 (CSP, HSTS, COOP/CORP, no `X-Powered-By`). `Access-Control-Allow-Origin: *` remains on static prerendered pages (`/`, `/signin`, `/404`); API routes do not send it. This is Vercel static behavior, not an auth leak. Vercel Git auto-deploy vs CLI deployment drift remains.
 17. Android debug and signed release builds pass (`assembleDebug`, `assembleRelease`, JDK 21). The signed release was installed and exercised on a Samsung SM-A305F on 2026-11-30, including FCM delivery. No Android instrumentation tests are committed.
-18. Mobile runtime-control changes: deception level and HASSH action persist through the runtime config store; SOAR dry-run mutates the live process only and reverts on restart.
+18. Mobile runtime-control changes: deception level and HASSH action persist through the runtime config store; CONTAINMENT dry-run mutates the live process only and reverts on restart.
 19. Both VMs share the 15:00 UTC auto-shutdown; there is no auto-start. Deallocated floor is about `$0.14/day`; running both VMs costs about `$0.105/hour`.
 20. The admin SSH source IP is dynamic; the NSG `Allow-Management-SSH` rule and UFW were updated to the operator IP on 2026-12-03. Update both when the operator IP changes.
 
@@ -329,7 +329,7 @@ Expected: HSTS, CSP, COOP/CORP, no `X-Powered-By`, admin health reachable only t
 | Mobile pairing 401/429 | Pairing token/code mismatch, challenge older than 5 minutes, >10 attempts/min/IP |
 | Mobile API 401 | Device revoked, token not stored, or wrong sensor URL |
 | FCM missing | `google-services.json`, FCM project ID, service-account JSON, `google-auth`, notification permission |
-| Auto-block only dry-run | `SOAR_FIREWALL_DRY_RUN`, Event Grid env, Function role, host agent |
+| Auto-block only dry-run | `CONTAINMENT_FIREWALL_DRY_RUN`, Event Grid env, Function role, host agent |
 | NSG block not created | Event Grid subscription, Function logs, `NSG_NAME`, `NSG_RESOURCE_GROUP`, role assignment |
 | All ports closed / dashboard offline | VMs were deallocated by the 23:00 MYT auto-shutdown; run `scripts/azure-vm.ps1 status`, then `allocate` |
 | NSG block not removed after TTL | Check the `cs-block-*` description expiry, the Function `cleanup_expired` timer, and the unblock queue; a stale unblock skips an active rule by design |

@@ -57,8 +57,8 @@ async def test_server_main_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(server_module.EventPipeline, "stop", no_op)
     monkeypatch.setattr(server_module.ClickHouseForwarder, "start", no_op)
     monkeypatch.setattr(server_module.ClickHouseForwarder, "stop", no_op)
-    monkeypatch.setattr(server_module.SOAREngine, "start", no_op)
-    monkeypatch.setattr(server_module.SOAREngine, "stop", no_op)
+    monkeypatch.setattr(server_module.CONTAINMENTEngine, "start", no_op)
+    monkeypatch.setattr(server_module.CONTAINMENTEngine, "stop", no_op)
     monkeypatch.setattr(server_module.CommandAnomalyDetector, "save", lambda *_args: None)
     monkeypatch.setattr(sys, "argv", ["server"])
 

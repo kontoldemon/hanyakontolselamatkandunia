@@ -9,7 +9,7 @@ CloudSentinel
 
 ### Short Description (78 / 80 characters)
 ```text
-Real-time SSH/DNS/HTTP honeypot telemetry, SOAR alerts, and AI security copilot.
+Real-time SSH/DNS/HTTP honeypot telemetry, CONTAINMENT alerts, and AI security copilot.
 ```
 
 ### Full Description
@@ -26,7 +26,7 @@ KEY FEATURES
 - Inspect attacker sessions grouped by source IP, including risk scores, MITRE ATT&CK technique tags, HASSH fingerprints, and captured commands.
 - Filter by High Risk or Blocked IPs and search across captured sessions.
 
-3. SOAR Alerts & Push Notifications
+3. CONTAINMENT Alerts & Push Notifications
 - Receive instant Firebase Cloud Messaging (FCM) push notifications when high-risk activity or automated blocks occur.
 - Review alert severity, MITRE mappings, and trigger manual IP block/unblock actions.
 

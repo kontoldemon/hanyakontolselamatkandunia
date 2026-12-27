@@ -20,7 +20,7 @@ logger = structlog.get_logger("cloudsentinel.api.routers.blocks")
 def build_blocks_router(
     settings: Settings,
     require_auth: Callable[..., Any],
-    soar: Any,
+    containment: Any,
     is_allowlisted: Callable[[str, list[str]], bool],
     manual_block_args: Callable[[str, str, str, str], list[str]],
     run_command: Callable[[list[str]], Any],
@@ -33,31 +33,31 @@ def build_blocks_router(
     async def manual_block_ip(body: dict[str, Any]) -> dict[str, Any]:
         ip = str(body.get("ip") or "").strip()
         reason = str(body.get("reason") or "manual-dashboard")[:120]
-        ttl = int(body.get("ttl") or settings.soar.block_ttl or 3600)
+        ttl = int(body.get("ttl") or settings.containment.block_ttl or 3600)
         try:
             ipaddress.ip_address(ip)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Invalid IP address") from exc
-        if is_allowlisted(ip, settings.soar.allowlist):
+        if is_allowlisted(ip, settings.containment.allowlist):
             raise HTTPException(status_code=400, detail="IP is allowlisted")
         if not is_public_ip(ip):
             raise HTTPException(status_code=400, detail="Only public IPs can be blocked")
 
         started = time.time()
-        firewall_path = settings.soar.firewall_path or "/sbin/iptables"
+        firewall_path = settings.containment.firewall_path or "/sbin/iptables"
         check = manual_block_args(firewall_path, "-C", ip, reason)
         add = manual_block_args(firewall_path, "-I", ip, reason)
 
         action = ""
         if (
-            soar is not None
-            and getattr(soar, "eventgrid_enabled", False)
-            and getattr(soar, "eventgrid_endpoint", "")
-            and getattr(soar, "eventgrid_key", "")
+            containment is not None
+            and getattr(containment, "eventgrid_enabled", False)
+            and getattr(containment, "eventgrid_endpoint", "")
+            and getattr(containment, "eventgrid_key", "")
         ):
             ok, error = await publish_block(
-                endpoint=soar.eventgrid_endpoint,
-                key=soar.eventgrid_key,
+                endpoint=containment.eventgrid_endpoint,
+                key=containment.eventgrid_key,
                 ip=ip,
                 ttl=ttl,
                 reason=reason,
@@ -69,7 +69,7 @@ def build_blocks_router(
             else:
                 logger.warning("manual_eventgrid_block_failed", ip=ip, error=error)
 
-        redis_available = soar is not None and getattr(soar, "_redis", None) is not None
+        redis_available = containment is not None and getattr(containment, "_redis", None) is not None
         if redis_available:
             payload = json.dumps(
                 {
@@ -82,8 +82,8 @@ def build_blocks_router(
                 }
             )
             try:
-                await soar._redis.publish("cloudsentinel:soar:blocks", payload)
-                await soar._redis.set(f"soar:block:{ip}", "1", ex=ttl if ttl > 0 else None)
+                await containment._redis.publish("cloudsentinel:containment:blocks", payload)
+                await containment._redis.set(f"containment:block:{ip}", "1", ex=ttl if ttl > 0 else None)
                 if not action:
                     action = "event_published"
             except Exception as exc:

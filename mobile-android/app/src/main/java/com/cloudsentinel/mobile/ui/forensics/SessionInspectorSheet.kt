@@ -393,7 +393,7 @@ fun SessionInspectorSheet(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // SOAR Quarantine Actions with Haptic Feedback
+            // CONTAINMENT Quarantine Actions with Haptic Feedback
             Text(
                 text = "Quarantine Actions",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),

@@ -106,9 +106,9 @@ async def test_ssh_server_methods() -> None:
         async def emit(self, _envelope: EventEnvelope) -> None:
             return None
 
-    class FakeSoar:
+    class FakeContainment:
         async def process_event(self, _session: str, _event: dict) -> dict:
-            return {"cloudsentinel_soar_action": "none", "cloudsentinel_risk_score": 0}
+            return {"cloudsentinel_containment_action": "none", "cloudsentinel_risk_score": 0}
 
     class FakeHassh:
         def record_sighting(self, *_args: object) -> None:
@@ -124,7 +124,7 @@ async def test_ssh_server_methods() -> None:
     server = CloudSentinelSSHServer(
         settings=settings,
         pipeline=FakePipeline(),
-        soar=FakeSoar(),
+        containment=FakeContainment(),
         hassh_dna=FakeHassh(),
         limiter=ConnectionLimiter(),
     )
@@ -150,14 +150,14 @@ def test_cli_benchmark_and_validate(monkeypatch: pytest.MonkeyPatch) -> None:
     if not cli._HAS_CLI:
         pytest.skip("typer/rich not installed")
 
-    class FakeSoar:
+    class FakeContainment:
         def __init__(self, **_kwargs: object) -> None:
             pass
 
         async def process_event(self, _session: str, _event: dict) -> dict:
             return {"mttb_ms": 1.0}
 
-    monkeypatch.setattr("cloudsentinel.soar.SOAREngine", FakeSoar)
+    monkeypatch.setattr("cloudsentinel.containment.CONTAINMENTEngine", FakeContainment)
     cli.benchmark(iterations=1, redis_url="")
     monkeypatch.setattr("cloudsentinel.validate_phase1.main", lambda: None)
     cli.validate(config="unit.yaml")

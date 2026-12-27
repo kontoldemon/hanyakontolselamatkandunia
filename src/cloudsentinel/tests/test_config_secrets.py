@@ -58,13 +58,13 @@ def test_config_validation_errors() -> None:
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
     )
-    settings.soar.active_profile = "production"
-    settings.soar.firewall_dry_run = True
+    settings.containment.active_profile = "production"
+    settings.containment.firewall_dry_run = True
     settings.clickhouse.enabled = False
     with pytest.raises(ValueError, match="Production profile"):
         config.validate_settings(settings)
 
-    settings.soar.firewall_dry_run = False
+    settings.containment.firewall_dry_run = False
     settings.clickhouse.enabled = True
     settings.redis.url = ""
     with pytest.raises(ValueError, match="ClickHouse requires Redis"):
@@ -79,7 +79,7 @@ def test_config_validation_errors() -> None:
 
     settings.stream.enabled = False
     settings.admin.enabled = False
-    settings.soar.mttb_target_ms = 0
+    settings.containment.mttb_target_ms = 0
     with pytest.raises(ValueError, match="MTTB target"):
         config.validate_settings(settings)
 

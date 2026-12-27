@@ -79,7 +79,7 @@ export default function CapabilitiesSection() {
             </div>
           </Reveal>
 
-          {/* Card 4: Autonomous SOAR Response */}
+          {/* Card 4: Autonomous CONTAINMENT Response */}
           <Reveal delay={120}>
             <div className="group rounded-xl sm:rounded-2xl border border-border-line/[0.12] bg-gradient-to-br from-rose-500/[0.07] via-surface-card to-surface-card px-4 py-3.5 shadow-sm transition-colors duration-200 hover:border-rose-500/40 hover:shadow-md hover:shadow-rose-500/[0.06]">
               <div className="flex items-center justify-between gap-2">

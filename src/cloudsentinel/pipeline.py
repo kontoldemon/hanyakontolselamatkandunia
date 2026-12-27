@@ -362,7 +362,7 @@ class ClickHouseForwarder:
         "reason",
         "cloudsentinel_risk_score",
         "cloudsentinel_mitre_techniques",
-        "cloudsentinel_soar_action",
+        "cloudsentinel_containment_action",
         "detected_at",
         "block_started_at",
         "block_completed_at",
@@ -608,7 +608,7 @@ class ClickHouseForwarder:
                     payload.get("mitre_techniques", []),
                 )
             ),
-            "cloudsentinel_soar_action": str(payload.get("cloudsentinel_soar_action", "none")),
+            "cloudsentinel_containment_action": str(payload.get("cloudsentinel_containment_action", "none")),
             "detected_at": as_datetime(payload.get("detected_at", 0)),
             "block_started_at": as_datetime(payload.get("block_started_at", 0)),
             "block_completed_at": as_datetime(payload.get("block_completed_at", 0)),

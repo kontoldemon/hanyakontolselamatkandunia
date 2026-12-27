@@ -15,7 +15,7 @@ interface TimeSeriesPanelProps {
     timelineWindow: "15m" | "1h" | "6h" | "24h" | "7d" | "all";
 }
 
-type ChartView = "volume" | "soar" | "tactics" | "mttb" | "ips" | "payload";
+type ChartView = "volume" | "containment" | "tactics" | "mttb" | "ips" | "payload";
 
 type TimeSeriesPoint = {
     time: number;
@@ -42,7 +42,7 @@ type AnalyticsPayload = {
 
 const viewOptions = [
     { label: "Attack Volume", value: "volume" },
-    { label: "Containment Effectiveness", value: "soar" },
+    { label: "Containment Effectiveness", value: "containment" },
     { label: "Tactics Breakdown", value: "tactics" },
     { label: "Response Speed (MTTB)", value: "mttb" },
     { label: "Unique Attackers", value: "ips" },
@@ -143,7 +143,7 @@ export default function TimeSeriesPanel({ expanded, onToggle, timelineWindow }: 
                         </AreaChart>
                     </ResponsiveContainer>
                 );
-            case "soar":
+            case "containment":
                 return (
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={timeSeriesData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>

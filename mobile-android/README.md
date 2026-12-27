@@ -12,7 +12,7 @@ Full contract: [../docs/MOBILE.md](../docs/MOBILE.md). System architecture: [../
 - Sessions tab: latest attackers grouped by IP, search and risk filters, session counts, HASSH, and captured commands.
 - Threat alert feed with a block action and honest failure feedback.
 - Session and forensics inspector with risk, MITRE, HASSH, captured commands, and timed block actions.
-- Settings for alert policy, sensor defense (deception, SOAR dry-run, HASSH), gateway, appearance, and unpair.
+- Settings for alert policy, sensor defense (deception, CONTAINMENT dry-run, HASSH), gateway, appearance, and unpair.
 - Sensor-side AI copilot with live context, thinking indicator, stop control, and markdown rendering.
 - Light, Dark, and System themes with adaptive system-bar icons.
 - FCM push with a `[Block IP]` notification action.
@@ -79,7 +79,7 @@ The challenge lasts 5 minutes. Pairing is rate-limited to 10 attempts per minute
 ## Limitations
 
 - **Exposure uses the host firewall.** `POST /mobile/exposure` runs the same iptables toggle as the web dashboard. It does not create an Azure NSG rule. A failed command returns `ok: false`; a broken control path returns `503`.
-- **Device tokens are high privilege.** They can block IPs, pause ingress, and change deception, SOAR, and HASSH controls. Deception and HASSH persist; SOAR dry-run reverts on sensor restart. Revoke lost devices immediately.
+- **Device tokens are high privilege.** They can block IPs, pause ingress, and change deception, CONTAINMENT, and HASSH controls. Deception and HASSH persist; CONTAINMENT dry-run reverts on sensor restart. Revoke lost devices immediately.
 - **FCM depends on a server-local service-account key.** A fresh sensor rebuild must restore the key and `google-auth`. The static access-token override expires and is for testing only.
 - **Dev Preview** is debug-only (`BuildConfig.DEBUG`), creates a fake local session (`cs_mob_dev_bypass`), and cannot read the real API.
 - No Android instrumentation tests are committed; the Python suite covers the API side.

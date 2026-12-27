@@ -27,7 +27,7 @@ function HighlightText({ text, highlight }: { text: string; highlight: string })
     );
 }
 
-export function formatSoarAction(action?: string) {
+export function formatContainmentAction(action?: string) {
     const normalized = (action ?? "none").trim().toLowerCase();
     if (!normalized || normalized === "none") {
         return "none";
@@ -39,7 +39,7 @@ export function isBlockEffective(action?: string, reported?: boolean) {
     if (reported) {
         return true;
     }
-    const normalized = formatSoarAction(action);
+    const normalized = formatContainmentAction(action);
     return (
         normalized === "iptables_block" ||
         normalized === "already_blocked" ||
@@ -49,7 +49,7 @@ export function isBlockEffective(action?: string, reported?: boolean) {
 }
 
 export function blockStateText(action?: string, effective?: boolean) {
-    const normalized = formatSoarAction(action);
+    const normalized = formatContainmentAction(action);
     if (normalized === "already_blocked") {
         return "Existing firewall rule";
     }

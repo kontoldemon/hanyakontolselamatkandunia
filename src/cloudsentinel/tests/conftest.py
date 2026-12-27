@@ -5,7 +5,7 @@ Provides:
   - Async test support (pytest-asyncio auto mode)
   - Redis test client fixture
   - Temporary VFS fixture
-  - Mock SOAR engine fixture
+  - Mock CONTAINMENT engine fixture
   - Benchmark group marker
 """
 
@@ -61,10 +61,10 @@ def temp_vfs():
 
 
 @pytest.fixture
-def mock_soar():
-    """Create a SOAREngine in dry-run mode for testing."""
-    from cloudsentinel.soar import SOAREngine
-    return SOAREngine(
+def mock_containment():
+    """Create a CONTAINMENTEngine in dry-run mode for testing."""
+    from cloudsentinel.containment import CONTAINMENTEngine
+    return CONTAINMENTEngine(
         risk_threshold=30,
         firewall_dry_run=True,
         firewall_enabled=False,

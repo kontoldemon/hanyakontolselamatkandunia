@@ -24,7 +24,7 @@ type IntelStatsInput = {
   uniqueIps: number;
   totalCountries: number;
   risk: { avg: number };
-  soar: { blockRate: number };
+  containment: { blockRate: number };
   isps: Array<{ name: string; count: number }>;
   countries: Array<{ name: string; count: number }>;
 };
@@ -85,7 +85,7 @@ export function computeIntelligenceSnapshot(
   const uniqueIps = Number(stats.uniqueIps ?? intelStats.uniqueIps) || 0;
   const countries = Number(stats.uniqueCountries ?? intelStats.totalCountries) || 0;
   const avgRisk = Number.isFinite(Number(stats.avgRisk)) ? Number(stats.avgRisk) : intelStats.risk.avg;
-  const blockRate = Number.isFinite(Number(stats.blockRate)) ? Number(stats.blockRate) : intelStats.soar.blockRate;
+  const blockRate = Number.isFinite(Number(stats.blockRate)) ? Number(stats.blockRate) : intelStats.containment.blockRate;
   const topNetwork = intelStats.isps[0]?.name ?? "Unknown";
 
   return {
@@ -250,7 +250,7 @@ Advanced Intelligence Summary:
 - Average Risk Score: ${intelligenceSnapshot.avgRisk}/100
 - Unique Countries Targeted: ${intelligenceSnapshot.countries}
 - Top ISP/Network Attacking: ${intelligenceSnapshot.topNetwork}
-- SOAR Block Rate: ${intelligenceSnapshot.blockRate}%
+- Automated Block Rate: ${intelligenceSnapshot.blockRate}%
 
 Intelligence Dashboard Snapshot (authoritative dashboard telemetry):
 - Total Events: ${intelligenceSnapshot.totalEvents}
@@ -299,8 +299,8 @@ UI CONTROL MARKERS (for controlling dropdowns, search, filters, toggles):
 [ACTION:ui_command:settings.deception_level=VALUE] - Set deception level (full, restricted, listener)
 [ACTION:ui_command:settings.hassh_action=VALUE] - Set HASSH action (drop, monitor)
 [ACTION:ui_command:settings.hassh_threshold=VALUE] - Set HASSH confidence threshold (0-100)
-[ACTION:ui_command:settings.soar_trigger=VALUE] - Set SOAR trigger (risk, mitre, auth_spike, any_input)
-[ACTION:ui_command:settings.soar_execution=VALUE] - Set SOAR execution path (eventgrid, host)
+[ACTION:ui_command:settings.containment_trigger=VALUE] - Set automated response trigger (risk, mitre, auth_spike, any_input)
+[ACTION:ui_command:settings.containment_execution=VALUE] - Set automated response execution path (eventgrid, host)
 [ACTION:ui_command:settings.fake_keys=VALUE] - Toggle fake AWS keys (true/false)
 [ACTION:ui_command:intel.sort=VALUE] - Sort commands (most or least)
 [ACTION:ui_command:intel.search=VALUE] - Search attacker commands

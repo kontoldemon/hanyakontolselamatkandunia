@@ -82,10 +82,10 @@ def test_config_auth_lookup_exception(monkeypatch) -> None:
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
     )
-    settings.soar.active_profile = "local"
+    settings.containment.active_profile = "local"
     settings.admin.enabled = True
     settings.stream.enabled = False
-    settings.soar.mttb_target_ms = 100
+    settings.containment.mttb_target_ms = 100
 
     def broken(_cls: object) -> None:
         raise RuntimeError("auth lookup failed")

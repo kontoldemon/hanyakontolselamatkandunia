@@ -1,6 +1,6 @@
 """
 CloudSentinel Webhook Notifier: Slack, Discord, Telegram alerting.
-Sends high-severity threat alerts when SOAR risk threshold is breached.
+Sends high-severity threat alerts when CONTAINMENT risk threshold is breached.
 """
 
 from __future__ import annotations
@@ -94,10 +94,10 @@ class WebhookNotifier:
         return sent_to
 
     def _format_payload(self, event: dict) -> dict:
-        """Build a rich alert payload from a SOAR-annotated event."""
+        """Build a rich alert payload from a CONTAINMENT-annotated event."""
         techniques = event.get("cloudsentinel_mitre_techniques", [])
         risk = event.get("cloudsentinel_risk_score", 0)
-        action = event.get("cloudsentinel_soar_action", "none")
+        action = event.get("cloudsentinel_containment_action", "none")
         country = event.get("country_name", "Unknown")
         city = event.get("city", "Unknown")
 

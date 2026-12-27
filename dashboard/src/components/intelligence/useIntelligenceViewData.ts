@@ -269,7 +269,7 @@ export function useIntelligenceViewData(params: {
                 totalCountries: stats.totalCountries,
                 uniqueCommands: uniqueCommandCount,
                 avgRisk: clampPercent(stats.risk.avg),
-                blockRate: clampPercent(stats.soar.blockRate),
+                blockRate: clampPercent(stats.containment.blockRate),
                 avgMttbMs,
             };
         }
@@ -302,7 +302,7 @@ export function useIntelligenceViewData(params: {
                 riskWeightedSum += normalizeRiskScore(session.riskScore, sessionWeight) * sessionWeight;
                 riskWeight += sessionWeight;
             }
-            const action = (session.soarAction ?? "").trim().toLowerCase();
+            const action = (session.containmentAction ?? "").trim().toLowerCase();
             if (
               session.blockEffective ||
               action === "iptables_block" ||

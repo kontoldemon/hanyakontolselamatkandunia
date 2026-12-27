@@ -11,7 +11,7 @@ import ScrollDownHint from "@/components/ui/ScrollDownHint";
 import {
     blockStateText,
     formatSeenTime,
-    formatSoarAction,
+    formatContainmentAction,
     isBlockEffective,
 } from "@/components/sessions/SessionListRow";
 
@@ -39,7 +39,7 @@ export default function SessionDetailPane({
     onConfirmBlockIp,
 }: SessionDetailPaneProps) {
     const [copiedField, setCopiedField] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<"forensics" | "mitre" | "soar">("forensics");
+    const [activeTab, setActiveTab] = useState<"forensics" | "mitre" | "containment">("forensics");
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showScrollDown, setShowScrollDown] = useState(false);
     const [closingBlockIp, setClosingBlockIp] = useState<string | null>(null);
@@ -87,22 +87,22 @@ export default function SessionDetailPane({
         setTimeout(() => setCopiedField(null), 1500);
     };
 
-    const selectedAction = formatSoarAction(selectedView?.soarAction);
-    const selectedBlocked = isBlockEffective(selectedView?.soarAction, selectedView?.blockEffective);
+    const selectedAction = formatContainmentAction(selectedView?.containmentAction);
+    const selectedBlocked = isBlockEffective(selectedView?.containmentAction, selectedView?.blockEffective);
     const riskScore = selectedView?.riskScore;
-    const rawSoarAction = (selectedView?.soarAction ?? "").toLowerCase();
+    const rawContainmentAction = (selectedView?.containmentAction ?? "").toLowerCase();
     const enforcementLayer = selectedBlocked
-        ? rawSoarAction.includes("eventgrid") || rawSoarAction.includes("nsg")
+        ? rawContainmentAction.includes("eventgrid") || rawContainmentAction.includes("nsg")
             ? "Azure NSG Deny Rule"
-            : rawSoarAction.includes("iptables")
+            : rawContainmentAction.includes("iptables")
                 ? "Linux Netfilter / iptables"
                 : "Automated Block Rule"
-        : rawSoarAction.includes("dry_run")
+        : rawContainmentAction.includes("dry_run")
             ? "Dry-run (not enforced)"
             : "Monitor only";
     const responsePipeline = selectedBlocked
         ? "Automated Containment Trigger"
-        : rawSoarAction.includes("dry_run")
+        : rawContainmentAction.includes("dry_run")
             ? "Dry-run Policy"
             : "Detection only";
 
@@ -209,12 +209,12 @@ export default function SessionDetailPane({
 
                                     <button
                                         type="button"
-                                        onClick={() => setActiveTab("soar")}
+                                        onClick={() => setActiveTab("containment")}
                                         title="Automated Response & Containment"
                                         aria-label="Automated Response & Containment"
                                         className={cn(
                                             "flex items-center justify-center py-2.5 px-2 rounded-md transition-all",
-                                            activeTab === "soar"
+                                            activeTab === "containment"
                                                 ? "bg-white dark:bg-white/10 text-blue-500 shadow-sm"
                                                 : "text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
                                         )}
@@ -223,7 +223,7 @@ export default function SessionDetailPane({
                                             <Shield size={16} />
                                             <span className={cn(
                                                 "absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2",
-                                                activeTab === "soar" ? "ring-white dark:ring-[#14171f]" : "ring-slate-200 dark:ring-[#0c0d10]",
+                                                activeTab === "containment" ? "ring-white dark:ring-[#14171f]" : "ring-slate-200 dark:ring-[#0c0d10]",
                                                 selectedBlocked ? "bg-rose-500" : "bg-emerald-500"
                                             )} />
                                         </div>
@@ -395,12 +395,12 @@ export default function SessionDetailPane({
                                             </div>
                                         )}
 
-                                        {activeTab === "soar" && (
+                                        {activeTab === "containment" && (
                                             <div className="flex flex-col gap-2.5">
                                                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/60 dark:border-white/5">
                                                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">Enforcement Status</span>
                                                     <span className={cn("text-[10px] font-mono px-2 py-0.5 rounded font-semibold border", selectedBlocked ? "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20")}>
-                                                        {blockStateText(selectedView.soarAction, selectedView.blockEffective)}
+                                                        {blockStateText(selectedView.containmentAction, selectedView.blockEffective)}
                                                     </span>
                                                 </div>
 

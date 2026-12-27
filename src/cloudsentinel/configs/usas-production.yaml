@@ -72,7 +72,7 @@ observability:
   otlp_endpoint: ""
   console_exporter: true
 
-soar:
+containment:
   risk_threshold: 70
   firewall_enabled: true
   firewall_dry_run: false

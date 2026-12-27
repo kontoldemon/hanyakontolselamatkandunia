@@ -70,9 +70,9 @@ async def test_ssh_server_lifecycle() -> None:
         async def emit(self, _envelope: EventEnvelope) -> None:
             return None
 
-    class FakeSoar:
+    class FakeContainment:
         async def process_event(self, _session: str, _event: dict) -> dict:
-            return {"cloudsentinel_soar_action": "none", "cloudsentinel_risk_score": 0}
+            return {"cloudsentinel_containment_action": "none", "cloudsentinel_risk_score": 0}
 
     class FakeHassh:
         def record_sighting(self, *_args: object) -> None:
@@ -96,7 +96,7 @@ async def test_ssh_server_lifecycle() -> None:
     server = CloudSentinelSSHServer(
         settings=settings,
         pipeline=FakePipeline(),
-        soar=FakeSoar(),
+        containment=FakeContainment(),
         hassh_dna=FakeHassh(),
         limiter=ConnectionLimiter(),
     )

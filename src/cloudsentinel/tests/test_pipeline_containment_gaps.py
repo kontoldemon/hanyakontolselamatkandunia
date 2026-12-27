@@ -1,4 +1,4 @@
-"""Cover ClickHouse forwarder lifecycle and SOAR blocking/scheduler branches."""
+"""Cover ClickHouse forwarder lifecycle and CONTAINMENT blocking/scheduler branches."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ import types
 import pytest
 
 import cloudsentinel.pipeline as pipeline_module
-import cloudsentinel.soar as soar_module
+import cloudsentinel.containment as containment_module
 from cloudsentinel.config import load_settings
 from cloudsentinel.pipeline import ClickHouseForwarder, EventEnvelope
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 
 
 class FakeRedis:
@@ -113,8 +113,8 @@ def test_forwarder_connect_clickhouse(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_block_branches(monkeypatch) -> None:
-    engine = SOAREngine(firewall_enabled=False, firewall_dry_run=False)
+async def test_containment_block_branches(monkeypatch) -> None:
+    engine = CONTAINMENTEngine(firewall_enabled=False, firewall_dry_run=False)
     assert await engine._block_ip({}) == "skip_no_ip"
     assert await engine._block_ip({"src_ip": "10.1.1.1"}) == "skip_allowlisted_ip"
     assert await engine._block_ip({"src_ip": "224.0.0.1"}) == "skip_private_ip"
@@ -125,13 +125,13 @@ async def test_soar_block_branches(monkeypatch) -> None:
     monkeypatch.setattr(engine, "_is_blocked", blocked)
     assert await engine._block_ip({"src_ip": "8.8.8.8"}) == "already_blocked"
 
-    detect = SOAREngine(firewall_enabled=False, firewall_dry_run=False)
+    detect = CONTAINMENTEngine(firewall_enabled=False, firewall_dry_run=False)
     assert await detect._block_ip({"src_ip": "8.8.4.4"}) == "detect_only"
 
-    dry = SOAREngine(firewall_enabled=True, firewall_dry_run=True)
+    dry = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=True)
     assert await dry._block_ip({"src_ip": "8.8.4.4"}) == "dry_run_block"
 
-    published = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    published = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
     fake_redis = FakeRedis()
     published._redis = fake_redis
 
@@ -145,7 +145,7 @@ async def test_soar_block_branches(monkeypatch) -> None:
     assert result == "event_published"
     assert fake_redis.published
 
-    local = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    local = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
     monkeypatch.setattr(local, "_mark_blocked", mark)
 
     async def already_present(_args: list[str], _event: dict) -> tuple[int, str, str]:
@@ -154,7 +154,7 @@ async def test_soar_block_branches(monkeypatch) -> None:
     monkeypatch.setattr(local, "_run_firewall", already_present)
     assert await local._block_ip({"src_ip": "8.8.4.4"}) == "already_blocked"
 
-    applied = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    applied = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
     monkeypatch.setattr(applied, "_mark_blocked", mark)
 
     async def apply_rule(args: list[str], _event: dict) -> tuple[int, str, str]:
@@ -163,7 +163,7 @@ async def test_soar_block_branches(monkeypatch) -> None:
     monkeypatch.setattr(applied, "_run_firewall", apply_rule)
     assert await applied._block_ip({"src_ip": "8.8.4.4"}) == "iptables_block"
 
-    timed_out = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    timed_out = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
 
     async def timeout_rule(_args: list[str], _event: dict) -> tuple[int, str, str]:
         raise TimeoutError
@@ -171,7 +171,7 @@ async def test_soar_block_branches(monkeypatch) -> None:
     monkeypatch.setattr(timed_out, "_run_firewall", timeout_rule)
     assert await timed_out._block_ip({"src_ip": "8.8.4.4"}) == "block_timeout"
 
-    errored = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    errored = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
 
     async def error_rule(_args: list[str], _event: dict) -> tuple[int, str, str]:
         raise RuntimeError("boom")
@@ -181,7 +181,7 @@ async def test_soar_block_branches(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_run_firewall(monkeypatch) -> None:
+async def test_containment_run_firewall(monkeypatch) -> None:
     class FakeProcess:
         returncode = 0
 
@@ -191,8 +191,8 @@ async def test_soar_run_firewall(monkeypatch) -> None:
     async def fake_exec(*_args: object, **_kwargs: object) -> FakeProcess:
         return FakeProcess()
 
-    monkeypatch.setattr(soar_module.asyncio, "create_subprocess_exec", fake_exec)
-    engine = SOAREngine()
+    monkeypatch.setattr(containment_module.asyncio, "create_subprocess_exec", fake_exec)
+    engine = CONTAINMENTEngine()
     event: dict = {}
     code, out, err = await engine._run_firewall(["-C", "INPUT"], event)
     assert code == 0

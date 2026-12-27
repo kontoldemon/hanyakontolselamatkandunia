@@ -29,7 +29,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "High SOAR block rate: possible DDoS"
+          summary: "High CONTAINMENT block rate: possible DDoS"
           description: "{{ $value }} blocks/sec; investigate immediately"
 
       # Auth failure surge

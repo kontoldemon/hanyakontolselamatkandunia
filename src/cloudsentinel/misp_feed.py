@@ -1,6 +1,6 @@
 """
 CloudSentinel MISP Integration: Live threat feed ingestion.
-Pulls IOCs from MISP instances and enriches SOAR scoring.
+Pulls IOCs from MISP instances and enriches CONTAINMENT scoring.
 """
 
 from __future__ import annotations

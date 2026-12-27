@@ -10,7 +10,7 @@ type CloudSentinelEvent = {
   input?: string;
   reason?: string;
   eventid?: string;
-  cloudsentinel_soar_action?: string;
+  cloudsentinel_containment_action?: string;
   mttb_ms?: number;
 };
 
@@ -159,7 +159,7 @@ export async function GET(request: Request) {
       }
       const target = buckets.get(bucketKey)!;
       target.totalEvents += 1;
-      const action = (event.cloudsentinel_soar_action ?? "").toLowerCase();
+      const action = (event.cloudsentinel_containment_action ?? "").toLowerCase();
       const isBlocked = ENFORCED_ACTIONS.has(action);
       if (isBlocked) {
         target.blockedEvents += 1;

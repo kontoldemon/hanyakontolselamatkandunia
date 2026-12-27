@@ -30,7 +30,7 @@ def build_mobile_router(
     persist_exposure_state: Callable[..., Any] | None = None,
     exposure_provider: Callable[[], str] | None = None,
     toggle_exposure: Callable[[bool], Any] | None = None,
-    soar: Any | None = None,
+    containment: Any | None = None,
     pipeline: Any | None = None,
     runtime_store: Any | None = None,
 ) -> APIRouter:
@@ -179,12 +179,12 @@ def build_mobile_router(
                 raise HTTPException(status_code=400, detail="Invalid deception_level")
             settings.deception.level = lvl
             persisted["deception"] = {"level": lvl}
-        if "soar_dry_run" in body:
-            dry_run = bool(body["soar_dry_run"])
-            settings.soar.firewall_dry_run = dry_run
-            if soar is not None and hasattr(soar, "firewall_dry_run"):
-                soar.firewall_dry_run = dry_run
-            persisted["soar"] = {"dry_run": dry_run}
+        if "containment_dry_run" in body:
+            dry_run = bool(body["containment_dry_run"])
+            settings.containment.firewall_dry_run = dry_run
+            if containment is not None and hasattr(containment, "firewall_dry_run"):
+                containment.firewall_dry_run = dry_run
+            persisted["containment"] = {"dry_run": dry_run}
         if "hassh_action" in body:
             action = str(body["hassh_action"]).strip().lower()
             if action not in {"monitor", "drop"}:
@@ -200,7 +200,7 @@ def build_mobile_router(
             "ok": True,
             "deviceId": device.device_id,
             "deception_level": settings.deception.level,
-            "soar_dry_run": bool(getattr(soar, "firewall_dry_run", settings.soar.firewall_dry_run)),
+            "containment_dry_run": bool(getattr(containment, "firewall_dry_run", settings.containment.firewall_dry_run)),
             "hassh_action": settings.deception.hassh_action,
         }
 
@@ -236,8 +236,8 @@ def build_mobile_router(
         metrics = get_metrics()
         alerts = mobile_service.get_recent_alerts(limit=50)
         blocked_ips = set(getattr(metrics, "blocked_ips", set()) or set())
-        if soar is not None:
-            blocked_ips |= set(getattr(soar, "_mem_blocked_ips", set()) or set())
+        if containment is not None:
+            blocked_ips |= set(getattr(containment, "_mem_blocked_ips", set()) or set())
         blocked_ips_count = await count_active_blocks(settings.redis.url, len(blocked_ips))
 
         now = time.time()
@@ -264,10 +264,10 @@ def build_mobile_router(
         truth_mttb_ms = float(truth_metrics.get("mttb_ms") or 0.0)
         if truth_mttb_ms > 0:
             mttb_seconds = round(truth_mttb_ms / 1000, 6)
-        if mttb_seconds <= 0 and soar is not None:
-            soar_mttb_ms = float(getattr(soar, "mttb_ms", 0.0) or 0.0)
-            if soar_mttb_ms > 0:
-                mttb_seconds = round(soar_mttb_ms / 1000, 6)
+        if mttb_seconds <= 0 and containment is not None:
+            containment_mttb_ms = float(getattr(containment, "mttb_ms", 0.0) or 0.0)
+            if containment_mttb_ms > 0:
+                mttb_seconds = round(containment_mttb_ms / 1000, 6)
         if mttb_seconds <= 0 and metrics.mttb_ms > 0:
             mttb_seconds = round(metrics.mttb_ms / 1000, 6)
         if mttb_seconds <= 0:
@@ -279,8 +279,8 @@ def build_mobile_router(
         for alert in alerts:
             if alert.get("mitreId"):
                 mitre_ids.add(str(alert["mitreId"]))
-        if soar is not None:
-            for techniques in getattr(soar, "_mem_ip_techniques", {}).values():
+        if containment is not None:
+            for techniques in getattr(containment, "_mem_ip_techniques", {}).values():
                 mitre_ids.update(techniques)
 
         country_counts: dict[str, int] = {}
@@ -291,9 +291,9 @@ def build_mobile_router(
         top_country = max(country_counts, key=lambda key: country_counts[key]) if country_counts else "Unknown"
 
         active_attackers = int(metrics.active_sessions)
-        if soar is not None:
+        if containment is not None:
             cutoff = time.time() - 90
-            last_seen_map = getattr(soar, "_mem_ip_last_seen", {}) or {}
+            last_seen_map = getattr(containment, "_mem_ip_last_seen", {}) or {}
             active_attackers = sum(1 for ts in last_seen_map.values() if float(ts) >= cutoff)
 
         ssh_port = int(settings.honeypot.ssh_port)
@@ -323,7 +323,7 @@ def build_mobile_router(
             "active_attackers_count": active_attackers,
             "blocked_ips": sorted(blocked_ips)[:100],
             "deception_level": str(getattr(settings.deception, "level", "full")),
-            "soar_dry_run": bool(getattr(soar, "firewall_dry_run", settings.soar.firewall_dry_run)),
+            "containment_dry_run": bool(getattr(containment, "firewall_dry_run", settings.containment.firewall_dry_run)),
             "hassh_action": str(getattr(settings.deception, "hassh_action", "monitor")),
             "alert_policy": mobile_service.get_policy().to_dict(),
         }
@@ -380,9 +380,9 @@ def build_mobile_router(
         """Attacker forensic inspection sessions with DVR keystrokes."""
         sessions: list[dict[str, Any]] = []
         active_last_seen: dict[str, float] = {}
-        if soar is not None:
+        if containment is not None:
             cutoff = time.time() - 90
-            for raw_ip, ts in (getattr(soar, "_mem_ip_last_seen", {}) or {}).items():
+            for raw_ip, ts in (getattr(containment, "_mem_ip_last_seen", {}) or {}).items():
                 if float(ts) >= cutoff:
                     active_last_seen[str(raw_ip)] = float(ts)
 
@@ -445,8 +445,8 @@ def build_mobile_router(
                     })
                 for active_ip, last_ts in active_last_seen.items():
                     if active_ip not in grouped:
-                        risk_map = getattr(soar, "_mem_ip_risk", {}) or {}
-                        tech_map = getattr(soar, "_mem_ip_techniques", {}) or {}
+                        risk_map = getattr(containment, "_mem_ip_risk", {}) or {}
+                        tech_map = getattr(containment, "_mem_ip_techniques", {}) or {}
                         collapsed.append({
                             "id": f"live-{active_ip}",
                             "ip": active_ip,
@@ -517,12 +517,12 @@ def build_mobile_router(
                 except Exception:
                     pass
             mttb_ms = 0.0
-            if soar is not None:
-                mttb_ms = float(getattr(soar, "mttb_ms", 0.0) or 0.0)
+            if containment is not None:
+                mttb_ms = float(getattr(containment, "mttb_ms", 0.0) or 0.0)
             if mttb_ms <= 0:
                 mttb_ms = float(metrics.mttb_ms or 0.0)
-            soar_mode = "dry-run" if bool(
-                getattr(soar, "firewall_dry_run", settings.soar.firewall_dry_run)
+            containment_mode = "dry-run" if bool(
+                getattr(containment, "firewall_dry_run", settings.containment.firewall_dry_run)
             ) else "live"
             context = (
                 "MOBILE SOC COMPANION CONTEXT\n"
@@ -532,7 +532,7 @@ def build_mobile_router(
                 f"- Blocked IPs: {len(getattr(metrics, 'blocked_ips', set()) or set())}\n"
                 f"- MTTB: {round(mttb_ms / 1000, 2)}s\n"
                 f"- Deception: {settings.deception.level}; HASSH: {settings.deception.hassh_action}; "
-                f"SOAR: {soar_mode}; SSH ingress: {exposure}\n"
+                f"CONTAINMENT: {containment_mode}; SSH ingress: {exposure}\n"
                 f"- Mobile killswitch: SSH ingress is {exposure}; pause/resume uses this control.\n"
                 f"- Recent alerts: {recent}\n"
                 "Answer as the CloudSentinel SOC copilot using only these facts."

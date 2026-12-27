@@ -81,7 +81,7 @@ data class MobileAlertPolicyInfo(
     val cooldownSeconds: Int = 60,
     val notifyBruteForce: Boolean = true,
     val notifyCommandExec: Boolean = true,
-    val notifySoarBlock: Boolean = true
+    val notifyContainmentBlock: Boolean = true
 )
 
 @Serializable
@@ -93,7 +93,7 @@ data class UpdatePolicyResponse(
 @Serializable
 data class RuntimeControlsRequest(
     val deception_level: String? = null,
-    val soar_dry_run: Boolean? = null,
+    val containment_dry_run: Boolean? = null,
     val hassh_action: String? = null
 )
 
@@ -101,7 +101,7 @@ data class RuntimeControlsRequest(
 data class RuntimeControlsResponse(
     val ok: Boolean = false,
     val deception_level: String = "full",
-    val soar_dry_run: Boolean = false,
+    val containment_dry_run: Boolean = false,
     val hassh_action: String = "monitor"
 )
 
@@ -121,7 +121,7 @@ data class ClusterStatsResponse(
     val active_attackers_count: Int = 0,
     val blocked_ips: List<String> = emptyList(),
     val deception_level: String = "full",
-    val soar_dry_run: Boolean = false,
+    val containment_dry_run: Boolean = false,
     val hassh_action: String = "monitor",
     val alert_policy: MobileAlertPolicyInfo = MobileAlertPolicyInfo()
 )

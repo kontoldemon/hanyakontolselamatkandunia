@@ -19,7 +19,7 @@ logger = structlog.get_logger("cloudsentinel.api.bootstrap")
 async def start_admin_api(
     settings: Settings,
     pipeline: EventPipeline,
-    soar: Any = None,
+    containment: Any = None,
     cert_path: str = "",
     key_path: str = "",
     anomaly: Any = None,
@@ -41,7 +41,7 @@ async def start_admin_api(
 
         _USE_GRANIAN = False
 
-    app = create_admin_app(settings, pipeline, soar, anomaly)
+    app = create_admin_app(settings, pipeline, containment, anomaly)
 
     tls_kwargs: dict[str, Any] = {}
     if cert_path and key_path and Path(cert_path).exists() and Path(key_path).exists():

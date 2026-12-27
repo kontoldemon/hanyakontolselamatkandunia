@@ -1,4 +1,4 @@
-"""HTTP Deception Listener for CloudSentinel: SOAR-integrated."""
+"""HTTP Deception Listener for CloudSentinel: CONTAINMENT-integrated."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ _HTTP_REQUESTS_PER_MINUTE = 120
 _http_rate: dict[str, deque[float]] = {}
 
 
-def create_http_honeypot(pipeline: EventPipeline, soar: Any = None, stream: Any = None) -> FastAPI:
-    """Creates an HTTP honeypot catching automated exploitation with SOAR scoring."""
+def create_http_honeypot(pipeline: EventPipeline, containment: Any = None, stream: Any = None) -> FastAPI:
+    """Creates an HTTP honeypot catching automated exploitation with CONTAINMENT scoring."""
 
     app = FastAPI(title="CloudSentinel HTTP Honeypot", docs_url=None, redoc_url=None)
 
@@ -89,7 +89,7 @@ def create_http_honeypot(pipeline: EventPipeline, soar: Any = None, stream: Any 
             "reason": f"HTTP {response.status_code}",
             **geo_enrich(client_host),
         }
-        if soar is not None:
+        if containment is not None:
             event = {
                 "eventid": "http.request",
                 "session": session_id,
@@ -101,9 +101,9 @@ def create_http_honeypot(pipeline: EventPipeline, soar: Any = None, stream: Any 
                 "cloudsentinel_mitre_techniques": mitre_techniques,
             }
             try:
-                soar_result = await soar.process_event(session_id, event)
-                payload["soar_action"] = soar_result.get("cloudsentinel_soar_action", "none")
-                payload["soar_risk_score"] = soar_result.get("cloudsentinel_risk_score", risk)
+                containment_result = await containment.process_event(session_id, event)
+                payload["containment_action"] = containment_result.get("cloudsentinel_containment_action", "none")
+                payload["containment_risk_score"] = containment_result.get("cloudsentinel_risk_score", risk)
             except Exception:
                 pass
         envelope = EventEnvelope(
@@ -125,9 +125,9 @@ def create_http_honeypot(pipeline: EventPipeline, soar: Any = None, stream: Any 
                     "timestamp": start_time,
                     "input": f"{request.method} {url_path}",
                     "reason": f"HTTP {response.status_code}",
-                    "cloudsentinel_risk_score": payload.get("soar_risk_score", risk),
+                    "cloudsentinel_risk_score": payload.get("containment_risk_score", risk),
                     "cloudsentinel_mitre_techniques": mitre_techniques,
-                    "cloudsentinel_soar_action": payload.get("soar_action", "none"),
+                    "cloudsentinel_containment_action": payload.get("containment_action", "none"),
                     "country_code": payload.get("country_code", ""),
                     "country_name": payload.get("country_name", ""),
                 })

@@ -57,7 +57,7 @@ def test_intelligence_report_returns_runtime_and_diagnostics() -> None:
         "lastEventAt": "2026-12-26T05:50:00",
         "totalSessions": 210,
         "totalAuthSuccesses": 30,
-        "protocolCounts": {"http": 12, "dns": 8, "soar": 4},
+        "protocolCounts": {"http": 12, "dns": 8, "containment": 4},
         "riskDistribution": {"low": 1000, "medium": 150, "high": 30, "critical": 20},
         "storage": {"totalStoredRows": 1200, "tableBytes": 2 * 1024 * 1024},
         "attackerDossiers": [
@@ -76,7 +76,7 @@ def test_intelligence_report_returns_runtime_and_diagnostics() -> None:
                 "lastSeen": "2026-12-24T15:00:00",
                 "maxRisk": 75,
                 "avgRisk": 38.0,
-                "lastSoarAction": "eventgrid_published",
+                "lastContainmentAction": "eventgrid_published",
                 "maxMttbMs": 82.1,
                 "blocked": True,
                 "hasshHashes": ["0aa516aa4b28cae900741cb9578e527e"],
@@ -92,7 +92,7 @@ def test_intelligence_report_returns_runtime_and_diagnostics() -> None:
         "topCredentials": [{"username": "root", "password": "123", "count": 15}],
         "hasshFingerprints": [],
         "dailyActivity": [{"day": "2026-12-24", "events": 121, "uniqueIps": 1, "commands": 10, "blocks": 1}],
-        "soarActionsBreakdown": [{"action": "eventgrid_published", "count": 4}],
+        "containmentActionsBreakdown": [{"action": "eventgrid_published", "count": 4}],
         "recentHighRiskEvents": [],
     }
 

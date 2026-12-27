@@ -329,7 +329,7 @@ def _compose_war_room_state(
 def create_admin_app(
     settings: Settings,
     pipeline: EventPipeline,
-    soar: Any = None,
+    containment: Any = None,
     anomaly: Any = None,
 ) -> FastAPI:
     docs_enabled = os.getenv("CLOUDSENTINEL_ENABLE_DOCS", "0").strip() == "1"
@@ -356,7 +356,7 @@ def create_admin_app(
         redoc_url=None,
         lifespan=_lifespan,
     )
-    runtime_store = build_runtime_config_store(settings, soar)
+    runtime_store = build_runtime_config_store(settings, containment)
 
     async def require_auth(
         credentials: HTTPAuthorizationCredentials | None = Depends(security),
@@ -688,7 +688,7 @@ def create_admin_app(
             _compute_war_room_state,
             _hot_cache_get,
             _hot_cache_set,
-            soar,
+            containment,
             HOT_CACHE_TTL_SESSIONS_SECONDS,
         )
     )
@@ -699,7 +699,7 @@ def create_admin_app(
             require_auth,
             _hot_cache_get,
             _hot_cache_set,
-            soar,
+            containment,
             HOT_CACHE_TTL_ATTACK_DISTRIBUTION_SECONDS,
             HOT_CACHE_TTL_ATTACK_GRAPH_SECONDS,
             anomaly,
@@ -708,7 +708,7 @@ def create_admin_app(
     blocks_router, mobile_block_handler = build_blocks_router(
         settings,
         require_auth,
-        soar,
+        containment,
         _is_allowlisted,
         _manual_block_args,
         lambda args: _run_command(args),
@@ -751,7 +751,7 @@ def create_admin_app(
             persist_exposure_state=_persist_exposure_state,
             exposure_provider=_exposure_provider,
             toggle_exposure=_toggle_exposure_control,
-            soar=soar,
+            containment=containment,
             pipeline=pipeline,
             runtime_store=runtime_store,
         )

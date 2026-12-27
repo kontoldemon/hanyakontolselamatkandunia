@@ -13,7 +13,7 @@ from cloudsentinel.config import load_settings
 from cloudsentinel.pipeline import EventPipeline
 
 
-class FakeSoar:
+class FakeContainment:
     _mem_ip_sessions = {"8.8.8.8": {"s1", "s2"}}
 
     async def _mark_blocked(self, _ip: str) -> None:
@@ -32,26 +32,26 @@ class FakeSoar:
         }
 
 
-def _client(soar=None) -> TestClient:
+def _client(containment=None) -> TestClient:
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
     )
     settings.admin.token = SecretStr("test-token")
     settings.clickhouse.enabled = False
-    return TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    return TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
 
 
 def test_synthetic_sessions(monkeypatch) -> None:
     monkeypatch.setenv("CLOUDSENTINEL_STRICT_TRUTH", "0")
-    client = _client(FakeSoar())
+    client = _client(FakeContainment())
     response = client.get("/sessions", headers={"Authorization": "Bearer test-token"})
     assert response.status_code == 200
     assert any(item["source"] == "memory" for item in response.json()["sessions"])
 
 
-def test_manual_block_with_soar_and_metrics_failures(monkeypatch) -> None:
-    client = _client(FakeSoar())
+def test_manual_block_with_containment_and_metrics_failures(monkeypatch) -> None:
+    client = _client(FakeContainment())
     headers = {"Authorization": "Bearer test-token"}
 
     async def fake_run(args: list[str], timeout: float = 5.0) -> tuple[int, str, str]:

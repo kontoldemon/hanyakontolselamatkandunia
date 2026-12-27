@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
                         <h2 className="text-sm font-semibold text-slate-900 dark:text-white">1. Overview</h2>
                         <p className="text-justify">
                             CloudSentinel Mobile Companion is an administrative security monitoring client built for
-                            authorized operators to connect to their self-hosted CloudSentinel sensor and SOAR gateway.
+                            authorized operators to connect to their self-hosted CloudSentinel sensor and automated response gateway.
                             We do not sell, rent, or share user data with third-party advertisers.
                         </p>
                     </section>

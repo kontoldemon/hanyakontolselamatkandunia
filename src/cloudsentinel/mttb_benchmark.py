@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure SOAR mean time to block using controlled high-risk events."""
+"""Measure CONTAINMENT mean time to block using controlled high-risk events."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .soar import SOAREngine
+from .containment import CONTAINMENTEngine
 
 
 async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
@@ -23,7 +23,7 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         redis_settings = MockSettings()
         redis_settings.url = args.redis_url
 
-    engine = SOAREngine(
+    engine = CONTAINMENTEngine(
         risk_threshold=args.risk_threshold,
         firewall_enabled=True,
         firewall_dry_run=not args.active,
@@ -60,7 +60,7 @@ async def run_benchmark(args: argparse.Namespace) -> dict[str, Any]:
         "target_ms": args.target_ms,
         "median_ms": round(statistics.median(values), 3) if values else 0.0,
         "p95_ms": round(sorted(values)[min(len(values) - 1, int(len(values) * 0.95))], 3) if values else 0.0,
-        "actions": [sample.get("cloudsentinel_soar_action") for sample in samples],
+        "actions": [sample.get("cloudsentinel_containment_action") for sample in samples],
         "pass": bool(values) and statistics.median(values) <= args.target_ms,
         "samples": samples,
     }
@@ -88,7 +88,7 @@ def write_artifacts(report: dict[str, Any], artifacts_dir: Path) -> None:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Benchmark CloudSentinel SOAR MTTB")
+    parser = argparse.ArgumentParser(description="Benchmark CloudSentinel CONTAINMENT MTTB")
     parser.add_argument("--active", action="store_true", help="Use real firewall command")
     parser.add_argument("--source-ip", default="8.8.8.8")
     parser.add_argument("--iterations", type=int, default=5)

@@ -115,7 +115,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               await dispatchWithRetry("sessions.select", ip);
               await wait(400);
             }
-            result = `Navigated to Sessions and focused on attacker ${ip}. You can now see full session details, terminal replay, SOAR action status, and MITRE ATT&CK mappings.`;
+            result = `Navigated to Sessions and focused on attacker ${ip}. You can now see full session details, terminal replay, automated response status, and MITRE ATT&CK mappings.`;
             break;
           }
 
@@ -154,7 +154,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
               const data = await res.json();
               result = data.ok
                 ? data.action === "dry_run_block" || data.action === "detect_only"
-                  ? `Block request for ${ip} was accepted, but SOAR is in ${data.action === "dry_run_block" ? "dry-run" : "detect-only"} mode, so no firewall rule was enforced.`
+                  ? `Block request for ${ip} was accepted, but automated response is in ${data.action === "dry_run_block" ? "dry-run" : "detect-only"} mode, so no firewall rule was enforced.`
                   : `IP ${ip} has been blocked via ${data.action ?? "the sensor firewall"}. The block will expire in 1 hour.`
                 : `Block attempt for ${ip} returned: ${data.error ?? "unknown error"}.`;
             } catch {

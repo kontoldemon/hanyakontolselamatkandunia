@@ -58,7 +58,7 @@ class ApiClientAndModelsTest {
                   "ip": "203.0.113.5",
                   "country": "MY",
                   "riskScore": 85,
-                  "eventType": "SOAR_BLOCK",
+                  "eventType": "CONTAINMENT_BLOCK",
                   "summary": "Blocked SSH brute force",
                   "mitreId": "T1110",
                   "blocked": true,
@@ -87,7 +87,7 @@ class ApiClientAndModelsTest {
               "deviceId": "dev-1",
               "events_total": 18240,
               "mttb_seconds": 0.117,
-              "soar_dry_run": true,
+              "containment_dry_run": true,
               "deception_level": "restricted",
               "hassh_action": "drop"
             }
@@ -97,7 +97,7 @@ class ApiClientAndModelsTest {
         assertTrue(stats.ok)
         assertEquals(18240L, stats.events_total)
         assertEquals(0.117, stats.mttb_seconds, 0.0001)
-        assertTrue(stats.soar_dry_run)
+        assertTrue(stats.containment_dry_run)
         assertEquals("restricted", stats.deception_level)
         assertEquals("drop", stats.hassh_action)
 

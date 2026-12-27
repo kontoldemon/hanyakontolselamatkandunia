@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 
 
-def _engine() -> SOAREngine:
-    return SOAREngine(risk_threshold=70, firewall_enabled=False, firewall_dry_run=True)
+def _engine() -> CONTAINMENTEngine:
+    return CONTAINMENTEngine(risk_threshold=70, firewall_enabled=False, firewall_dry_run=True)
 
 
 @pytest.mark.asyncio
@@ -27,7 +27,7 @@ async def test_repeated_command_noise_does_not_inflate_score() -> None:
             },
         )
     assert event["cloudsentinel_risk_score"] == 5
-    assert event["cloudsentinel_soar_action"] == "none"
+    assert event["cloudsentinel_containment_action"] == "none"
 
 
 @pytest.mark.asyncio
@@ -44,7 +44,7 @@ async def test_single_high_precomputed_event_is_capped() -> None:
         },
     )
     assert event["cloudsentinel_risk_score"] == 25
-    assert event["cloudsentinel_soar_action"] == "none"
+    assert event["cloudsentinel_containment_action"] == "none"
 
 
 @pytest.mark.asyncio
@@ -62,7 +62,7 @@ async def test_two_stage_command_reaches_thirty() -> None:
         },
     )
     assert event["cloudsentinel_risk_score"] == 30
-    assert event["cloudsentinel_soar_action"] == "none"
+    assert event["cloudsentinel_containment_action"] == "none"
 
 
 @pytest.mark.asyncio
@@ -87,7 +87,7 @@ async def test_full_kill_chain_reaches_one_hundred() -> None:
             },
         )
         assert event["cloudsentinel_risk_score"] == expected
-    assert event["cloudsentinel_soar_action"] == "detect_only"
+    assert event["cloudsentinel_containment_action"] == "detect_only"
 
 
 @pytest.mark.asyncio
@@ -104,7 +104,7 @@ async def test_brute_force_alone_stays_below_threshold() -> None:
             },
         )
     assert event["cloudsentinel_risk_score"] == 60
-    assert event["cloudsentinel_soar_action"] == "none"
+    assert event["cloudsentinel_containment_action"] == "none"
 
     event = await engine.process_event(
         "brute",
@@ -115,7 +115,7 @@ async def test_brute_force_alone_stays_below_threshold() -> None:
         },
     )
     assert event["cloudsentinel_risk_score"] == 78
-    assert event["cloudsentinel_soar_action"] == "detect_only"
+    assert event["cloudsentinel_containment_action"] == "detect_only"
 
 
 @pytest.mark.asyncio
@@ -132,7 +132,7 @@ async def test_critical_technique_blocks_before_score_threshold() -> None:
         },
     )
     assert event["cloudsentinel_risk_score"] == 30
-    assert event["cloudsentinel_soar_action"] == "detect_only"
+    assert event["cloudsentinel_containment_action"] == "detect_only"
 
 
 @pytest.mark.asyncio
@@ -181,4 +181,4 @@ async def test_event_score_is_capped() -> None:
         },
     )
     assert event["cloudsentinel_risk_score"] == 40
-    assert event["cloudsentinel_soar_action"] == "detect_only"
+    assert event["cloudsentinel_containment_action"] == "detect_only"

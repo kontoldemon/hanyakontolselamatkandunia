@@ -47,7 +47,7 @@ Android app
        -> /mobile/fcm-token
 
 Sensor admin API
-  -> Redis / ClickHouse / SOAR / pipeline
+  -> Redis / ClickHouse / CONTAINMENT / pipeline
   -> FCM HTTP v1 (Firebase service account OAuth, or a static access token override)
        -> Android FirebaseMessagingService
 ```
@@ -157,7 +157,7 @@ All paths are relative to the sensor admin API. `/mobile/pair` is public but req
 | POST | `/mobile/fcm-token` | device | Update the FCM registration token |
 | POST | `/mobile/block-ip` | device | Request a source-IP block through the normal handler |
 | POST | `/mobile/policy` | device | Update the mobile alert policy |
-| POST | `/mobile/runtime-controls` | device | Change deception level, SOAR dry-run, or HASSH action |
+| POST | `/mobile/runtime-controls` | device | Change deception level, CONTAINMENT dry-run, or HASSH action |
 | GET | `/mobile/dashboard` | device | KPIs, ingress, sensor, events, MTTB, policy |
 | POST | `/mobile/exposure` | device | Pause or resume honeypot ingress |
 | GET | `/mobile/sessions` | device | Recent attackers grouped by source IP |
@@ -180,28 +180,28 @@ This avoids showing the same scanner as 20 duplicate rows. The app's search and 
 
 ### 5.2 Dashboard and MTTB
 
-`GET /mobile/dashboard` returns `events_total`, `mttb_seconds`, sensor status, blocked count, top origin, active attackers, ingress state, deception/SOAR/HASSH settings, and the alert policy.
+`GET /mobile/dashboard` returns `events_total`, `mttb_seconds`, sensor status, blocked count, top origin, active attackers, ingress state, deception/CONTAINMENT/HASSH settings, and the alert policy.
 
 - `events_total` prefers the ClickHouse truth-summary total, so it survives sensor restarts.
-- `mttb_seconds` uses the **same truth-summary average as the web dashboard**, cached for 60 seconds. A failed truth query is retried after 15 seconds. Live SOAR/metrics values are only a fallback when the truth summary is empty.
+- `mttb_seconds` uses the **same truth-summary average as the web dashboard**, cached for 60 seconds. A failed truth query is retried after 15 seconds. Live CONTAINMENT/metrics values are only a fallback when the truth summary is empty.
 - The app formats MTTB in milliseconds (`131.8 ms`) and shows `--` when no block has been measured.
 
 ### 5.3 Copilot
 
 `POST /mobile/ai-copilot` passes the prompt and a live sensor context to `chat_with_agent`:
 
-- Sensor status, active connections, events, blocked IPs, MTTB, deception, HASSH, SOAR mode, SSH ingress, killswitch state, and recent alerts.
+- Sensor status, active connections, events, blocked IPs, MTTB, deception, HASSH, CONTAINMENT mode, SSH ingress, killswitch state, and recent alerts.
 - The shared prompt asks for concise SOC-analyst answers, 2 to 4 short paragraphs or bullets, no em or en dashes, no markdown tables or headings, and no repeated question.
 - The app shows a thinking bubble while waiting, a Stop control that cancels the request, and renders bold and inline-code markdown.
 
 ### 5.4 Block and runtime-control semantics
 
-`POST /mobile/block-ip` validates the IP in the admin API and calls the same block handler used by the dashboard. It does not write an NSG rule directly. The normal SOAR/Event Grid/host-agent path applies, including allowlist and public-IP checks. A 400/500 response is surfaced as a toast; the app does not claim success.
+`POST /mobile/block-ip` validates the IP in the admin API and calls the same block handler used by the dashboard. It does not write an NSG rule directly. The normal CONTAINMENT/Event Grid/host-agent path applies, including allowlist and public-IP checks. A 400/500 response is surfaced as a toast; the app does not claim success.
 
 `POST /mobile/runtime-controls`:
 
 - Persists deception level and HASSH action through the runtime-config store.
-- Applies SOAR dry-run in memory only; it reverts on sensor restart.
+- Applies CONTAINMENT dry-run in memory only; it reverts on sensor restart.
 - Device tokens are high privilege because they can change defense posture even though they are scoped away from `/admin/*`.
 
 ### 5.5 Exposure semantics
@@ -214,7 +214,7 @@ This avoids showing the same scanner as 20 duplicate rows. The app's search and 
 - Debug builds allow cleartext for local development only.
 - Release builds enable R8 minification and resource shrinking (`isMinifyEnabled`, `isShrinkResources`).
 - Device tokens are stored with `EncryptedSharedPreferences` (AES-256-GCM values, AES-256-SIV keys).
-- Device tokens are high privilege: `/mobile/block-ip` can block, `/mobile/exposure` can pause ingress, and `/mobile/runtime-controls` can change deception/SOAR/HASSH posture. Revoke lost devices immediately.
+- Device tokens are high privilege: `/mobile/block-ip` can block, `/mobile/exposure` can pause ingress, and `/mobile/runtime-controls` can change deception/CONTAINMENT/HASSH posture. Revoke lost devices immediately.
 - `android:allowBackup="false"` prevents cloud backup of the session store.
 - Android permissions: `INTERNET`, `CAMERA`, `POST_NOTIFICATIONS`, `VIBRATE`.
 - Notifications contain attacker IP, country, risk score, event type, and summary. Treat the lock screen as a data exposure surface.
@@ -295,7 +295,7 @@ For a phone, pair from the dashboard QR. For an emulator, use a reachable host a
 5. `Continue in Dev Preview` is debug-only; it is hidden in release builds.
 6. The app has no certificate pinning or offline secure cache beyond the session token.
 7. Mobile API behavior depends on sensor reachability; there is no separate mobile backend.
-8. Deception and HASSH runtime changes persist; SOAR dry-run is in-memory and reverts on sensor restart.
+8. Deception and HASSH runtime changes persist; CONTAINMENT dry-run is in-memory and reverts on sensor restart.
 9. Some screen composables still exceed the 300-line quality target. Extract sheets, dialogs, and reusable rows as they change.
 
 When these change, update this file and `docs/ARCHITECTURE.md` together.

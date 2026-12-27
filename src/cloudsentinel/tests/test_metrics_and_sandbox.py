@@ -116,9 +116,9 @@ async def test_server_webhook_branch(monkeypatch: pytest.MonkeyPatch) -> None:
         async def emit(self, _envelope: EventEnvelope) -> None:
             return None
 
-    class FakeSoar:
+    class FakeContainment:
         async def process_event(self, _session: str, _event: dict) -> dict:
-            return {"cloudsentinel_soar_action": "dry_run_block", "cloudsentinel_risk_score": 80}
+            return {"cloudsentinel_containment_action": "dry_run_block", "cloudsentinel_risk_score": 80}
 
     class FakeHassh:
         def record_sighting(self, *_args: object) -> None:
@@ -139,7 +139,7 @@ async def test_server_webhook_branch(monkeypatch: pytest.MonkeyPatch) -> None:
     server = CloudSentinelSSHServer(
         settings=settings,
         pipeline=FakePipeline(),
-        soar=FakeSoar(),
+        containment=FakeContainment(),
         hassh_dna=FakeHassh(),
         limiter=ConnectionLimiter(),
     )

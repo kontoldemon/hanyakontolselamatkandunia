@@ -13,13 +13,13 @@ from cloudsentinel.config import Settings, secret_to_str
 from cloudsentinel.hassh import hassh_action_applies
 from cloudsentinel.pipeline import EventPipeline
 from cloudsentinel.runtime_config import RuntimeConfigStore
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 from cloudsentinel.vfs import VirtualFileSystem
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 
-def _soar(**kwargs) -> SOAREngine:
+def _containment(**kwargs) -> CONTAINMENTEngine:
     defaults = {
         "risk_threshold": 70,
         "firewall_enabled": True,
@@ -27,27 +27,27 @@ def _soar(**kwargs) -> SOAREngine:
         "allowlist": ["127.0.0.1"],
     }
     defaults.update(kwargs)
-    return SOAREngine(**defaults)
+    return CONTAINMENTEngine(**defaults)
 
 
 def test_runtime_config_persists_and_applies(tmp_path: Path) -> None:
     settings = Settings()
-    soar = _soar()
+    containment = _containment()
     path = tmp_path / "runtime.json"
-    store = RuntimeConfigStore(settings, path=str(path), soar=soar)
+    store = RuntimeConfigStore(settings, path=str(path), containment=containment)
 
     initial = store.snapshot()
     assert initial["deception"]["level"] == "full"
-    assert initial["soar"]["trigger"] == "risk"
-    assert initial["soar"]["risk_threshold"] == 70
-    assert initial["soar"]["execution"] == "host"
+    assert initial["containment"]["trigger"] == "risk"
+    assert initial["containment"]["risk_threshold"] == 70
+    assert initial["containment"]["execution"] == "host"
     assert initial["llm"]["provider"] == settings.llm.provider
 
     updated = store.update(
         {
             "deception": {"level": "listener", "seed_canary_keys": False},
             "hassh": {"action": "drop", "threshold": 90},
-            "soar": {"trigger": "mitre", "risk_threshold": 55, "execution": "eventgrid"},
+            "containment": {"trigger": "mitre", "risk_threshold": 55, "execution": "eventgrid"},
             "llm": {
                 "provider": "gemini",
                 "model": "gemini/gemini-2.5-flash",
@@ -63,9 +63,9 @@ def test_runtime_config_persists_and_applies(tmp_path: Path) -> None:
     assert settings.deception.seed_canary_keys is False
     assert settings.deception.hassh_action == "drop"
     assert settings.deception.hassh_threshold == 90
-    assert soar.trigger == "mitre"
-    assert soar.risk_threshold == 55
-    assert soar.eventgrid_enabled is True
+    assert containment.trigger == "mitre"
+    assert containment.risk_threshold == 55
+    assert containment.eventgrid_enabled is True
     assert settings.llm.provider == "gemini"
     assert settings.llm.model == "gemini/gemini-2.5-flash"
     assert settings.llm.fallback_models == ["groq/llama-3.3-70b-versatile"]
@@ -74,15 +74,15 @@ def test_runtime_config_persists_and_applies(tmp_path: Path) -> None:
     assert settings.llm.deception_mode == "deterministic"
 
     payload = json.loads(path.read_text(encoding="utf-8"))
-    assert payload["soar"]["trigger"] == "mitre"
+    assert payload["containment"]["trigger"] == "mitre"
     assert "api_key" not in json.dumps(payload)
 
     reloaded_settings = Settings()
-    reloaded_soar = _soar()
-    reloaded = RuntimeConfigStore(reloaded_settings, path=str(path), soar=reloaded_soar)
+    reloaded_containment = _containment()
+    reloaded = RuntimeConfigStore(reloaded_settings, path=str(path), containment=reloaded_containment)
     assert reloaded.snapshot()["deception"]["level"] == "listener"
     assert reloaded_settings.llm.model == "gemini/gemini-2.5-flash"
-    assert reloaded_soar.trigger == "mitre"
+    assert reloaded_containment.trigger == "mitre"
 
 
 def test_runtime_config_persists_api_key_and_restricts_file(tmp_path: Path) -> None:
@@ -118,8 +118,8 @@ def test_runtime_config_rejects_unknown_values(tmp_path: Path) -> None:
         store.update({"deception": {"level": "off"}})
     with pytest.raises(ValueError, match="hassh.threshold"):
         store.update({"hassh": {"threshold": 101}})
-    with pytest.raises(ValueError, match="soar.trigger"):
-        store.update({"soar": {"trigger": "sometimes"}})
+    with pytest.raises(ValueError, match="containment.trigger"):
+        store.update({"containment": {"trigger": "sometimes"}})
     with pytest.raises(ValueError, match="llm.provider"):
         store.update({"llm": {"provider": "bogus"}})
     with pytest.raises(ValueError, match="unknown config section"):
@@ -144,10 +144,10 @@ def test_runtime_config_and_llm_endpoints(tmp_path: Path, monkeypatch) -> None:
     saved = client.post(
         "/runtime-config",
         headers=headers,
-        json={"soar": {"trigger": "auth_spike", "risk_threshold": 40}},
+        json={"containment": {"trigger": "auth_spike", "risk_threshold": 40}},
     )
     assert saved.status_code == 200
-    assert saved.json()["config"]["soar"]["trigger"] == "auth_spike"
+    assert saved.json()["config"]["containment"]["trigger"] == "auth_spike"
 
     llm = client.post(
         "/llm/config",
@@ -196,9 +196,9 @@ def test_vfs_deception_levels_and_canary_toggle() -> None:
     assert not listener.exists("/root/.aws/credentials")
 
 
-async def test_soar_mitre_trigger_blocks_without_risk_score() -> None:
-    soar = _soar(trigger="mitre", risk_threshold=1000)
-    blocked = await soar.process_event(
+async def test_containment_mitre_trigger_blocks_without_risk_score() -> None:
+    containment = _containment(trigger="mitre", risk_threshold=1000)
+    blocked = await containment.process_event(
         "s-mitre",
         {
             "eventid": "cloudsentinel.command.input",
@@ -207,9 +207,9 @@ async def test_soar_mitre_trigger_blocks_without_risk_score() -> None:
             "cloudsentinel_mitre_techniques": ["T1059", "T1082"],
         },
     )
-    assert blocked["cloudsentinel_soar_action"] == "dry_run_block"
+    assert blocked["cloudsentinel_containment_action"] == "dry_run_block"
 
-    single = await soar.process_event(
+    single = await containment.process_event(
         "s-single",
         {
             "eventid": "cloudsentinel.command.input",
@@ -218,14 +218,14 @@ async def test_soar_mitre_trigger_blocks_without_risk_score() -> None:
             "cloudsentinel_mitre_techniques": ["T1059"],
         },
     )
-    assert single["cloudsentinel_soar_action"] == "none"
+    assert single["cloudsentinel_containment_action"] == "none"
 
 
-async def test_soar_auth_spike_trigger_blocks_on_repeated_failures() -> None:
-    soar = _soar(trigger="auth_spike", risk_threshold=1000)
+async def test_containment_auth_spike_trigger_blocks_on_repeated_failures() -> None:
+    containment = _containment(trigger="auth_spike", risk_threshold=1000)
     actions = []
     for _ in range(10):
-        event = await soar.process_event(
+        event = await containment.process_event(
             "s-spike",
             {
                 "eventid": "cloudsentinel.login.failed",
@@ -233,14 +233,14 @@ async def test_soar_auth_spike_trigger_blocks_on_repeated_failures() -> None:
                 "input": "",
             },
         )
-        actions.append(event["cloudsentinel_soar_action"])
+        actions.append(event["cloudsentinel_containment_action"])
     assert actions[:-1] == ["none"] * 9
     assert actions[-1] == "dry_run_block"
 
 
-async def test_soar_any_input_trigger_blocks_first_command() -> None:
-    soar = _soar(trigger="any_input", risk_threshold=1000)
-    blocked = await soar.process_event(
+async def test_containment_any_input_trigger_blocks_first_command() -> None:
+    containment = _containment(trigger="any_input", risk_threshold=1000)
+    blocked = await containment.process_event(
         "s-any",
         {
             "eventid": "cloudsentinel.command.input",
@@ -248,9 +248,9 @@ async def test_soar_any_input_trigger_blocks_first_command() -> None:
             "input": "id",
         },
     )
-    assert blocked["cloudsentinel_soar_action"] == "dry_run_block"
+    assert blocked["cloudsentinel_containment_action"] == "dry_run_block"
 
-    failed = await soar.process_event(
+    failed = await containment.process_event(
         "s-any-2",
         {
             "eventid": "cloudsentinel.login.failed",
@@ -258,7 +258,7 @@ async def test_soar_any_input_trigger_blocks_first_command() -> None:
             "input": "",
         },
     )
-    assert failed["cloudsentinel_soar_action"] == "none"
+    assert failed["cloudsentinel_containment_action"] == "none"
 
 
 def test_hassh_action_threshold_mapping() -> None:
@@ -339,17 +339,17 @@ def test_runtime_config_handles_bad_files_and_invalid_types(tmp_path: Path) -> N
 
     not_object = tmp_path / "list.json"
     not_object.write_text("[]", encoding="utf-8")
-    assert RuntimeConfigStore(Settings(), path=str(not_object)).snapshot()["soar"]["trigger"] == "risk"
+    assert RuntimeConfigStore(Settings(), path=str(not_object)).snapshot()["containment"]["trigger"] == "risk"
 
     store = RuntimeConfigStore(Settings(), path=str(tmp_path / "ok.json"))
     with pytest.raises(ValueError, match="payload must be an object"):
         store.update([])  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="must be an object"):
-        store.update({"soar": "x"})  # type: ignore[dict-item]
+        store.update({"containment": "x"})  # type: ignore[dict-item]
     with pytest.raises(ValueError, match="seed_canary_keys must be a boolean"):
         store.update({"deception": {"seed_canary_keys": "yes"}})
     with pytest.raises(ValueError, match="risk_threshold must be an integer"):
-        store.update({"soar": {"risk_threshold": "70"}})
+        store.update({"containment": {"risk_threshold": "70"}})
     with pytest.raises(ValueError, match="model must not be empty"):
         store.update({"llm": {"model": "  "}})
     with pytest.raises(ValueError, match="fallback_models must be a list"):
@@ -385,7 +385,7 @@ async def test_ssh_hassh_drop_action(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         pipeline=None,  # type: ignore[arg-type]
-        soar=None,  # type: ignore[arg-type]
+        containment=None,  # type: ignore[arg-type]
         hassh_dna=HASSHDNA(),
         limiter=Limiter(),  # type: ignore[arg-type]
     )
@@ -433,7 +433,7 @@ async def test_ssh_hassh_monitor_keeps_connection(monkeypatch) -> None:
     server = CloudSentinelSSHServer(
         settings,
         pipeline=None,  # type: ignore[arg-type]
-        soar=None,  # type: ignore[arg-type]
+        containment=None,  # type: ignore[arg-type]
         hassh_dna=HASSHDNA(),
         limiter=Limiter(),  # type: ignore[arg-type]
     )
@@ -544,14 +544,14 @@ def test_admin_docs_are_opt_in(tmp_path: Path, monkeypatch) -> None:
 def test_runtime_config_ignores_invalid_persisted_values(tmp_path: Path) -> None:
     path = tmp_path / "invalid.json"
     path.write_text(
-        '{"soar": {"trigger": "bogus", "risk_threshold": 55}, "llm": {"provider": "bogus"}}',
+        '{"containment": {"trigger": "bogus", "risk_threshold": 55}, "llm": {"provider": "bogus"}}',
         encoding="utf-8",
     )
     settings = Settings()
     store = RuntimeConfigStore(settings, path=str(path))
     snapshot = store.snapshot()
-    assert snapshot["soar"]["trigger"] == "risk"
-    assert snapshot["soar"]["risk_threshold"] == 70
+    assert snapshot["containment"]["trigger"] == "risk"
+    assert snapshot["containment"]["risk_threshold"] == 70
     assert snapshot["llm"]["provider"] == "litellm"
 
 
@@ -589,14 +589,14 @@ def test_hassh_known_table_has_no_duplicate_or_nested_entries() -> None:
     assert checked
 
 
-def test_runtime_config_soar_dry_run_applies_to_engine(tmp_path) -> None:
+def test_runtime_config_containment_dry_run_applies_to_engine(tmp_path) -> None:
     from cloudsentinel.runtime_config import RuntimeConfigStore
-    from cloudsentinel.soar import SOAREngine
+    from cloudsentinel.containment import CONTAINMENTEngine
 
     settings = Settings()
-    soar = SOAREngine()
-    store = RuntimeConfigStore(settings, path=tmp_path / "runtime.json", soar=soar)
-    updated = store.update({"soar": {"dry_run": True}})
-    assert updated["soar"]["dry_run"] is True
-    assert settings.soar.firewall_dry_run is True
-    assert soar.firewall_dry_run is True
+    containment = CONTAINMENTEngine()
+    store = RuntimeConfigStore(settings, path=tmp_path / "runtime.json", containment=containment)
+    updated = store.update({"containment": {"dry_run": True}})
+    assert updated["containment"]["dry_run"] is True
+    assert settings.containment.firewall_dry_run is True
+    assert containment.firewall_dry_run is True

@@ -303,13 +303,13 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
 
     suspend fun updateRuntimeControls(
         deceptionLevel: String? = null,
-        soarDryRun: Boolean? = null,
+        containmentDryRun: Boolean? = null,
         hasshAction: String? = null
     ): Result<RuntimeControlsResponse> = runCatching {
         val current = _stats.value ?: ClusterStatsResponse()
         _stats.value = current.copy(
             deception_level = deceptionLevel ?: current.deception_level,
-            soar_dry_run = soarDryRun ?: current.soar_dry_run,
+            containment_dry_run = containmentDryRun ?: current.containment_dry_run,
             hassh_action = hasshAction ?: current.hassh_action
         )
         val session = sessionStore.getSession() ?: error("Not paired")
@@ -317,13 +317,13 @@ class AlertRepository(private val sessionStore: SecureSessionStore) {
         val response = api.updateRuntimeControls(
             RuntimeControlsRequest(
                 deception_level = deceptionLevel,
-                soar_dry_run = soarDryRun,
+                containment_dry_run = containmentDryRun,
                 hassh_action = hasshAction
             )
         )
         _stats.value = (_stats.value ?: ClusterStatsResponse()).copy(
             deception_level = response.deception_level,
-            soar_dry_run = response.soar_dry_run,
+            containment_dry_run = response.containment_dry_run,
             hassh_action = response.hassh_action
         )
         _isSensorReachable.value = true

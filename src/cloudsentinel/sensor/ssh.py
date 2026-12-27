@@ -17,7 +17,7 @@ from ..geoip import enrich as geo_enrich
 from ..hassh import HASSHDNA, hassh_action_applies, infer_client_software
 from ..mobile_push import MobilePushService
 from ..pipeline import EventPipeline
-from ..soar import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS, SOAREngine
+from ..containment import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS, CONTAINMENTEngine
 from ..stream import LiveStream
 from .fingerprint import extract_hassh, extract_ja4s
 from .limits import ConnectionLimiter
@@ -47,13 +47,13 @@ async def _dispatch_mobile_alert(event: dict) -> None:
 
 
 class CloudSentinelSSHServer(asyncssh.SSHServer):
-    """Accepts any credential; binds per-connection telemetry, SOAR, and VFS."""
+    """Accepts any credential; binds per-connection telemetry, CONTAINMENT, and VFS."""
 
     def __init__(
         self,
         settings: Settings,
         pipeline: EventPipeline,
-        soar: SOAREngine,
+        containment: CONTAINMENTEngine,
         hassh_dna: HASSHDNA,
         limiter: ConnectionLimiter,
         stream: LiveStream | None = None,
@@ -61,7 +61,7 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
     ) -> None:
         self.settings = settings
         self.pipeline = pipeline
-        self.soar = soar
+        self.containment = containment
         self.hassh_dna = hassh_dna
         self.limiter = limiter
         self.stream = stream
@@ -341,17 +341,17 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
         await self._process_event(event)
 
     async def _process_event(self, event: dict) -> None:
-        soar_result = await self.soar.process_event(self.session_id, event)
-        action = soar_result.get("cloudsentinel_soar_action", "none")
+        containment_result = await self.containment.process_event(self.session_id, event)
+        action = containment_result.get("cloudsentinel_containment_action", "none")
         try:
             from ..metrics import get_metrics
             metrics = get_metrics()
             if action in NEW_BLOCK_ACTIONS:
                 metrics.record_block(str(action))
-                metrics.set_mttb(self.soar.mttb_ms)
+                metrics.set_mttb(self.containment.mttb_ms)
             if action in ENFORCED_BLOCK_ACTIONS:
-                blocked_ips = set(getattr(self.soar, "_mem_blocked_ips", set()))
-                ip = str(soar_result.get("src_ip") or "")
+                blocked_ips = set(getattr(self.containment, "_mem_blocked_ips", set()))
+                ip = str(containment_result.get("src_ip") or "")
                 if ip:
                     blocked_ips.add(ip)
                 metrics.blocked_ips = blocked_ips
@@ -360,8 +360,8 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
             pass
         if action not in ("none", "detect_only", "dry_run_block"):
             logger.warning(
-                "SOAR BLOCK: %s risk=%s action=%s",
-                self.src_ip, soar_result.get("cloudsentinel_risk_score"), action,
+                "CONTAINMENT BLOCK: %s risk=%s action=%s",
+                self.src_ip, containment_result.get("cloudsentinel_risk_score"), action,
             )
             if action == "iptables_block" and self.conn:
                 try:
@@ -369,22 +369,22 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
                 except Exception:
                     pass
 
-        if soar_result.get("cloudsentinel_risk_score", 0) >= 70:
+        if containment_result.get("cloudsentinel_risk_score", 0) >= 70:
             try:
                 from ..webhook import get_notifier
-                await get_notifier().send_alert(soar_result)
+                await get_notifier().send_alert(containment_result)
             except Exception as exc:
                 logger.debug("Webhook dispatch failed: %s", exc)
 
         try:
             from ..pipeline import EventEnvelope
             envelope = EventEnvelope(
-                event_type=soar_result.get("eventid", event.get("eventid", "unknown")),
+                event_type=containment_result.get("eventid", event.get("eventid", "unknown")),
                 session_id=self.session_id,
                 src_ip=self.src_ip,
                 src_port=self.src_port,
-                timestamp=soar_result.get("timestamp", time.time()),
-                payload=soar_result,
+                timestamp=containment_result.get("timestamp", time.time()),
+                payload=containment_result,
             )
             await self.pipeline.emit(envelope)
         except Exception as exc:
@@ -392,8 +392,8 @@ class CloudSentinelSSHServer(asyncssh.SSHServer):
 
         try:
             if self.stream is not None:
-                self.stream.emit(soar_result)
+                self.stream.emit(containment_result)
         except Exception as exc:
             logger.debug("Live stream emit failed: %s", exc)
 
-        asyncio.create_task(_dispatch_mobile_alert(soar_result))
+        asyncio.create_task(_dispatch_mobile_alert(containment_result))

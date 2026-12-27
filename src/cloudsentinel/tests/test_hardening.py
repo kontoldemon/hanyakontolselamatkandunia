@@ -112,13 +112,13 @@ async def test_pipeline_does_not_keep_a_second_retry_copy(tmp_path, monkeypatch)
 
 
 def test_load_settings_runs_cross_field_validation(tmp_path, monkeypatch) -> None:
-    monkeypatch.delenv("SOAR_ACTIVE_PROFILE", raising=False)
+    monkeypatch.delenv("CONTAINMENT_ACTIVE_PROFILE", raising=False)
     monkeypatch.delenv("CLICKHOUSE_ENABLED", raising=False)
-    monkeypatch.delenv("SOAR_FIREWALL_DRY_RUN", raising=False)
+    monkeypatch.delenv("CONTAINMENT_FIREWALL_DRY_RUN", raising=False)
     config_path = tmp_path / "config.yaml"
     env_path = tmp_path / "env"
     config_path.write_text(
-        "soar:\n  active_profile: production\n  firewall_dry_run: true\n",
+        "containment:\n  active_profile: production\n  firewall_dry_run: true\n",
         encoding="utf-8",
     )
     env_path.write_text("", encoding="utf-8")
@@ -136,23 +136,23 @@ def test_eventgrid_settings_from_env(monkeypatch, tmp_path) -> None:
         "src/cloudsentinel/configs/usas-production.yaml",
         env_path,
     )
-    assert settings.soar.eventgrid_enabled is True
-    assert settings.soar.eventgrid_topic_endpoint == "https://topic.example.com/api/events"
-    assert settings.soar.eventgrid_topic_key.get_secret_value() == "unit-key"
+    assert settings.containment.eventgrid_enabled is True
+    assert settings.containment.eventgrid_topic_endpoint == "https://topic.example.com/api/events"
+    assert settings.containment.eventgrid_topic_key.get_secret_value() == "unit-key"
 
 
 @pytest.mark.asyncio
-async def test_soar_publishes_block_to_eventgrid(monkeypatch) -> None:
+async def test_containment_publishes_block_to_eventgrid(monkeypatch) -> None:
     calls: list[dict] = []
 
     async def fake_publish(**kwargs):
         calls.append(kwargs)
         return True, ""
 
-    monkeypatch.setattr("cloudsentinel.soar.publish_block", fake_publish)
-    from cloudsentinel.soar import SOAREngine
+    monkeypatch.setattr("cloudsentinel.containment.publish_block", fake_publish)
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    engine = SOAREngine(
+    engine = CONTAINMENTEngine(
         risk_threshold=30,
         firewall_enabled=True,
         firewall_dry_run=False,
@@ -170,7 +170,7 @@ async def test_soar_publishes_block_to_eventgrid(monkeypatch) -> None:
         "mitre_techniques": ["T1105", "T1059.004"],
     }
     result = await engine.process_event("s1", event)
-    assert result["cloudsentinel_soar_action"] == "eventgrid_published"
+    assert result["cloudsentinel_containment_action"] == "eventgrid_published"
     assert calls
     assert calls[0]["ip"] == "8.8.8.8"
     assert calls[0]["endpoint"] == "https://topic.example.com/api/events"
@@ -216,14 +216,14 @@ class _FakeRedis:
 
 
 @pytest.mark.asyncio
-async def test_soar_eventgrid_also_notifies_host_agent(monkeypatch) -> None:
+async def test_containment_eventgrid_also_notifies_host_agent(monkeypatch) -> None:
     async def fake_publish(**kwargs):
         return True, ""
 
-    monkeypatch.setattr("cloudsentinel.soar.publish_block", fake_publish)
-    from cloudsentinel.soar import SOAREngine
+    monkeypatch.setattr("cloudsentinel.containment.publish_block", fake_publish)
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    engine = SOAREngine(
+    engine = CONTAINMENTEngine(
         risk_threshold=30,
         firewall_enabled=True,
         firewall_dry_run=False,
@@ -243,10 +243,10 @@ async def test_soar_eventgrid_also_notifies_host_agent(monkeypatch) -> None:
         "mitre_techniques": ["T1105", "T1059.004"],
     }
     result = await engine.process_event("s1", event)
-    assert result["cloudsentinel_soar_action"] == "eventgrid_published"
+    assert result["cloudsentinel_containment_action"] == "eventgrid_published"
     assert fake_redis.published
     channel, payload = fake_redis.published[0]
-    assert channel == "cloudsentinel:soar:blocks"
+    assert channel == "cloudsentinel:containment:blocks"
     assert json.loads(payload)["ip"] == "8.8.8.8"
 
 
@@ -261,13 +261,13 @@ def test_manual_block_uses_eventgrid(monkeypatch) -> None:
     settings = _settings()
     settings.admin.token = SecretStr("unit-token")
     fake_redis = _FakeRedis()
-    soar = types.SimpleNamespace(
+    containment = types.SimpleNamespace(
         eventgrid_enabled=True,
         eventgrid_endpoint="https://topic.example.com/api/events",
         eventgrid_key="unit-key",
         _redis=fake_redis,
     )
-    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
     response = client.post(
         "/admin/block-ip",
         headers={"Authorization": "Bearer unit-token"},
@@ -295,13 +295,13 @@ def test_manual_block_records_clickhouse_truth(monkeypatch) -> None:
     settings = _settings()
     settings.clickhouse.enabled = True
     settings.admin.token = SecretStr("unit-token")
-    soar = types.SimpleNamespace(
+    containment = types.SimpleNamespace(
         eventgrid_enabled=True,
         eventgrid_endpoint="https://topic.example.com/api/events",
         eventgrid_key="unit-key",
         _redis=_FakeRedis(),
     )
-    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
     response = client.post(
         "/admin/block-ip",
         headers={"Authorization": "Bearer unit-token"},
@@ -325,13 +325,13 @@ def test_manual_block_survives_clickhouse_write_failure(monkeypatch) -> None:
     settings = _settings()
     settings.clickhouse.enabled = True
     settings.admin.token = SecretStr("unit-token")
-    soar = types.SimpleNamespace(
+    containment = types.SimpleNamespace(
         eventgrid_enabled=True,
         eventgrid_endpoint="https://topic.example.com/api/events",
         eventgrid_key="unit-key",
         _redis=_FakeRedis(),
     )
-    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
     response = client.post(
         "/admin/block-ip",
         headers={"Authorization": "Bearer unit-token"},
@@ -383,13 +383,13 @@ def test_manual_block_survives_host_agent_publish_failure(monkeypatch) -> None:
     settings.admin.token = SecretStr("unit-token")
     fake_redis = _FakeRedis()
     fake_redis.fail_publish = True
-    soar = types.SimpleNamespace(
+    containment = types.SimpleNamespace(
         eventgrid_enabled=True,
         eventgrid_endpoint="https://topic.example.com/api/events",
         eventgrid_key="unit-key",
         _redis=fake_redis,
     )
-    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), soar))
+    client = TestClient(create_admin_app(settings, EventPipeline(settings.redis), containment))
     response = client.post(
         "/admin/block-ip",
         headers={"Authorization": "Bearer unit-token"},
@@ -406,10 +406,10 @@ def test_docker_nats_requires_auth() -> None:
     assert "NATS_URL: nats://${NATS_USER" in source
 
 
-def test_soar_memory_is_bounded() -> None:
-    from cloudsentinel.soar import SOAREngine
+def test_containment_memory_is_bounded() -> None:
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    engine = SOAREngine(risk_threshold=30, firewall_enabled=False)
+    engine = CONTAINMENTEngine(risk_threshold=30, firewall_enabled=False)
     engine._MAX_MEM_ENTRIES = 3
     for index in range(5):
         engine._update_ip_profile(f"8.8.8.{index}", f"s{index}", 10, {"T1"}, float(index))
@@ -442,10 +442,10 @@ def test_connection_limiter_ip_map_is_bounded() -> None:
     assert "8.8.8.4" in limiter._ips
 
 
-def test_soar_ip_session_set_is_bounded() -> None:
-    from cloudsentinel.soar import SOAREngine
+def test_containment_ip_session_set_is_bounded() -> None:
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    engine = SOAREngine(risk_threshold=30, firewall_enabled=False)
+    engine = CONTAINMENTEngine(risk_threshold=30, firewall_enabled=False)
     engine._MAX_MEM_ENTRIES = 3
     for index in range(5):
         engine._update_ip_profile("8.8.8.8", f"s{index}", 10, {"T1"}, float(index))
@@ -455,10 +455,10 @@ def test_soar_ip_session_set_is_bounded() -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_session_close_removes_ip_session() -> None:
-    from cloudsentinel.soar import SOAREngine
+async def test_containment_session_close_removes_ip_session() -> None:
+    from cloudsentinel.containment import CONTAINMENTEngine
 
-    engine = SOAREngine(risk_threshold=30, firewall_enabled=False)
+    engine = CONTAINMENTEngine(risk_threshold=30, firewall_enabled=False)
     await engine.process_event(
         "s1",
         {
@@ -543,9 +543,9 @@ def test_validate_settings_requires_eventgrid_credentials() -> None:
     from cloudsentinel.config import validate_settings
 
     settings = _settings()
-    settings.soar.eventgrid_enabled = True
-    settings.soar.eventgrid_topic_endpoint = ""
-    settings.soar.eventgrid_topic_key = SecretStr("")
+    settings.containment.eventgrid_enabled = True
+    settings.containment.eventgrid_topic_endpoint = ""
+    settings.containment.eventgrid_topic_key = SecretStr("")
     with pytest.raises(ValueError, match="Event Grid"):
         validate_settings(settings)
 

@@ -1,4 +1,4 @@
-"""Cover pipeline transport branches and SOAR scoring/blocking edges."""
+"""Cover pipeline transport branches and CONTAINMENT scoring/blocking edges."""
 
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import pytest
 
 import cloudsentinel.metrics as metrics_module
 import cloudsentinel.pipeline as pipeline_module
-import cloudsentinel.soar as soar_module
+import cloudsentinel.containment as containment_module
 from cloudsentinel.config import RedisSettings, load_settings
 from cloudsentinel.pipeline import EventEnvelope, EventPipeline, LocalWAL
-from cloudsentinel.soar import SOAREngine
+from cloudsentinel.containment import CONTAINMENTEngine
 
 
 class FakeRedis:
@@ -184,8 +184,8 @@ async def test_forwarder_failure_paths(monkeypatch, tmp_path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_start_and_helpers(monkeypatch) -> None:
-    engine = SOAREngine(allowlist=["bad-entry", "10.0.0.0/8"])
+async def test_containment_start_and_helpers(monkeypatch) -> None:
+    engine = CONTAINMENTEngine(allowlist=["bad-entry", "10.0.0.0/8"])
     assert engine.is_allowlisted("bad-ip") is False
     assert engine.is_allowlisted("10.1.2.3") is True
     assert engine.mttb == 0.0
@@ -198,12 +198,12 @@ async def test_soar_start_and_helpers(monkeypatch) -> None:
         def from_url(*_args: object, **_kwargs: object) -> object:
             raise RuntimeError("redis down")
 
-    monkeypatch.setattr(soar_module.aioredis, "from_url", BrokenRedisFactory.from_url)
-    with_redis = SOAREngine(redis_settings=types.SimpleNamespace(url="redis://unit"))
+    monkeypatch.setattr(containment_module.aioredis, "from_url", BrokenRedisFactory.from_url)
+    with_redis = CONTAINMENTEngine(redis_settings=types.SimpleNamespace(url="redis://unit"))
     await with_redis.start()
     assert with_redis._redis is None
 
-    class FakeSoarRedis:
+    class FakeContainmentRedis:
         def __init__(self) -> None:
             self.deleted: list = []
             self.set_calls: list = []
@@ -229,8 +229,8 @@ async def test_soar_start_and_helpers(monkeypatch) -> None:
         async def aclose(self) -> None:
             return None
 
-    fake = FakeSoarRedis()
-    redis_engine = SOAREngine(redis_settings=types.SimpleNamespace(url="redis://unit"))
+    fake = FakeContainmentRedis()
+    redis_engine = CONTAINMENTEngine(redis_settings=types.SimpleNamespace(url="redis://unit"))
     redis_engine._redis = fake  # type: ignore[assignment]
     assert await redis_engine._get_failed_auth("s") == 3
     assert await redis_engine._incr_failed_auth("s") == 4
@@ -242,9 +242,9 @@ async def test_soar_start_and_helpers(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_soar_scoring_and_scheduler(monkeypatch) -> None:
-    monkeypatch.setattr(soar_module, "_MISP_AVAILABLE", True)
-    monkeypatch.setattr(soar_module, "_ABUSEIPDB_AVAILABLE", True)
+async def test_containment_scoring_and_scheduler(monkeypatch) -> None:
+    monkeypatch.setattr(containment_module, "_MISP_AVAILABLE", True)
+    monkeypatch.setattr(containment_module, "_ABUSEIPDB_AVAILABLE", True)
 
     class FakeMisp:
         def is_malicious_ip(self, _ip: str) -> bool:
@@ -254,12 +254,12 @@ async def test_soar_scoring_and_scheduler(monkeypatch) -> None:
         async def check(self, _ip: str) -> dict:
             return {"abuse_confidence_score": 100, "total_reports": 200}
 
-        def soar_bonus(self, _report: dict) -> int:
+        def containment_bonus(self, _report: dict) -> int:
             return 30
 
-    monkeypatch.setattr(soar_module, "_get_misp", lambda: FakeMisp())
-    monkeypatch.setattr(soar_module, "_get_abuseipdb", lambda: FakeAbuse())
-    engine = SOAREngine(risk_threshold=1000, firewall_enabled=False)
+    monkeypatch.setattr(containment_module, "_get_misp", lambda: FakeMisp())
+    monkeypatch.setattr(containment_module, "_get_abuseipdb", lambda: FakeAbuse())
+    engine = CONTAINMENTEngine(risk_threshold=1000, firewall_enabled=False)
     event = await engine.process_event(
         "s",
         {
@@ -274,9 +274,9 @@ async def test_soar_scoring_and_scheduler(monkeypatch) -> None:
         "s",
         {"eventid": "cloudsentinel.session.closed", "src_ip": "8.8.8.8"},
     )
-    assert closed["cloudsentinel_soar_action"] == "none"
+    assert closed["cloudsentinel_containment_action"] == "none"
 
-    failing = SOAREngine(firewall_enabled=True, firewall_dry_run=False)
+    failing = CONTAINMENTEngine(firewall_enabled=True, firewall_dry_run=False)
     failing._redis = None
 
     async def failed_rule(_args: list[str], _event: dict) -> tuple[int, str, str]:

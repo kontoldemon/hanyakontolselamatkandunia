@@ -13,7 +13,7 @@ import structlog
 from ..config import Settings, secret_to_str
 from ..geoip import enrich as geo_enrich
 from ..hassh import HASSHDNA, infer_client_software
-from ..soar import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS
+from ..containment import ENFORCED_BLOCK_ACTIONS, NEW_BLOCK_ACTIONS
 
 logger = structlog.get_logger("cloudsentinel.api.queries")
 
@@ -221,7 +221,7 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                 anyIf(hassh_md5, hassh_md5 != '') AS hassh_md5,
                 anyIf(hassh_algorithms, hassh_algorithms != '') AS hassh_algorithms,
                 anyIf(version, version != '') AS client_version,
-                argMax(cloudsentinel_soar_action, timestamp) AS last_soar_action,
+                argMax(cloudsentinel_containment_action, timestamp) AS last_containment_action,
                 max(mttb_ms) AS max_mttb_ms,
                 groupArray((timestamp, eventid, input, reason, username, password, attempt, auth_type, version, duration)) AS replay_timeline,
                 arrayDistinct(arrayFlatten(groupArray(cloudsentinel_mitre_techniques))) AS techniques,
@@ -263,7 +263,7 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
             hassh = str(row[12] or "")
             hassh_algorithms = str(row[13] or "")
             client_version = str(row[14] or "")
-            last_soar_action = str(row[15] or "none")
+            last_containment_action = str(row[15] or "none")
             max_mttb_ms = float(row[16] or 0)
             timeline_items = list(row[17] or [])
             techniques = [str(v) for v in (row[18] or []) if str(v).strip()]
@@ -524,9 +524,9 @@ def _load_recent_sessions_from_clickhouse(settings: Settings, limit: int = 50) -
                     "status": "Active" if is_active else "Closed",
                     "sessionCount": 1,
                     "riskScore": risk,
-                    "soarAction": last_soar_action,
+                    "containmentAction": last_containment_action,
                     "mttbMs": max_mttb_ms,
-                    "blockEffective": last_soar_action in {"iptables_block", "already_blocked"},
+                    "blockEffective": last_containment_action in {"iptables_block", "already_blocked"},
                     "mitreTechniques": techniques[:20],
                     "replay": _trim_replay_entries(replay, limit=replay_limit),
                     "source": "clickhouse",
@@ -589,7 +589,7 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
                 '' AS source,
                 '' AS response_mode,
                 cloudsentinel_mitre_techniques,
-                cloudsentinel_soar_action,
+                cloudsentinel_containment_action,
                 cloudsentinel_risk_score,
                 mttb_ms,
                 timestamp,
@@ -666,7 +666,7 @@ def _load_recent_events_from_clickhouse(settings: Settings, limit: int = 100) ->
                     "source": source_value,
                     "response_mode": response_mode_value or derived_mode,
                     "cloudsentinel_mitre_techniques": [str(v) for v in (row[17] or []) if str(v)],
-                    "cloudsentinel_soar_action": str(row[18] or "none"),
+                    "cloudsentinel_containment_action": str(row[18] or "none"),
                     "cloudsentinel_risk_score": int(row[19] or 0),
                     "mttb_ms": float(row[20] or 0),
                     "timestamp": epoch,
@@ -689,7 +689,7 @@ def _latest_mttb_from_clickhouse(settings: Settings) -> float:
             FROM {settings.clickhouse.table}
             WHERE {_truth_time_filter()}
               AND mttb_ms > 0
-              AND cloudsentinel_soar_action != 'none'
+              AND cloudsentinel_containment_action != 'none'
         """
         client = clickhouse_connect.get_client(
             host=settings.clickhouse.host,
@@ -865,9 +865,9 @@ def _load_truth_summary_from_clickhouse(settings: Settings) -> dict[str, Any] | 
                     AND positionCaseInsensitive(input, 'cloudsentinel.') = 0
                     AND positionCaseInsensitive(input, '[redacted]') = 0
                 ) AS unique_commands,
-                countIf({_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS total_blocks,
-                uniqExactIf(src_ip, {_action_in("cloudsentinel_soar_action", ENFORCED_BLOCK_ACTIONS)}) AS blocked_ips_current,
-                avgIf(mttb_ms, mttb_ms > 0 AND {_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS mttb_ms,
+                countIf({_action_in("cloudsentinel_containment_action", NEW_BLOCK_ACTIONS)}) AS total_blocks,
+                uniqExactIf(src_ip, {_action_in("cloudsentinel_containment_action", ENFORCED_BLOCK_ACTIONS)}) AS blocked_ips_current,
+                avgIf(mttb_ms, mttb_ms > 0 AND {_action_in("cloudsentinel_containment_action", NEW_BLOCK_ACTIONS)}) AS mttb_ms,
                 avgIf(
                     toFloat64(cloudsentinel_risk_score),
                     cloudsentinel_risk_score > 0
@@ -960,7 +960,7 @@ def record_manual_block(
         "reason": reason,
         "cloudsentinel_risk_score": 0,
         "cloudsentinel_mitre_techniques": [],
-        "cloudsentinel_soar_action": action,
+        "cloudsentinel_containment_action": action,
         "detected_at": started,
         "block_started_at": started,
         "block_completed_at": completed,
@@ -1118,7 +1118,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 countIf(eventid = 'cloudsentinel.login.success') AS total_auth_successes,
                 countIf(eventid = 'http.request' OR startsWith(eventid, 'cloudsentinel.http')) AS http_events,
                 countIf(eventid = 'cloudsentinel.dns.query' OR startsWith(eventid, 'cloudsentinel.dns')) AS dns_events,
-                countIf(eventid LIKE 'cloudsentinel.block%') AS soar_events,
+                countIf(eventid LIKE 'cloudsentinel.block%') AS containment_events,
                 countIf(cloudsentinel_risk_score < 30) AS risk_low,
                 countIf(cloudsentinel_risk_score >= 30 AND cloudsentinel_risk_score < 60) AS risk_medium,
                 countIf(cloudsentinel_risk_score >= 60 AND cloudsentinel_risk_score < 70) AS risk_high,
@@ -1166,7 +1166,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 max(timestamp) AS last_seen,
                 max(cloudsentinel_risk_score) AS max_risk,
                 avgIf(toFloat64(cloudsentinel_risk_score), cloudsentinel_risk_score > 0) AS avg_risk,
-                argMax(cloudsentinel_soar_action, timestamp) AS last_soar,
+                argMax(cloudsentinel_containment_action, timestamp) AS last_containment,
                 max(mttb_ms) AS max_mttb,
                 arrayDistinct(groupArrayIf(hassh_md5, hassh_md5 != '')) AS hasshes,
                 arrayDistinct(groupArrayIf(version, version != '')) AS versions,
@@ -1205,7 +1205,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
             raw_mitres = [str(v) for v in (row[18] or []) if str(v).strip()]
             raw_users = [str(v) for v in (row[19] or []) if str(v).strip()]
             raw_cmds = [str(v) for v in (row[20] or []) if str(v).strip() and not _is_noise_text(str(v))]
-            last_soar = str(row[14] or "none")
+            last_containment = str(row[14] or "none")
             raw_max_risk = int(row[12] or 0)
             clamped_max_risk = min(100, max(0, raw_max_risk))
             clamped_avg_risk = round(min(100.0, max(0.0, float(row[13] or 0.0))), 1)
@@ -1225,9 +1225,9 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                     "lastSeen": _format_ts_iso(row[11]),
                     "maxRisk": clamped_max_risk,
                     "avgRisk": clamped_avg_risk,
-                    "lastSoarAction": last_soar,
+                    "lastContainmentAction": last_containment,
                     "maxMttbMs": round(float(row[15] or 0.0), 2),
-                    "blocked": last_soar.lower() in ENFORCED_BLOCK_ACTIONS,
+                    "blocked": last_containment.lower() in ENFORCED_BLOCK_ACTIONS,
                     "hasshHashes": raw_hasshes[:5],
                     "clientVersions": raw_versions,
                     "mitreTechniques": raw_mitres,
@@ -1245,7 +1245,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 count() AS events,
                 uniqExact(src_ip) AS ips,
                 max(cloudsentinel_risk_score) AS max_risk,
-                countIf({_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS blocks
+                countIf({_action_in("cloudsentinel_containment_action", NEW_BLOCK_ACTIONS)}) AS blocks
             FROM {tbl}
             WHERE {base_where}
             GROUP BY country_code
@@ -1377,7 +1377,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 count() AS events,
                 uniqExact(src_ip) AS ips,
                 countIf(eventid = 'cloudsentinel.command.input') AS commands,
-                countIf({_action_in("cloudsentinel_soar_action", NEW_BLOCK_ACTIONS)}) AS blocks
+                countIf({_action_in("cloudsentinel_containment_action", NEW_BLOCK_ACTIONS)}) AS blocks
             FROM {tbl}
             WHERE {base_where}
             GROUP BY day
@@ -1396,11 +1396,11 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
             for r in reversed(daily_rows)
         ]
 
-        # 10. SOAR Actions Breakdown
-        soar_rows = client.query(
+        # 10. CONTAINMENT Actions Breakdown
+        containment_rows = client.query(
             f"""
             SELECT
-                if(cloudsentinel_soar_action = '', 'none', cloudsentinel_soar_action) AS act,
+                if(cloudsentinel_containment_action = '', 'none', cloudsentinel_containment_action) AS act,
                 count() AS cnt
             FROM {tbl}
             WHERE {base_where}
@@ -1408,7 +1408,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
             ORDER BY cnt DESC
             """
         ).result_rows
-        soar_breakdown = [{"action": str(r[0]), "count": int(r[1] or 0)} for r in soar_rows]
+        containment_breakdown = [{"action": str(r[0]), "count": int(r[1] or 0)} for r in containment_rows]
 
         # 11. Recent High-Risk / Command / Block Forensic Events
         forensic_rows = client.query(
@@ -1419,7 +1419,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 country_code,
                 eventid,
                 cloudsentinel_risk_score,
-                cloudsentinel_soar_action,
+                cloudsentinel_containment_action,
                 mttb_ms,
                 cloudsentinel_mitre_techniques,
                 input
@@ -1428,7 +1428,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
               AND (
                   cloudsentinel_risk_score >= 30
                   OR eventid = 'cloudsentinel.command.input'
-                  OR {_action_in("cloudsentinel_soar_action", ENFORCED_BLOCK_ACTIONS)}
+                  OR {_action_in("cloudsentinel_containment_action", ENFORCED_BLOCK_ACTIONS)}
               )
             ORDER BY timestamp DESC
             LIMIT 30
@@ -1441,7 +1441,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
                 "countryCode": str(r[2] or "XX"),
                 "eventid": str(r[3] or ""),
                 "riskScore": min(100, int(r[4] or 0)),
-                "soarAction": str(r[5] or "none"),
+                "containmentAction": str(r[5] or "none"),
                 "mttbMs": round(float(r[6] or 0.0), 2),
                 "mitreTechniques": [str(v) for v in (r[7] or []) if str(v).strip()],
                 "input": str(r[8] or "")[:240],
@@ -1457,7 +1457,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
             "protocolCounts": {
                 "http": int(sr[4] or 0),
                 "dns": int(sr[5] or 0),
-                "soar": int(sr[6] or 0),
+                "containment": int(sr[6] or 0),
             },
             "riskDistribution": {
                 "low": int(sr[7] or 0),
@@ -1476,7 +1476,7 @@ def _load_intelligence_report_from_clickhouse(settings: Settings) -> dict[str, A
             "topCredentials": top_credentials,
             "hasshFingerprints": hassh_fingerprints,
             "dailyActivity": daily_activity,
-            "soarActionsBreakdown": soar_breakdown,
+            "containmentActionsBreakdown": containment_breakdown,
             "recentHighRiskEvents": recent_forensic,
         }
     except Exception:

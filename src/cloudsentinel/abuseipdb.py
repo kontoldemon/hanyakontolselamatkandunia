@@ -1,6 +1,6 @@
 """
 CloudSentinel AbuseIPDB Integration: IP reputation scoring.
-Enriches SOAR scoring with community-driven threat intelligence.
+Enriches CONTAINMENT scoring with community-driven threat intelligence.
 """
 
 from __future__ import annotations
@@ -93,8 +93,8 @@ class AbuseIPDBClient:
             logger.debug("AbuseIPDB check for %s failed: %s", ip, exc)
             return {"abuse_confidence_score": 0, "total_reports": 0}
 
-    def soar_bonus(self, report: dict[str, Any]) -> int:
-        """Convert AbuseIPDB confidence to SOAR score bonus (0-30)."""
+    def containment_bonus(self, report: dict[str, Any]) -> int:
+        """Convert AbuseIPDB confidence to CONTAINMENT score bonus (0-30)."""
         score = report.get("abuse_confidence_score", 0)
         reports = report.get("total_reports", 0)
         bonus = int(score * 0.3)

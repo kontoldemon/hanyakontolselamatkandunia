@@ -1,4 +1,4 @@
-"""CloudSentinel SOAR - decay, thresholds, auto-unblock, cross-session with Redis state."""
+"""CloudSentinel CONTAINMENT - decay, thresholds, auto-unblock, cross-session with Redis state."""
 from __future__ import annotations
 
 import asyncio
@@ -29,7 +29,7 @@ except Exception:
     _ABUSEIPDB_AVAILABLE = False
     def _get_abuseipdb(): return None
 
-logger = logging.getLogger("cloudsentinel.soar")
+logger = logging.getLogger("cloudsentinel.containment")
 
 GEO_THREAT_SCORES: ClassVar[dict[str, int]] = {
     "RU":10,"CN":10,"IR":10,"KP":15,"VN":5,"BR":5,"IN":3,"NG":8,"PK":5,"UA":5,"RO":5,"BG":5,"ID":3,"TH":3,"TR":5,"EG":5,"MX":3,"PH":3,
@@ -68,7 +68,7 @@ AUTH_SCORE_CAP = 60
 def _technique_weight(tech_id: str) -> int:
     return TECHNIQUE_WEIGHTS.get(tech_id, 5)
 
-class SOAREngine:
+class CONTAINMENTEngine:
     def __init__(
         self,
         risk_threshold=70,
@@ -121,9 +121,9 @@ class SOAREngine:
                     self.redis_settings.url, encoding="utf-8", decode_responses=True
                 )
                 await self._redis.ping()
-                logger.info("SOAREngine connected to Redis")
+                logger.info("CONTAINMENTEngine connected to Redis")
             except Exception as exc:
-                logger.warning("SOAREngine failed to connect to Redis: %s", exc)
+                logger.warning("CONTAINMENTEngine failed to connect to Redis: %s", exc)
                 self._redis = None
 
     async def stop(self):
@@ -137,7 +137,7 @@ class SOAREngine:
             try:
                 networks.append(ipaddress.ip_network(str(value).strip(), strict=False))
             except ValueError:
-                logger.warning("Invalid SOAR allowlist entry ignored: %s", value)
+                logger.warning("Invalid CONTAINMENT allowlist entry ignored: %s", value)
         return networks
 
     def is_allowlisted(self, ip: str) -> bool:
@@ -157,71 +157,71 @@ class SOAREngine:
 
     async def _get_score(self, session_id: str) -> int:
         if self._redis:
-            val = await self._redis.get(f"soar:session:{session_id}:score")
+            val = await self._redis.get(f"containment:session:{session_id}:score")
             return int(val) if val else 0
         return self._mem_session_scores.get(session_id, 0)
 
     async def _set_score(self, session_id: str, score: int):
         if self._redis:
-            await self._redis.set(f"soar:session:{session_id}:score", score, ex=self.block_ttl)
+            await self._redis.set(f"containment:session:{session_id}:score", score, ex=self.block_ttl)
         else:
             self._mem_session_scores[session_id] = score
 
     async def _get_techniques(self, session_id: str) -> set[str]:
         if self._redis:
-            val = await self._redis.smembers(f"soar:session:{session_id}:techniques")
+            val = await self._redis.smembers(f"containment:session:{session_id}:techniques")
             return set(val) if val else set()
         return self._mem_session_techniques.get(session_id, set())
 
     async def _add_techniques(self, session_id: str, techniques: set[str]):
         if not techniques: return
         if self._redis:
-            await self._redis.sadd(f"soar:session:{session_id}:techniques", *techniques)
-            await self._redis.expire(f"soar:session:{session_id}:techniques", self.block_ttl)
+            await self._redis.sadd(f"containment:session:{session_id}:techniques", *techniques)
+            await self._redis.expire(f"containment:session:{session_id}:techniques", self.block_ttl)
         else:
             s = self._mem_session_techniques.setdefault(session_id, set())
             s.update(techniques)
 
     async def _get_last_activity(self, session_id: str) -> float:
         if self._redis:
-            val = await self._redis.get(f"soar:session:{session_id}:last_activity")
+            val = await self._redis.get(f"containment:session:{session_id}:last_activity")
             return float(val) if val else 0.0
         return self._mem_last_activity.get(session_id, 0.0)
 
     async def _set_last_activity(self, session_id: str, ts: float):
         if self._redis:
-            await self._redis.set(f"soar:session:{session_id}:last_activity", ts, ex=self.block_ttl)
+            await self._redis.set(f"containment:session:{session_id}:last_activity", ts, ex=self.block_ttl)
         else:
             self._mem_last_activity[session_id] = ts
 
     async def _get_failed_auth(self, session_id: str) -> int:
         if self._redis:
-            val = await self._redis.get(f"soar:session:{session_id}:failed_auth")
+            val = await self._redis.get(f"containment:session:{session_id}:failed_auth")
             return int(val) if val else 0
         return self._mem_session_failed_auth.get(session_id, 0)
 
     async def _incr_failed_auth(self, session_id: str) -> int:
         if self._redis:
-            val = await self._redis.incr(f"soar:session:{session_id}:failed_auth")
-            await self._redis.expire(f"soar:session:{session_id}:failed_auth", self.block_ttl)
+            val = await self._redis.incr(f"containment:session:{session_id}:failed_auth")
+            await self._redis.expire(f"containment:session:{session_id}:failed_auth", self.block_ttl)
             return int(val)
         self._mem_session_failed_auth[session_id] = self._mem_session_failed_auth.get(session_id, 0) + 1
         return self._mem_session_failed_auth[session_id]
 
     async def _clear_failed_auth(self, session_id: str):
         if self._redis:
-            await self._redis.delete(f"soar:session:{session_id}:failed_auth")
+            await self._redis.delete(f"containment:session:{session_id}:failed_auth")
         else:
             self._mem_session_failed_auth.pop(session_id, None)
 
     async def _is_blocked(self, ip: str) -> bool:
         if self._redis:
-            return bool(await self._redis.exists(f"soar:block:{ip}"))
+            return bool(await self._redis.exists(f"containment:block:{ip}"))
         return ip in self._mem_blocked_ips
 
     async def _mark_blocked(self, ip: str):
         if self._redis:
-            await self._redis.set(f"soar:block:{ip}", "1", ex=self.block_ttl)
+            await self._redis.set(f"containment:block:{ip}", "1", ex=self.block_ttl)
         else:
             self._mem_blocked_ips.add(ip)
 
@@ -375,7 +375,7 @@ class SOAREngine:
             try:
                 ab = _get_abuseipdb()
                 report = await ab.check(ip)
-                ab_bonus = ab.soar_bonus(report)
+                ab_bonus = ab.containment_bonus(report)
                 if ab_bonus > 0:
                     event_score += self._bonus_once(
                         bonus_key, "abuseipdb", min(10, ab_bonus)
@@ -442,7 +442,7 @@ class SOAREngine:
 
         event["cloudsentinel_risk_score"] = current_score
         event["cloudsentinel_mitre_techniques"] = sorted(techniques)
-        event["cloudsentinel_soar_action"] = "none"
+        event["cloudsentinel_containment_action"] = "none"
 
         threshold = COUNTRY_THRESHOLDS.get(country, self.risk_threshold)
         persistence_override = "T1098" in techniques and eventid in (
@@ -472,16 +472,16 @@ class SOAREngine:
 
         if triggered or persistence_override or critical_override or honeytoken_override:
             block_result = await self._block_ip(event)
-            event["cloudsentinel_soar_action"] = block_result
+            event["cloudsentinel_containment_action"] = block_result
             self._block_timings.append(time.perf_counter() - t_start)
 
         if eventid == "cloudsentinel.session.closed":
             if self._redis:
                 await self._redis.delete(
-                    f"soar:session:{session_id}:score",
-                    f"soar:session:{session_id}:techniques",
-                    f"soar:session:{session_id}:last_activity",
-                    f"soar:session:{session_id}:failed_auth",
+                    f"containment:session:{session_id}:score",
+                    f"containment:session:{session_id}:techniques",
+                    f"containment:session:{session_id}:last_activity",
+                    f"containment:session:{session_id}:failed_auth",
                 )
             else:
                 self._mem_session_scores.pop(session_id, None)
@@ -516,10 +516,10 @@ class SOAREngine:
 
         if not self.firewall_enabled: return finish("detect_only")
         if self.firewall_dry_run:
-            logger.warning("SOAR DRY RUN BLOCK %s (risk=%d)",ip,int(event.get("cloudsentinel_risk_score") or 0))
+            logger.warning("CONTAINMENT DRY RUN BLOCK %s (risk=%d)",ip,int(event.get("cloudsentinel_risk_score") or 0))
             return finish("dry_run_block")
 
-        logger.warning("SOAR PUBLISHING BLOCK EVENT FOR %s (risk=%d)",ip,int(event.get("cloudsentinel_risk_score") or 0))
+        logger.warning("CONTAINMENT PUBLISHING BLOCK EVENT FOR %s (risk=%d)",ip,int(event.get("cloudsentinel_risk_score") or 0))
 
         if self.eventgrid_enabled and self.eventgrid_endpoint and self.eventgrid_key:
             ok, error = await publish_block(
@@ -527,7 +527,7 @@ class SOAREngine:
                 key=self.eventgrid_key,
                 ip=ip,
                 ttl=self.block_ttl,
-                reason=str(event.get("reason") or event.get("eventid") or "soar"),
+                reason=str(event.get("reason") or event.get("eventid") or "containment"),
                 risk_score=int(event.get("cloudsentinel_risk_score") or 0),
                 session_id=str(event.get("session") or ""),
             )
@@ -535,7 +535,7 @@ class SOAREngine:
                 try:
                     await self._mark_blocked(ip)
                 except Exception as exc:
-                    logger.warning("SOAR mark-blocked failed: %s", exc)
+                    logger.warning("CONTAINMENT mark-blocked failed: %s", exc)
                 if self._redis:
                     payload = json.dumps(
                         {
@@ -547,10 +547,10 @@ class SOAREngine:
                         }
                     )
                     try:
-                        await self._redis.publish("cloudsentinel:soar:blocks", payload)
+                        await self._redis.publish("cloudsentinel:containment:blocks", payload)
                         event["block_command"] = "eventgrid.publish + redis.publish"
                     except Exception as exc:
-                        logger.warning("SOAR host-agent fallback publish failed: %s", exc)
+                        logger.warning("CONTAINMENT host-agent fallback publish failed: %s", exc)
                         event["block_command"] = "eventgrid.publish"
                 else:
                     event["block_command"] = "eventgrid.publish"
@@ -567,9 +567,9 @@ class SOAREngine:
                     "risk_score": event.get("cloudsentinel_risk_score"),
                     "session_id": event.get("session")
                 })
-                await self._redis.publish("cloudsentinel:soar:blocks", payload)
+                await self._redis.publish("cloudsentinel:containment:blocks", payload)
                 await self._mark_blocked(ip)
-                event["block_command"]="redis.publish cloudsentinel:soar:blocks"
+                event["block_command"]="redis.publish cloudsentinel:containment:blocks"
                 return finish("event_published")
             # Fallback to local execution if no redis (tests)
             exists=await self._run_firewall(["-C","INPUT","-s",ip,"-j","DROP"],event)

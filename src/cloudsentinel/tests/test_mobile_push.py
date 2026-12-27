@@ -257,13 +257,13 @@ def test_mobile_service_storage_and_policy_edges(tmp_path: Path, monkeypatch) ->
             "enabled": True,
             "notifyBruteForce": False,
             "notifyCommandExec": False,
-            "notifySoarBlock": False,
+            "notifyContainmentBlock": False,
             "minRiskScore": 0,
         }
     )
     assert svc._should_notify("AUTH_FAILED", 90, "", False) is False
     assert svc._should_notify("COMMAND_EXEC", 90, "", False) is False
-    assert svc._should_notify("SOAR_BLOCK", 90, "", False) is False
+    assert svc._should_notify("CONTAINMENT_BLOCK", 90, "", False) is False
     svc.update_policy({"enabled": False})
     assert svc._should_notify("OTHER", 90, "", False) is False
 
@@ -439,7 +439,7 @@ def test_mobile_dashboard_uses_live_metrics_and_exposure(tmp_path: Path) -> None
     class Pipe:
         connected = True
 
-    class Soar:
+    class Containment:
         mttb_ms = 1200.0
         _mem_blocked_ips = {"8.8.8.8"}
         _mem_ip_techniques = {"8.8.8.8": {"T1059"}}
@@ -466,7 +466,7 @@ def test_mobile_dashboard_uses_live_metrics_and_exposure(tmp_path: Path) -> None
             load_exposure_state=load_state,
             persist_exposure_state=persist,
             exposure_provider=lambda: "azure-nsg",
-            soar=Soar(),
+            containment=Containment(),
             pipeline=Pipe(),
         )
     )
@@ -533,7 +533,7 @@ def test_mobile_policy_and_runtime_controls(tmp_path: Path) -> None:
     settings.clickhouse.enabled = False
     svc, headers = _paired_mobile_service(tmp_path)
 
-    class Soar:
+    class Containment:
         firewall_dry_run = True
 
     async def block_handler(body: dict) -> dict:
@@ -541,7 +541,7 @@ def test_mobile_policy_and_runtime_controls(tmp_path: Path) -> None:
 
     app = FastAPI()
     app.include_router(
-        build_mobile_router(settings, lambda: True, svc, block_handler, soar=Soar())
+        build_mobile_router(settings, lambda: True, svc, block_handler, containment=Containment())
     )
     client = TestClient(app)
 
@@ -557,14 +557,14 @@ def test_mobile_policy_and_runtime_controls(tmp_path: Path) -> None:
     controls = client.post(
         "/mobile/runtime-controls",
         headers=headers,
-        json={"deception_level": "listener", "soar_dry_run": False, "hassh_action": "drop"},
+        json={"deception_level": "listener", "containment_dry_run": False, "hassh_action": "drop"},
     ).json()
     assert controls["ok"] is True
     assert settings.deception.level == "listener"
-    assert settings.soar.firewall_dry_run is False
+    assert settings.containment.firewall_dry_run is False
     assert settings.deception.hassh_action == "drop"
     assert controls["deception_level"] == "listener"
-    assert controls["soar_dry_run"] is False
+    assert controls["containment_dry_run"] is False
     assert controls["hassh_action"] == "drop"
 
     assert client.post(
@@ -935,7 +935,7 @@ def test_mobile_copilot_uses_live_context(tmp_path: Path, monkeypatch) -> None:
     async def load_state() -> dict:
         return {"effective_enabled": False}
 
-    class Soar:
+    class Containment:
         mttb_ms = 1200.0
         firewall_dry_run = True
 
@@ -958,7 +958,7 @@ def test_mobile_copilot_uses_live_context(tmp_path: Path, monkeypatch) -> None:
             svc,
             block_handler,
             load_exposure_state=load_state,
-            soar=Soar(),
+            containment=Containment(),
             pipeline=Pipe(),
         )
     )
@@ -971,7 +971,7 @@ def test_mobile_copilot_uses_live_context(tmp_path: Path, monkeypatch) -> None:
     assert "Sensor: ONLINE" in context
     assert "SSH ingress: paused" in context
     assert "MTTB: 1.2s" in context
-    assert "SOAR: dry-run" in context
+    assert "CONTAINMENT: dry-run" in context
 
 
 def test_mobile_sessions_fall_back_to_alerts_on_clickhouse_error(tmp_path: Path, monkeypatch) -> None:
@@ -1291,7 +1291,7 @@ def test_mobile_runtime_controls_persist_to_runtime_config(tmp_path: Path) -> No
     store = RuntimeConfigStore(settings, path=str(tmp_path / "runtime.json"))
     svc, headers = _paired_mobile_service(tmp_path)
 
-    class Soar:
+    class Containment:
         firewall_dry_run = True
 
     async def block_handler(body: dict) -> dict:
@@ -1304,7 +1304,7 @@ def test_mobile_runtime_controls_persist_to_runtime_config(tmp_path: Path) -> No
             lambda: True,
             svc,
             block_handler,
-            soar=Soar(),
+            containment=Containment(),
             runtime_store=store,
         )
     )

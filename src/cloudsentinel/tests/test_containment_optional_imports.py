@@ -1,15 +1,15 @@
-"""Cover SOAR optional integration import fallbacks."""
+"""Cover CONTAINMENT optional integration import fallbacks."""
 
 from __future__ import annotations
 
 import builtins
 from pathlib import Path
 
-import cloudsentinel.soar as soar
+import cloudsentinel.containment as containment
 
 
-def test_soar_optional_import_fallbacks(monkeypatch) -> None:
-    path = Path(soar.__file__)
+def test_containment_optional_import_fallbacks(monkeypatch) -> None:
+    path = Path(containment.__file__)
     source = path.read_text(encoding="utf-8")
     code = compile(source, str(path), "exec")
     real_import = builtins.__import__
@@ -21,7 +21,7 @@ def test_soar_optional_import_fallbacks(monkeypatch) -> None:
         return real_import(name, *args, **kwargs)
 
     namespace = {
-        "__name__": "cloudsentinel.soar_fallback",
+        "__name__": "cloudsentinel.containment_fallback",
         "__package__": "cloudsentinel",
         "__file__": str(path),
     }

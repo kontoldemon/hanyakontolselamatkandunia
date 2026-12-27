@@ -142,7 +142,7 @@ export default function ComparisonSection() {
                   CloudSentinel
                 </span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[8.5px] sm:text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono font-medium shrink-0">
-                  SOAR
+                  Auto-Block
                 </span>
               </div>
             </div>

@@ -32,7 +32,7 @@ class FailingRedis:
         return None
 
 
-def _client(monkeypatch, soar=None, redis=None):
+def _client(monkeypatch, containment=None, redis=None):
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
         "src/cloudsentinel/.env",
@@ -42,7 +42,7 @@ def _client(monkeypatch, soar=None, redis=None):
     pipeline = EventPipeline(settings.redis)
     if redis is not None:
         pipeline._redis = redis  # type: ignore[assignment]
-    return TestClient(create_admin_app(settings, pipeline, soar)), settings
+    return TestClient(create_admin_app(settings, pipeline, containment)), settings
 
 
 def test_exposure_add_failure(monkeypatch) -> None:
@@ -62,13 +62,13 @@ def test_exposure_add_failure(monkeypatch) -> None:
 
 
 def test_synthetic_session_skips(monkeypatch) -> None:
-    class Soar:
+    class Containment:
         _mem_ip_sessions = {"8.8.8.8": {"s1"}, "8.8.4.4": {"s2"}}
 
         def get_ip_profile(self, ip: str) -> dict:
             return {"last_seen": 0, "first_seen": 0} if ip == "8.8.4.4" else {"last_seen": 0}
 
-    client, _settings = _client(monkeypatch, Soar())
+    client, _settings = _client(monkeypatch, Containment())
     monkeypatch.setenv("CLOUDSENTINEL_STRICT_TRUTH", "0")
     settings = load_settings(
         "src/cloudsentinel/configs/usas-production.yaml",
